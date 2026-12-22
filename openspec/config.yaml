@@ -29,7 +29,8 @@ context: |
     **Revision:** starts at 1 and rises by 1 when the statement or a scenario changes. The
     direct children of a changed requirement are then reviewed, and its evidence confirmed
     again, before the change is archived.
-    Until the requirements change adds a tool for this, these rules are checked by hand.
+    `uv run python -m tools.req check` checks these rules before every commit and on GitHub.
+    docs/requirements.md is the full standard, with examples.
   - Glossary: project terms and banned terms are in openspec/glossary.md.
   - Calculations: every formula is a "Calc N" section in docs/calculations.md (code location,
     formula, inputs and sources, explanation, assumptions). A change to a calculation updates

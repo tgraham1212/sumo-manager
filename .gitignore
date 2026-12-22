@@ -15,6 +15,7 @@ data/
 
 # --- Generated ----------------------------------------------------------------
 graphify-out/
+test-results/
 
 # --- Local agent settings -----------------------------------------------------
 CLAUDE.local.md

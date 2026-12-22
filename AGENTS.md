@@ -16,7 +16,8 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 2. Features and big changes: explore, propose, get the plan merged, then apply. A small fix changes no requirement; its plan, fix and archive go in one pull request.
 3. Work on your own branch. Write the test first and see it fail.
 4. Open a pull request with the template. "Closes #12" finishes a ticket; "Part of #12" does not. Give each ticket its own word: "Closes #12. Closes #13."
-5. Before labelling a ticket `ready for helper`, run `uv run python -m tools.checks.ticket NUMBER`.
+5. Before editing a requirement, run `impact` on it and read what is above and below. After archiving a change, run `lock`. [docs/requirements.md](docs/requirements.md) has the steps.
+6. Before labelling a ticket `ready for helper`, run `uv run python -m tools.checks.ticket NUMBER`.
 
 ## Stop and Ask When
 
@@ -33,6 +34,11 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 | Check code style | `uv run ruff check` |
 | Check for private information, past commits included | `uv run python -m tools.checks.private_info` |
 | Check the specs | `openspec validate --all --strict` |
+| Check the requirements | `uv run python -m tools.req check` |
+| See one requirement | `uv run python -m tools.req show Project.1` |
+| See what a change to it could affect | `uv run python -m tools.req impact Project.1` |
+| Find links and evidence to review | `uv run python -m tools.req list --doubt` |
+| Record revisions after an archive | `uv run python -m tools.req lock` |
 
 The commit hooks also need gitleaks.
 

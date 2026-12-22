@@ -58,8 +58,10 @@ For a Python file, the named function must be in it. For any other language, the
 | `tools/req/status.py` | Suspect links, upstream suspects, re-opened evidence, families |
 | `tools/req/rules.py` | The rules in the table above |
 | `tools/req/lock.py` | Fingerprints and the lock file |
+| `tools/req/records.py` | Reads the glossary, retired list and checklist |
 | `tools/req/results.py` | Reads test reports |
 | `tools/req/history.py` | State and history from git |
+| `tools/req/facts.py` | Brings together everything known about one requirement |
 | `tools/req/cards.py` | Text for `show`, `impact` and `list` |
 | `tools/req/export.py` | The JSON document |
 | `tools/req/__main__.py` | The commands: `uv run python -m tools.req <command>` |

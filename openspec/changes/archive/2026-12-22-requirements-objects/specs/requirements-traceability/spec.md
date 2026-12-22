@@ -10,7 +10,7 @@ Treats each requirement as an object that software can follow, check and questio
 The project SHALL present each requirement as one object that holds its text, links, evidence, criticality, state and history.
 
 **Traces to:** Project@1
-**Verified by:** Planned: Test: `tests/test_req_show.py::test_card_has_every_field`
+**Verified by:** Test: `tests/test_req_show.py::test_card_has_every_field` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -23,7 +23,7 @@ The requirements check SHALL report each break of the requirements standard with
 
 **Rationale:** The rules are listed in `docs/requirements.md`, each with the test that covers it.
 **Traces to:** Project.4@1
-**Verified by:** Planned: Test: `tests/test_req_rules.py::test_each_rule_reports_its_break`
+**Verified by:** Test: `tests/test_req_rules.py::test_each_rule_reports_its_break`, `tests/test_req_review.py::test_missing_test_is_named`, `::test_text_that_is_not_read_is_a_break` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -39,7 +39,7 @@ The requirements check SHALL report each break of the requirements standard with
 The requirements tool SHALL mark a link as suspect while the parent's revision is higher than the revision the link was reviewed against.
 
 **Traces to:** Project.4@1
-**Verified by:** Planned: Test: `tests/test_req_status.py::test_suspect_links`
+**Verified by:** Test: `tests/test_req_status.py::test_suspect_links` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -56,7 +56,7 @@ The requirements tool SHALL mark a requirement's evidence as re-opened while its
 
 **Rationale:** A test that proved the old wording may not prove the new wording.
 **Traces to:** Project.4@1
-**Verified by:** Planned: Test: `tests/test_req_status.py::test_reopened_evidence`
+**Verified by:** Test: `tests/test_req_status.py::test_reopened_evidence`, `::test_need_is_reopened_by_a_suspect_child`, `tests/test_req_show.py::test_card_shows_what_is_in_doubt` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -72,7 +72,7 @@ The requirements tool SHALL mark a requirement's evidence as re-opened while its
 The requirements tool SHALL list every requirement above and below a chosen requirement with the status of each.
 
 **Traces to:** Project.4@1
-**Verified by:** Planned: Test: `tests/test_req_show.py::test_impact_lists_both_directions`
+**Verified by:** Test: `tests/test_req_show.py::test_impact_lists_both_directions` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -85,7 +85,7 @@ The requirements check SHALL reject a requirement whose statement or scenarios c
 
 **Rationale:** Suspect links depend on the revision, so a silent edit would hide the change from everything below it.
 **Traces to:** Project.4@1; Project.4.2@1
-**Verified by:** Planned: Test: `tests/test_req_lock.py::test_silent_edit_is_rejected`
+**Verified by:** Test: `tests/test_req_lock.py::test_silent_edit_is_rejected`, `::test_spacing_is_ignored`, `tests/test_req_review.py::test_damaged_lock_cannot_hide_an_edit` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -102,7 +102,7 @@ The requirements tool SHALL show a requirement's state as Proposed, Approved but
 
 **Rationale:** The owner approves by merging, so only main can say what is approved.
 **Traces to:** Project.4@1
-**Verified by:** Planned: Test: `tests/test_req_history.py::test_states`
+**Verified by:** Test: `tests/test_req_history.py::test_states`, `::test_newer_revision_is_proposed_while_the_older_is_in_force` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -122,7 +122,7 @@ The requirements tool SHALL show a requirement's state as Proposed, Approved but
 The requirements tool SHALL show the result of each test named as evidence from the latest test report.
 
 **Traces to:** Project.4@1
-**Verified by:** Planned: Test: `tests/test_req_results.py::test_results_reach_the_requirement`
+**Verified by:** Test: `tests/test_req_results.py::test_results_reach_the_requirement`, `::test_report_older_than_the_test`, `tests/test_req_export.py::test_export_matches_the_objects` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -139,7 +139,7 @@ The requirements check SHALL reject main specs that contain a suspect link, re-o
 
 **Rationale:** A change may be unsettled while it is being built. Once it is archived, everything it touched has been reviewed.
 **Traces to:** Project.4@1
-**Verified by:** Planned: Test: `tests/test_req_rules.py::test_main_specs_stay_settled`
+**Verified by:** Test: `tests/test_req_rules.py::test_main_specs_stay_settled` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -156,7 +156,7 @@ The requirements tool SHALL export every requirement and its worked-out fields a
 
 **Rationale:** The project graph and the wiki are built from it.
 **Traces to:** Project.4@1
-**Verified by:** Planned: Test: `tests/test_req_export.py::test_export_matches_the_objects`
+**Verified by:** Test: `tests/test_req_export.py::test_export_matches_the_objects` @1
 **Criticality:** Low
 **Revision:** 1
 
