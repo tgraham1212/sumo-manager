@@ -104,7 +104,8 @@ def _details(facts: Facts, level: str) -> list[str]:
     one = facts.requirement
     lines = [f"**Why:** {one.rationale}", ""] if one.rationale else []
     for scenario in one.scenarios:
-        lines += [f"{level} Scenario: {scenario.name}", "", scenario.text, ""]
+        steps = scenario.text.replace(" - **", "\n- **")  # they were read as one line
+        lines += [f"{level} Scenario: {scenario.name}", "", steps, ""]
     return lines
 
 
@@ -182,12 +183,16 @@ def _coming_change(main: Main, id: str, children: list[str]) -> list[str]:
 
 
 def _below(main: Main, id: str) -> list[str]:
+    """Each requirement once, under its primary parent where that is also below this one."""
     lines = []
+    views = (main.in_force.view, main.approved.view)
+    family = {id, *(one.id for view in views for _, one in status.descendants(view, id))}
     seen = {id}
 
     def visit(current: str, depth: int) -> None:
         for child in _children(main, current):
-            if child not in seen:
+            primary = child.rpartition(".")[0]
+            if child not in seen and (primary == current or primary not in family):
                 seen.add(child)
                 view = main.in_force.view if child in main.in_force.ids else main.approved.view
                 title = view.requirements[child].title

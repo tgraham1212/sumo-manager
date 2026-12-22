@@ -52,7 +52,7 @@ def test_page_for_each_requirement(project: WikiProject, tmp_path: Path):
     assert "not run" not in page
     assert "In force" in row(page, "history")
     assert f"[pull request #1]({SITE}/pull/1)" in row(page, "history")
-    assert "**WHEN** it starts" in page
+    assert "- **WHEN** it starts\n- **THEN** it ends\n" in page
     assert "Bouts are short." in found[PAGE.format("Bouts.1")]
 
 
@@ -80,6 +80,20 @@ def test_need_lists_everything_below_it(project: WikiProject, tmp_path: Path):
     page = made(project, tmp_path)[PAGE.format("Bouts")]
     below = page.split("## Everything below it")[1]
     assert links(below) == {PAGE.format(id) for id in ("Bouts.1", "Bouts.1.1", "Bouts.2")}
+
+
+def test_second_parent_does_not_move_a_requirement(project: WikiProject, tmp_path: Path):
+    project.spec(
+        "saves",
+        requirement("Saves.2", "Saves@1"),
+        requirement("Saves.3", "Saves@1"),
+        requirement("Saves.3.1", "Saves.3@1; Saves.2@1"),
+    )
+    project.publish()
+    below = made(project, tmp_path)[PAGE.format("Saves")].split("## Everything below it")[1]
+    lines = below.replace("[[generated/requirements/", "").splitlines()
+    names = [line.split(".md|")[0] for line in lines]
+    assert names[2:] == ["- Bouts.2", "- Saves.1", "- Saves.2", "- Saves.3", "  - Saves.3.1"]
 
 
 def test_approved_change_is_shown_beside_the_text_in_force(project: WikiProject, tmp_path: Path):
