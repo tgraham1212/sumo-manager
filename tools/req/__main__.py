@@ -13,6 +13,7 @@ from tools.req import cards, history, rules
 from tools.req.export import export
 from tools.req.facts import Project
 from tools.req.lock import LOCK, read_lock
+from tools.req.records import Unreadable
 
 STATES = {
     "proposed": history.PROPOSED,
@@ -100,11 +101,21 @@ def main(argv: Sequence[str] | None = None, root: Path = ROOT) -> int:
     wanted = _arguments(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows would use an older encoding for files
+    try:
+        return _run(wanted, root)
+    except (Unreadable, OSError) as error:
+        print(error, file=sys.stderr)
+        return 2
+
+
+def _run(wanted: argparse.Namespace, root: Path) -> int:
     if wanted.command == "check":
         return _check(root)
     if wanted.command == "lock":
         return _lock(root)
     project = Project(root)
+    for fault in project.view.faults:
+        print(f"Caution, {fault.id} may be shown wrongly: {fault.message}", file=sys.stderr)
     if wanted.command == "list":
         return _list(project, wanted)
     if wanted.command == "export":

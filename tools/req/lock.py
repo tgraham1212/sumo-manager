@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from tools.req.model import Requirement
+from tools.req.records import Unreadable, read_text
 from tools.req.status import order
 from tools.req.views import disk_source, main_view
 
@@ -21,18 +22,16 @@ def fingerprint(requirement: Requirement) -> str:
 
 
 def read_lock(root: Path) -> dict[str, tuple[int, str]]:
-    """Raises ValueError when the file is damaged. Empty when there is none yet."""
-    file = root / LOCK
-    if not file.exists():
-        return {}
+    """Raises Unreadable when it is missing or damaged, since edits could then go unnoticed."""
+    text = read_text(root, LOCK)
     try:
-        entries = json.loads(file.read_text(encoding="utf-8"))
+        entries = json.loads(text)
         return {
             id: (int(entry["revision"]), str(entry["fingerprint"]))
             for id, entry in entries.items()
         }
-    except (AttributeError, KeyError, TypeError) as error:
-        raise ValueError("not a requirements lock") from error
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise Unreadable(LOCK, "the file is damaged") from None
 
 
 def write_lock(root: Path) -> None:

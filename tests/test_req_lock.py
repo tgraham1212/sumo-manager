@@ -113,4 +113,4 @@ def test_removed_requirement_must_be_retired(locked: Project):
 
 def test_damaged_lock_is_reported(locked: Project):
     locked.write("openspec/requirements.lock.json", "<<<<<<< a merge conflict")
-    assert {rule for _, rule in breaks(locked)} == {"lock-record"}
+    assert {rule for _, rule in breaks(locked)} == {"readable"}

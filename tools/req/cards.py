@@ -90,9 +90,13 @@ def _evidence(facts: Facts) -> list[Entry]:
         return entries
     if evidence.method == "Gap":
         doubt = "not verified yet"
-    elif facts.checked and not evidence.planned:
-        doubt = f"checked {facts.checked} · {doubt}"
+    elif evidence.row and not evidence.planned:
+        doubt = f"{_checked(facts)} · {doubt}"
     return [(f"{evidence.method}: {evidence.text}", doubt)]
+
+
+def _checked(facts: Facts) -> str:
+    return f"checked {facts.checked}" if facts.checked else "not passed"
 
 
 def _history(facts: Facts) -> list[Entry]:
@@ -140,8 +144,8 @@ def evidence_status(facts: Facts) -> str:
         return "gap"
     if evidence.method == "Test":
         found: str = facts.result
-    elif facts.checked:
-        found = f"checked {facts.checked}"
+    elif evidence.row:
+        found = _checked(facts)
     else:
         found = evidence.method.lower()
     return f"{found}, re-opened" if facts.is_reopened else found

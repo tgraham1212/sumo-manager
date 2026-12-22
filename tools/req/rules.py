@@ -1,6 +1,7 @@
 """The rules every requirement follows. docs/requirements.md explains them."""
 
 import ast
+import os
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -11,15 +12,25 @@ from typing import NamedTuple
 
 from tools.req import records
 from tools.req.lock import LOCK, fingerprint, read_lock, write_lock
-from tools.req.model import Requirement
+from tools.req.model import Evidence, Requirement, unread
 from tools.req.status import ancestors, children, is_reopened, order, suspect_parents
-from tools.req.views import View, change_views, disk_source, main_view, working_view
+from tools.req.views import (
+    CHANGE_SPEC,
+    MAIN_SPEC,
+    View,
+    change_views,
+    disk_source,
+    main_view,
+    working_view,
+)
 
 RULES = {
-    "one-shall": "The statement has exactly one SHALL.",
+    "readable": "Every file the check depends on is there and can be read.",
+    "format": "Every heading and line is in a part the format has, so nothing goes unchecked.",
+    "one-shall": "The statement has exactly one SHALL, and no MUST.",
     "no-shall-not": "The statement is positive: it has no SHALL NOT.",
     "banned-term": "The statement has no banned term from the glossary.",
-    "number-unit": "Every number in the statement is followed by a unit or a word.",
+    "number-unit": "Every number, range or list in the statement is followed by its unit or noun.",
     "scenario": "There is at least one scenario, and each has a WHEN and a THEN.",
     "id-format": "The ID is a need's name, then numbers from 1 separated by dots.",
     "id-place": "Needs are in the needs spec, and all other requirements are elsewhere.",
@@ -29,15 +40,19 @@ RULES = {
     "parent-exists": "Every parent exists. Parents are separated by semicolons.",
     "parent-loop": "No requirement is above itself.",
     "parent-revision": "Each link gives the parent's reviewed revision, no higher than its own.",
-    "evidence-method": "The method is known, and says what the evidence is.",
+    "evidence-method": "The method is known, and its evidence is written in that method's form.",
     "evidence-revision": "Evidence gives the revision it was confirmed at, no higher than now.",
-    "test-exists": "A named test is in the repository, unless it is planned.",
-    "checklist-row": "A named checklist row covers this requirement's revision and has a date.",
+    "test-exists": "A named test is in the repository and not skipped, unless it is planned.",
+    "checklist-row": "A named checklist row covers this requirement's revision, has a date that "
+    "is not in the future, and has a result that starts with Passed.",
     "need-children": "A need has at least one requirement below it.",
     "gap-date": "A gap has a TBR line that starts with a date, and the date has not passed.",
     "criticality": "Criticality is High, Medium or Low.",
     "revision": "Revision is a whole number from 1.",
-    "approval": "A change's proposal names each High requirement it adds or revises.",
+    "change-target": "A change edits only requirements that exist, by their full heading.",
+    "one-change": "Only one active change edits a requirement at a time.",
+    "approval": "A change's proposal names each High requirement it adds, revises, lowers "
+    "or removes.",
     "settled": "The main specs have no suspect link, re-opened evidence or planned evidence.",
     "lock-revision": "The revision rises by exactly 1 when the text changes, and only then.",
     "lock-record": "The recorded revisions match the main specs.",
@@ -46,9 +61,15 @@ RULES = {
 ID = re.compile(r"[A-Z][A-Za-z]*(?:\.[1-9][0-9]*)*")
 ID_IN_TEXT = re.compile(r"\b[A-Z][A-Za-z]*(?:\.[0-9]+)+\b")
 CODE = re.compile(r"`[^`]*`")
-NUMBER = re.compile(r"(?<![\w.,])[0-9]+(?:[.,][0-9]+)*")
-UNIT = re.compile(r"\s*[^\W\d_]|\s*[%‰°′″$€£¥]|-[^\W\d_]")
+DIGITS = r"[0-9]+(?:[.,][0-9]+)*"
+JOIN = r"\s*(?:\+/-|[-–—/:×x±]|,\s*(?:and|or)|,|to|and|or|by|in)\s*"  # 3-5, 10 × 10, 1 in 10
+NUMBERS = re.compile(rf"(?<![\w.,]){DIGITS}(?:{JOIN}{DIGITS})*(?:\s+or\s+(?:more|fewer|less)\b)?")
+PAIR = re.compile(r"[0-9]+:[0-9]+")  # a time or a ratio
+NOT_UNITS = "and|or|but|then|when|while|if|unless|until|before|after|for|from|in|on|at|by|to|with"
+UNIT = re.compile(rf"(?!\s+(?:{NOT_UNITS})\b)\s*[^\W\d_]|\s*[%‰°′″$€£¥]|-[^\W\d_]")
+IN_CHECKLIST = re.compile(rf"\s*(?:in `{re.escape(records.CHECKLIST)}`)?\s*")
 CURRENCY = "$€£¥"
+SKIP = re.compile(r"(?:pytest\.)?mark\.skip\b|(?:unittest\.)?skip\b")
 TEXT_METHODS = {"Analysis", "Gap"}
 ROW_METHODS = {"Inspection", "Demonstration"}
 METHODS = {"Test"} | TEXT_METHODS | ROW_METHODS
@@ -94,8 +115,8 @@ class _Project:
 
     def has_test(self, reference: str) -> bool:
         path, _, name = reference.partition("::")
-        file = (self.root / path).resolve()
-        if not name or not file.is_relative_to(self.root.resolve()) or not file.is_file():
+        file = self._exact_file(path)
+        if not name or file is None:
             return False
         text = file.read_text(encoding="utf-8-sig", errors="replace")
         if file.suffix != ".py":
@@ -111,31 +132,46 @@ class _Project:
                 (one.body for one in body if isinstance(one, ast.ClassDef) and one.name == wanted),
                 [],
             )
-        kinds = (ast.FunctionDef, ast.AsyncFunctionDef)
-        return any(isinstance(one, kinds) and one.name == function for one in body)
+        return function.startswith("test") and any(
+            isinstance(one, ast.FunctionDef | ast.AsyncFunctionDef)
+            and one.name == function
+            and not any(SKIP.match(ast.unparse(mark)) for mark in one.decorator_list)
+            for one in body
+        )
+
+    def _exact_file(self, path: str) -> Path | None:
+        """The file, if every letter's case is right. Windows forgives that, and GitHub does not."""
+        file = self.root
+        for part in path.split("/"):
+            if part in ("", ".", "..") or not file.is_dir() or part not in os.listdir(file):
+                return None
+            file /= part
+        return file if file.is_file() else None
 
 
 def _statement(project: _Project, one: Requirement) -> Found:
-    plain = CODE.sub("", one.statement)
+    plain = CODE.sub("", one.statement).replace("*", "")
     count = len(re.findall(r"\bSHALL\b", plain))
     if count != 1:
         yield "one-shall", f"the statement has {count} SHALL; it needs exactly 1"
+    if re.search(r"\bMUST\b", plain):
+        yield "one-shall", "MUST is a second promise; use one SHALL"
     if re.search(r"\bSHALL\s+NOT\b", plain):
         yield "no-shall-not", "say what it SHALL do, in place of SHALL NOT"
     for term, pattern in project.banned:
         if pattern.search(plain):
             yield "banned-term", f"'{term}' is a banned term"
     numbers = records.DATE.sub("", ID_IN_TEXT.sub("", plain))
-    for found in NUMBER.finditer(numbers):
+    for found in NUMBERS.finditer(numbers):
         is_money = numbers[: found.start()].rstrip()[-1:] in tuple(CURRENCY)
-        if not is_money and not UNIT.match(numbers, found.end()):
+        if not is_money and not PAIR.fullmatch(found[0]) and not UNIT.match(numbers, found.end()):
             yield "number-unit", f"'{found[0]}' has no unit"
     if not one.scenarios:
         yield "scenario", "there is no scenario"
     for scenario in one.scenarios:
         for step in ("WHEN", "THEN"):
             if f"**{step}**" not in scenario.text:
-                yield "scenario", f"scenario '{scenario.name}' has no {step}"
+                yield "scenario", f"scenario '{scenario.name}' has no **{step}**"
 
 
 def _identity(project: _Project, one: Requirement) -> Found:
@@ -166,8 +202,20 @@ def _links(view: View, one: Requirement) -> Found:
                 "parent-revision",
                 f"{link.parent} is at revision {parent.revision}, not {link.reviewed}",
             )
-    if any(one.id in (link.parent for link in above.links) for _, above in ancestors(view, one.id)):
+    family = [one, *(above for _, above in ancestors(view, one.id))]
+    if any(link.parent == one.id for member in family for link in member.links):
         yield "parent-loop", "this requirement is above itself"
+
+
+def _is_clear(evidence: Evidence) -> bool:
+    """Whether all the evidence's text was read, so that no part of it goes unchecked."""
+    text = evidence.text
+    if evidence.method == "Test":
+        codes = len(CODE.findall(text))
+        return codes == len(evidence.tests) and not CODE.sub("", text).replace(",", "").strip()
+    if evidence.method in ROW_METHODS:
+        return IN_CHECKLIST.fullmatch(text.replace(f'"{evidence.row}"', "", 1)) is not None
+    return re.search(r"@[0-9]|Planned:", text) is None
 
 
 def _evidence(project: _Project, view: View, one: Requirement) -> Found:
@@ -183,6 +231,8 @@ def _evidence(project: _Project, view: View, one: Requirement) -> Found:
         return
     if evidence.method in TEXT_METHODS and not evidence.text:
         yield "evidence-method", f"{evidence.method} does not say what it is"
+    if not _is_clear(evidence):
+        yield "evidence-method", "part of the evidence is not in the form the standard gives"
     if evidence.method != "Gap" and not evidence.planned:
         if evidence.confirmed is None:
             yield "evidence-revision", "the evidence needs the revision it was confirmed at"
@@ -193,7 +243,7 @@ def _evidence(project: _Project, view: View, one: Requirement) -> Found:
             yield "test-exists", "no test is named; use `path::name`"
         for test in evidence.tests:
             if not evidence.planned and not project.has_test(test):
-                yield "test-exists", f"there is no test {test}"
+                yield "test-exists", f"there is no test {test} that would run"
     if evidence.method in ROW_METHODS and not evidence.planned:
         yield from _checklist_row(project, one)
 
@@ -209,8 +259,10 @@ def _checklist_row(project: _Project, one: Requirement) -> Found:
         yield "checklist-row", f"the checklist has no row '{name}'"
     elif wanted not in row.covers:
         yield "checklist-row", f"row '{name}' does not cover {wanted}"
-    elif not row.checked:
-        yield "checklist-row", f"row '{name}' has no date"
+    elif row.checked is None or row.checked > project.today:
+        yield "checklist-row", f"row '{name}' needs the date it was checked"
+    elif not row.passed:
+        yield "checklist-row", f"row '{name}' has a result that does not start with 'Passed'"
 
 
 def _open_items(project: _Project, one: Requirement) -> Found:
@@ -260,17 +312,16 @@ def _revision_text(project: _Project, one: Requirement, is_main: bool) -> Found:
         yield "lock-record", "run `python -m tools.req lock` to record this revision"
 
 
-def _approval(view: View, main: View, one: Requirement, proposal: str) -> Found:
-    if one.change != view.change or one.criticality != "High":
-        return
-    before = main.requirements.get(one.id)
-    is_same = (
-        before is not None
-        and before.criticality == "High"
-        and fingerprint(before) == fingerprint(one)
-    )
-    if not is_same and not re.search(rf"(?<![\w.]){re.escape(one.id)}(?!\w|\.\w)", proposal):
-        yield "approval", "the proposal does not name this High requirement for approval"
+def _approval(view: View, main: View, proposal: str) -> Iterator[Break]:
+    for id in sorted({*main.requirements, *view.requirements}, key=order):
+        before, after = main.requirements.get(id), view.requirements.get(id)
+        versions = [one for one in (after, before) if one is not None]
+        is_high = [one.criticality == "High" for one in versions]
+        is_same = all(is_high) and len(versions) == 2 and len(set(map(fingerprint, versions))) == 1
+        is_named = re.search(rf"(?<![\w.]){re.escape(id)}(?!\w|\.\w)", proposal)
+        if any(is_high) and not is_same and not is_named:
+            message = f"the proposal of '{view.change}' does not name this for the owner's approval"
+            yield Break(id, versions[0].path, versions[0].line, "approval", message, True)
 
 
 def _removed(project: _Project, main: View) -> Iterator[Break]:
@@ -288,27 +339,44 @@ def _duplicates(view: View) -> Iterator[Break]:
         yield Break(one.id, one.path, one.line, "id-unique", "this ID is already used", True)
 
 
+def _unread(documents: dict[str, str]) -> Iterator[Break]:
+    for path, text in documents.items():
+        if MAIN_SPEC.fullmatch(path) or CHANGE_SPEC.fullmatch(path):
+            for id, line, message in unread(text, CHANGE_SPEC.fullmatch(path) is not None):
+                yield Break(id, path, line, "format", message, True)
+
+
 def check(root: Path, today: date) -> list[Break]:
     """Every break in the main specs and in each active change, in reading order."""
+    try:
+        return _check(root, today)
+    except records.Unreadable as error:
+        return [Break("-", error.path, 1, "readable", error.reason, True)]
+
+
+def _check(root: Path, today: date) -> list[Break]:
     project = _Project(root, today)
     source = disk_source(root)
     documents = source()
     main = main_view(source)
-    found: list[Break] = []
+    found = list(_unread(documents))
     try:
         found += _removed(project, main)
         has_lock = True
-    except ValueError:
+    except records.Unreadable as error:
         has_lock = False
-        message = "the file is damaged: restore it from main, or delete it and run `lock`"
-        found.append(Break("-", LOCK, 1, "lock-record", message, True))
+        message = f"{error.reason}: restore it with `git checkout origin/main -- {LOCK}`"
+        found.append(Break("-", LOCK, 1, "readable", message, True))
 
     views = [main, *change_views(source)]
     for view in [*views, working_view(source)]:
         found += _duplicates(view)
+        found += [Break(*fault, True) for fault in view.faults]
     for view in views:
         is_main = view is main
-        proposal = documents.get(f"openspec/changes/{view.change}/proposal.md", "")
+        if not is_main:
+            proposal = documents.get(f"openspec/changes/{view.change}/proposal.md", "")
+            found += _approval(view, main, proposal)
         for one in view.requirements.values():
             problems = [
                 *_statement(project, one),
@@ -320,8 +388,6 @@ def check(root: Path, today: date) -> list[Break]:
             ]
             if has_lock:
                 problems += _revision_text(project, one, is_main)
-            if not is_main:
-                problems += _approval(view, main, one, proposal)
             found += [Break(one.id, one.path, one.line, *problem, True) for problem in problems]
             found += [
                 Break(one.id, one.path, one.line, *problem, is_main)

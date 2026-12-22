@@ -37,7 +37,7 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 | Check the requirements | `uv run python -m tools.req check` |
 | See one requirement | `uv run python -m tools.req show Project.1` |
 | See what a change to it could affect | `uv run python -m tools.req impact Project.1` |
-| Find requirements in doubt | `uv run python -m tools.req list --doubt` |
+| Find links and evidence to review | `uv run python -m tools.req list --doubt` |
 | Record revisions after an archive | `uv run python -m tools.req lock` |
 
 The commit hooks also need gitleaks.

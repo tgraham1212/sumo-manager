@@ -8,7 +8,7 @@ import pytest
 
 from tests.req_project import SCENARIO, Project, need, requirement
 from tools.checks import ROOT
-from tools.req.lock import write_lock
+from tools.req.lock import LOCK, write_lock
 from tools.req.rules import RULES, Break, check
 
 TODAY = date(2026, 12, 22)
@@ -71,7 +71,18 @@ def unnamed_high(project: Project) -> None:
     )
 
 
+def edited_twice(project: Project) -> None:
+    for name in ("one", "two"):
+        project.change(name, modified=(requirement("Bouts.1", "Bouts@1", criticality="Low"),))
+
+
+def wrong_target(project: Project) -> None:
+    project.change(modified=(requirement("Bouts.9", "Bouts@1"),))
+
+
 CASES: list[tuple[str, str, str, Callable[[Project], None]]] = [
+    ("readable", "-", LOCK, lambda p: p.write(LOCK, "x") and None),
+    ("format", "Bouts.1", BOUTS, bout(extra="\nIt also ends.")),
     ("one-shall", "Bouts.1", BOUTS, bout(statement="It SHALL start and SHALL end.")),
     ("one-shall", "Bouts.1", BOUTS, bout(statement="It must start.")),
     ("no-shall-not", "Bouts.1", BOUTS, bout(statement="It SHALL NOT stop.")),
@@ -114,9 +125,19 @@ CASES: list[tuple[str, str, str, Callable[[Project], None]]] = [
     ("test-exists", "Bouts.1", BOUTS, bout(verified="Test: `../outside.py::test_a` @1")),
     ("checklist-row", "Bouts.1", BOUTS, bout(verified=ROW)),
     ("checklist-row", "Bouts.1", BOUTS, bout(verified="Demonstration: we looked @1")),
-    ("checklist-row", "Bouts.1", BOUTS, with_row("| Speed | Bouts.2@1 | x | 2026-12-01 | ok |\n")),
-    ("checklist-row", "Bouts.1", BOUTS, with_row("| Speed | Bouts.1@2 | x | 2026-12-01 | ok |\n")),
-    ("checklist-row", "Bouts.1", BOUTS, with_row("| Speed | Bouts.1@1 | x | | ok |\n")),
+    (
+        "checklist-row",
+        "Bouts.1",
+        BOUTS,
+        with_row("| Speed | Bouts.2@1 | - | 2026-12-01 | Passed |\n"),
+    ),
+    (
+        "checklist-row",
+        "Bouts.1",
+        BOUTS,
+        with_row("| Speed | Bouts.1@2 | - | 2026-12-01 | Passed |\n"),
+    ),
+    ("checklist-row", "Bouts.1", BOUTS, with_row("| Speed | Bouts.1@1 | x | | Passed |\n")),
     ("need-children", "Bouts", NEEDS, lambda p: p.spec("bouts")),
     ("gap-date", "Bouts.1", BOUTS, bout(verified="Gap: a test")),
     ("gap-date", "Bouts.1", BOUTS, bout(verified="Gap: a test", extra="**TBR:** soon")),
@@ -125,6 +146,8 @@ CASES: list[tuple[str, str, str, Callable[[Project], None]]] = [
     ("criticality", "Bouts.1", BOUTS, bout(criticality="Huge")),
     ("revision", "Bouts.1", BOUTS, bout(revision="0")),
     ("revision", "Bouts.1", BOUTS, bout(revision="one")),
+    ("change-target", "Bouts.9", "openspec/changes/trial/specs/bouts/spec.md", wrong_target),
+    ("one-change", "Bouts.1", "openspec/changes/two/specs/bouts/spec.md", edited_twice),
     ("approval", "Bouts.2", "openspec/changes/trial/specs/bouts/spec.md", unnamed_high),
     ("settled", "Bouts.1", BOUTS, lambda p: p.spec("needs", need(revision="2"))),
     ("settled", "Bouts.1", BOUTS, bout(revision="2")),
@@ -143,8 +166,9 @@ def test_each_rule_reports_its_break(
     assert found, check(valid.root, TODAY)
     assert found[0].path == path
     assert found[0].blocking
-    text = (valid.root / path).read_text(encoding="utf-8").splitlines()
-    assert text[found[0].line - 1].startswith(f"### Requirement: {id} ")
+    line = (valid.root / path).read_text(encoding="utf-8").splitlines()[found[0].line - 1]
+    where = {"readable": "x", "format": "It also ends."}  # these name the line itself
+    assert line.startswith(where.get(rule, f"### Requirement: {id} "))
 
 
 def test_every_rule_has_a_case():
@@ -175,7 +199,7 @@ def test_fair_wording_is_accepted(valid: Project, statement: str):
 
 
 def test_good_evidence_is_accepted(valid: Project):
-    with_row("| Speed | Bouts.9@1; Bouts.1@1 | a \\| b | 2026-12-01 | ok |\n")(valid)
+    with_row("| Speed | Bouts.9@1; Bouts.1@1 | a \\| b | 2026-12-01 | Passed |\n")(valid)
     assert "checklist-row" not in {one.rule for one in check(valid.root, TODAY)}
     valid.write("ui/clock.test.ts", 'test("counts down", () => {})')
     bout(verified="Test: `ui/clock.test.ts::counts down` @1")(valid)

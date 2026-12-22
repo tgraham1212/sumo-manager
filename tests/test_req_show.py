@@ -8,6 +8,7 @@ import pytest
 from tests.req_project import Project, need, requirement
 from tools.req.__main__ import main
 from tools.req.cards import WIDTH, use_color
+from tools.req.lock import write_lock
 
 NEW_TEXT = "The game SHALL finish a bout within 5 s."
 
@@ -129,7 +130,7 @@ def test_card_shows_when_a_checklist_row_was_checked(
     project.write(
         "openspec/inspection-checklist.md",
         "| Row | Requirement | How | Last checked | Result |\n|---|---|---|---|---|\n"
-        "| Ring size | Bouts.2@1 | Look | 2026-12-01 | Good |\n",
+        "| Ring size | Bouts.2@1 | Look | 2026-12-01 | Passed |\n",
     )
     looked = requirement("Bouts.2", "Bouts@1", verified='Inspection: "Ring size" @1')
     project.change(added=(looked,))
@@ -257,9 +258,11 @@ def test_list_rejects_an_unknown_need(project: Project, capsys: pytest.CaptureFi
 
 
 def test_check_and_lock_commands(project: Project, capsys: pytest.CaptureFixture[str]):
+    write_lock(project.root)
+    project.spec("other", requirement("Bouts.2", "Bouts@1"))
     assert main(["check"], project.root) == 1
     assert "[lock-record]" in capsys.readouterr().out
-    assert "3 requirements" in run(project, capsys, "lock")
+    assert "4 requirements" in run(project, capsys, "lock")
     assert "0 breaks" in run(project, capsys, "check")
 
     in_doubt(project)

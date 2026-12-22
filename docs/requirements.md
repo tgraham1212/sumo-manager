@@ -63,12 +63,16 @@ The bout engine SHALL return the same result for the same seed and inputs in 100
 | Revision | Rises by 1 when the statement or a scenario changes. |
 | TBR | "To be resolved": a date, then what is still open. |
 
+The order is the statement, the fields, then the scenarios. The check is strict about this: headings must match the examples letter for letter, and text that fits no part is a break. Otherwise it would sit in the document with nothing checking it.
+
+Every number needs its unit or noun: `5 s`, `3-5 bouts`, `10 × 10 m`, `1 in 10 bouts`, `1 or more secrets`. A bare range such as "between 0 and 1" is a break; write "0% to 100%".
+
 ### Ways to Verify
 
 | Method | Written as |
 |---|---|
-| Test | ``Test: `path::name` @1``. For more tests in the same file, add `` `::name` ``. |
-| Inspection | `Inspection: "Row name" @1`, a row in the inspection checklist that lists this ID and revision |
+| Test | ``Test: `path::name` @1``. For more tests in the same file, add `` , `::name` `` before the `@1`. |
+| Inspection | `Inspection: "Row name" @1`, a row in the inspection checklist that lists this ID and revision, with a date and a result that starts with "Passed" |
 | Demonstration | `Demonstration: "Row name" @1`, also a checklist row |
 | Analysis | `Analysis: the reasoning @1` |
 | Gap | `Gap: what would verify it`, with a TBR line |
@@ -92,6 +96,8 @@ In a change that is not built yet, evidence can start with `Planned:` and needs 
 4. Links from its direct children are now **suspect**, and everything below them is **upstream suspect**. Review each direct child. If it still holds, include it in the change with only its link's `@` number updated. If it must change, repeat these steps for it.
 5. Archive the change, then run `lock`.
 
+Only one active change can edit a requirement at a time, because the second to be archived would undo the first. If the lock file is damaged, for example by a merge conflict, restore it from `main` and run `lock` again.
+
 While a change is in progress, unsettled items are listed and the check passes. In the main specs they fail the check.
 
 To remove a requirement, add its ID to the retired list when the change is archived, not before.
@@ -102,10 +108,12 @@ The check covers these. `tests/test_req_rules.py::test_each_rule_reports_its_bre
 
 | Rule | What it asks |
 |---|---|
-| `one-shall` | The statement has exactly one SHALL. |
+| `readable` | Every file the check depends on is there and can be read. |
+| `format` | Every heading and line is in a part the format has, so nothing goes unchecked. |
+| `one-shall` | The statement has exactly one SHALL, and no MUST. |
 | `no-shall-not` | The statement is positive: it has no SHALL NOT. |
 | `banned-term` | The statement has no banned term from the glossary. |
-| `number-unit` | Every number in the statement is followed by a unit or a word. |
+| `number-unit` | Every number, range or list in the statement is followed by its unit or noun. |
 | `scenario` | There is at least one scenario, and each has a WHEN and a THEN. |
 | `id-format` | The ID is a need's name, then numbers from 1 separated by dots. |
 | `id-place` | Needs are in the needs spec, and all other requirements are elsewhere. |
@@ -115,15 +123,17 @@ The check covers these. `tests/test_req_rules.py::test_each_rule_reports_its_bre
 | `parent-exists` | Every parent exists. Parents are separated by semicolons. |
 | `parent-loop` | No requirement is above itself. |
 | `parent-revision` | Each link gives the parent's reviewed revision, no higher than its own. |
-| `evidence-method` | The method is known, and says what the evidence is. |
+| `evidence-method` | The method is known, and its evidence is written in that method's form. |
 | `evidence-revision` | Evidence gives the revision it was confirmed at, no higher than now. |
-| `test-exists` | A named test is in the repository, unless it is planned. |
-| `checklist-row` | A named checklist row covers this requirement's revision and has a date. |
+| `test-exists` | A named test is in the repository and not skipped, unless it is planned. |
+| `checklist-row` | A named checklist row covers this requirement's revision, has a date that is not in the future, and has a result that starts with Passed. |
 | `need-children` | A need has at least one requirement below it. |
 | `gap-date` | A gap has a TBR line that starts with a date, and the date has not passed. |
 | `criticality` | Criticality is High, Medium or Low. |
 | `revision` | Revision is a whole number from 1. |
-| `approval` | A change's proposal names each High requirement it adds or revises. |
+| `change-target` | A change edits only requirements that exist, by their full heading. |
+| `one-change` | Only one active change edits a requirement at a time. |
+| `approval` | A change's proposal names each High requirement it adds, revises, lowers or removes. |
 | `settled` | The main specs have no suspect link, re-opened evidence or planned evidence. |
 | `lock-revision` | The revision rises by exactly 1 when the text changes, and only then. |
 | `lock-record` | The recorded revisions match the main specs. |

@@ -20,7 +20,7 @@ class Facts:
     is_upstream_suspect: bool
     is_reopened: bool
     results: tuple[Result, ...]  # one for each named test
-    checked: str | None  # the date of its checklist row
+    checked: str | None  # the date its checklist row passed
     state: str
     events: tuple[Event, ...]  # oldest first
 
@@ -64,7 +64,7 @@ class Project:
             is_upstream_suspect=status.is_upstream_suspect(self.view, id),
             is_reopened=status.is_reopened(self.view, id),
             results=tuple(self._results.get(test, "not run") for test in tests),
-            checked=(row.checked or None) if row else None,
+            checked=str(row.checked) if row and row.passed and row.checked else None,
             state=self._history.state(one),
             events=tuple(self._history.events.get(id, ())),
         )
