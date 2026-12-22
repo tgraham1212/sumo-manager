@@ -10,7 +10,7 @@ Gives the owner one private place on their PC to browse research, decisions and 
 The project SHALL keep one local wiki that holds the owner's notes and a current copy of each requirement and document.
 
 **Traces to:** Project@1
-**Verified by:** Planned: Demonstration: "Wiki is browsable"
+**Verified by:** Demonstration: "Wiki is browsable" @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -22,7 +22,7 @@ The project SHALL keep one local wiki that holds the owner's notes and a current
 The generated pages SHALL include 1 page for each requirement, with its card and a link to each parent and child.
 
 **Traces to:** Project.6@1; Project.4@1
-**Verified by:** Planned: Test: `tests/test_wiki_pages.py::test_page_for_each_requirement`, `::test_approved_change_is_shown_beside_the_text_in_force`
+**Verified by:** Test: `tests/test_wiki_pages.py::test_page_for_each_requirement`, `::test_approved_change_is_shown_beside_the_text_in_force` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -39,7 +39,7 @@ The generated pages SHALL take all project text from GitHub's `main` branch.
 
 **Rationale:** A page made from a draft would look the same as an approved one.
 **Traces to:** Project.6@1
-**Verified by:** Planned: Test: `tests/test_wiki_pages.py::test_drafts_stay_out`
+**Verified by:** Test: `tests/test_wiki_pages.py::test_drafts_stay_out` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -52,7 +52,7 @@ The generated pages SHALL include a copy of each Markdown document outside folde
 
 **Rationale:** Those folders hold installed skills and GitHub's templates.
 **Traces to:** Project.6@1
-**Verified by:** Planned: Test: `tests/test_wiki_pages.py::test_copy_of_each_document`, `::test_links_still_lead_somewhere`
+**Verified by:** Test: `tests/test_wiki_pages.py::test_copy_of_each_document`, `::test_links_still_lead_somewhere` @1
 **Criticality:** Low
 **Revision:** 1
 
@@ -65,7 +65,7 @@ The wiki update SHALL start after every commit, merge, rebase, branch switch and
 
 **Rationale:** A merge on GitHub's website changes nothing on the PC, so the start of a session catches it.
 **Traces to:** Project.6@1
-**Verified by:** Planned: Demonstration: "Wiki follows the project"
+**Verified by:** Demonstration: "Wiki follows the project" @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -78,7 +78,7 @@ The wiki update SHALL change only files that it created.
 
 **Rationale:** Notes have no other copy between backups.
 **Traces to:** Project.6@1
-**Verified by:** Planned: Test: `tests/test_wiki_update.py::test_other_files_are_left_alone`, `::test_removed_requirement_loses_its_page`
+**Verified by:** Test: `tests/test_wiki_update.py::test_other_files_are_left_alone`, `::test_removed_requirement_loses_its_page`, `::test_edited_page_is_kept_aside`, `::test_note_in_place_of_a_page_is_left_alone` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -91,7 +91,7 @@ Every generated page SHALL show the result of the last wiki update and the commi
 
 **Rationale:** A page that stopped updating would otherwise look current.
 **Traces to:** Project.6@1; Project.6.4@1
-**Verified by:** Planned: Test: `tests/test_wiki_update.py::test_every_page_shows_its_version`, `::test_failure_is_shown_on_the_pages`
+**Verified by:** Test: `tests/test_wiki_update.py::test_every_page_shows_its_version`, `::test_failure_is_shown_on_the_pages` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -104,7 +104,7 @@ The wiki update SHALL send each new or changed note, source and data file of 50 
 
 **Rationale:** GitHub refuses files over 100 MB. Generated pages can be made again.
 **Traces to:** Project.6@1
-**Verified by:** Planned: Test: `tests/test_wiki_backup.py::test_backup_holds_the_owners_files`, `::test_large_file_is_listed`
+**Verified by:** Test: `tests/test_wiki_backup.py::test_backup_holds_the_owners_files`, `::test_large_file_is_listed`, `::test_long_and_unusual_names`, `::test_names_that_git_cannot_hold_are_listed` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -121,7 +121,7 @@ The wiki backup SHALL send files only to a repository that GitHub reports as pri
 
 **Rationale:** The notes hold the owner's private information.
 **Traces to:** Project.6@1; Project.1@1
-**Verified by:** Planned: Test: `tests/test_wiki_backup.py::test_only_a_private_repository_is_used`
+**Verified by:** Test: `tests/test_wiki_backup.py::test_only_a_private_repository_is_used`, `::test_repository_made_public_during_the_scan` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -137,7 +137,7 @@ The wiki backup SHALL send files only to a repository that GitHub reports as pri
 The wiki backup SHALL leave out each file version in which the secret scanner finds 1 or more secrets.
 
 **Traces to:** Project.6@1; Project.1@1
-**Verified by:** Planned: Test: `tests/test_wiki_backup.py::test_file_with_a_secret_is_left_out`
+**Verified by:** Test: `tests/test_wiki_backup.py::test_file_with_a_secret_is_left_out`, `::test_secret_in_any_kind_of_file`, `::test_file_that_cannot_be_read_is_not_taken_for_clean` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -150,7 +150,7 @@ The wiki setup SHALL accept only a folder outside every working folder of this r
 
 **Rationale:** A git command could publish or delete notes kept inside one.
 **Traces to:** Project.6@1; Project.1@1
-**Verified by:** Planned: Test: `tests/test_wiki_setup.py::test_folder_in_the_repository_is_refused`
+**Verified by:** Test: `tests/test_wiki_setup.py::test_folder_in_the_repository_is_refused` @1
 **Criticality:** High
 **Revision:** 1
 

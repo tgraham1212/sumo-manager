@@ -27,11 +27,11 @@ Tests are written first and seen to fail. Interfaces are in design.md. Tests use
 
 - [x] 5.1 Start both updates from the git hooks, and add the session hook. Verify in a scratch clone with a scratch wiki: a commit, merge, rebase, switch and session start each update the pages. Record "Wiki follows the project", and measure "Git does not wait" again (2 s or less).
 - [x] 5.2 Update `AGENTS.md` (the commands, and that research and decisions go in the wiki through the plugin, never in this repository) and `README.md`. Verify: a fresh agent, given only the repository, says correctly where a research note and a decision belong.
-- [ ] 5.3 Have a fresh reviewer try to break it, and close every important finding with a test that fails first. Verify: all tests and checks pass.
-- [ ] 5.4 Create the private repository with Actions off, and the real wiki through the plugin. Run `setup` and `update`. Verify: GitHub reports the repository as private with Actions disabled, the plugin's health check has no findings, and the backup copied to a scratch folder matches the wiki.
-- [ ] 5.5 Move in the foundation design and the reference image. Remove the design's local copy only after the two are shown to be identical. Verify: both are in the wiki and in the backup.
-- [ ] 5.6 Open the wiki in Obsidian and follow the links from the home page to a note, the table, a requirement, its parent and a document. Verify: each opens, and the card has the layout of the reference image. Record "Wiki is browsable".
-- [ ] 5.7 Replace each `Planned:` line with its real evidence at `@1`. Verify: the requirements check reports 0 breaks and 0 to settle.
+- [x] 5.3 Have a fresh reviewer try to break it, and close every important finding with a test that fails first. Verify: all tests and checks pass.
+- [x] 5.4 Create the private repository with Actions off, and the real wiki through the plugin. Run `setup` and `update`. Verify: GitHub reports the repository as private with Actions disabled, the plugin's health check has no findings, and the backup copied to a scratch folder matches the wiki.
+- [x] 5.5 Move in the foundation design and the reference image. Remove the design's local copy only after the two are shown to be identical. Verify: both are in the wiki and in the backup.
+- [x] 5.6 Open the wiki in Obsidian and follow the links from the home page to a note, the table, a requirement, its parent and a document. Verify: each opens, and the card has the layout of the reference image. Record "Wiki is browsable".
+- [x] 5.7 Replace each `Planned:` line with its real evidence at `@1`. Verify: the requirements check reports 0 breaks and 0 to settle.
 
 ## Workflow follow-up
 
