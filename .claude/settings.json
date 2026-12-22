@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && uv run --no-sync python -m tools.wiki update --background >/dev/null 2>&1 || true",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

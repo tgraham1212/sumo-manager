@@ -68,7 +68,7 @@ def _children(facts: Facts) -> Entry:
     return ", ".join(facts.children) or "none", note
 
 
-def _evidence(facts: Facts) -> list[Entry]:
+def _evidence(facts: Facts, with_results: bool) -> list[Entry]:
     one, evidence = facts.requirement, facts.requirement.evidence
     if evidence is None:
         return [("none", "")]
@@ -85,7 +85,8 @@ def _evidence(facts: Facts) -> list[Entry]:
     if evidence.tests:
         entries = []
         for test, result in zip(evidence.tests, facts.results, strict=True):
-            note = doubt if evidence.planned else f"{result} · {doubt}"
+            has_result = with_results and not evidence.planned
+            note = f"{result} · {doubt}" if has_result else doubt
             entries.append((f"Test: {test.partition('::')[2]}", note))
         return entries
     if evidence.method == "Gap":
@@ -112,7 +113,10 @@ def _history(facts: Facts) -> list[Entry]:
     return [(line, "") for line in [" · ".join(filter(None, first)), *earlier]]
 
 
-def card(project: Project, id: str, color: bool) -> str:
+def fields(
+    project: Project, id: str, with_results: bool = True
+) -> list[tuple[str, list[Entry]]]:
+    """The card's rows, for the terminal and the wiki."""
     facts = project.facts(id)
     one = facts.requirement
     approval = "change needs the owner's approval" if one.criticality == "High" else ""
@@ -121,15 +125,19 @@ def card(project: Project, id: str, color: bool) -> str:
         ("text", [(one.statement, "")]),
         ("parent", _parents(project, facts)),
         ("children", [_children(facts)]),
-        ("verify", _evidence(facts)),
+        ("verify", _evidence(facts, with_results)),
         ("critical", [(one.criticality, approval)]),
         ("history", _history(facts)),
     ]
     if one.tbr:
         rows.append(("open", [(one.tbr, "")]))
+    return rows
+
+
+def card(project: Project, id: str, color: bool) -> str:
     title = "THE REQUIREMENT, STRUCTURED"
     lines = [f"{BRIGHT}{title}{END}" if color else title, ""]
-    for name, entries in rows:
+    for name, entries in fields(project, id):
         lines += _row(name, entries, color)
     return "\n".join(lines) + "\n"
 

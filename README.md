@@ -6,6 +6,7 @@ A sumo management game, in planning. No game code exists yet.
 - `docs/requirements.md` explains how requirements are written and followed.
 - `tools/checks/` holds the checks that every change must pass.
 - `tools/req/` reads each requirement as an object, and shows what a change puts in doubt.
+- `tools/wiki/` fills the owner's local Obsidian wiki with readable pages for each requirement and document, and backs up the owner's notes privately.
 - `tools/graph/` keeps a local graph that follows a need down to its tests and code, and back.
 
 No licence is granted at this time.

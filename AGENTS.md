@@ -10,6 +10,14 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 - **Look inside pictures and office documents** before adding them. The checks read only their file names.
 - **Never skip a check** or add an exception to make one pass. Fix the cause, or stop and say so.
 
+## Where Things Go
+
+| In this repository | In the owner's local wiki |
+|---|---|
+| Code, tests, requirements, plans and the documents that explain them | Research with its sources, decisions with their reasons, early ideas and gathered data |
+
+`uv run python -m tools.wiki status` says where the wiki is. If there is none on this PC, put the finding in the ticket in your own words. Write notes with the `claude-obsidian` skills, which run through WSL on Windows: decisions in `wiki/decisions/`, ideas about a game system in `wiki/systems/`, data in `data/`. Never edit `generated/`; it is replaced from `main` at each update. A ticket must hold every fact it depends on, because a helper may not have the wiki.
+
 ## How Work Runs
 
 1. Every piece of work has a ticket on the Sumo Manager board. Move its card and comment when you start, at milestones, and when the pull request opens.
@@ -42,6 +50,8 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 | See what proves a requirement, or which requirements a function serves | `uv run python -m tools.graph trace NAME` |
 | See whether the graph is up to date | `uv run python -m tools.graph status` |
 | Rebuild the graph now | `uv run python -m tools.graph refresh` |
+| See where the wiki is, and how its last update and backup went | `uv run python -m tools.wiki status` |
+| Update the wiki and its backup now | `uv run python -m tools.wiki update` |
 | Record revisions after an archive | `uv run python -m tools.req lock` |
 
 The commit hooks also need gitleaks.
@@ -52,6 +62,7 @@ The commit hooks also need gitleaks.
 |---|---|
 | Tickets | `github-issues`. Use `gh`; the GitHub connection it prefers is not set up here. Use labels, not issue types. |
 | Explore, propose, apply, archive | the `openspec-*` skills. Their documents are the only plan; do not write separate design or plan files. |
+| Keep research and decisions | the `claude-obsidian` skills, on the wiki only |
 | Find your way around the code | `graphify`, for questions `trace` does not answer: `uv run python -m graphify query "QUESTION"`. Build only with `tools.graph refresh`, since a plain `update` leaves old entries behind. Its full mode costs money or tokens, so run it only when the owner asks. Do not run its installers. |
 
 Ask the owner before adding a skill. `skills-lock.json` records where each one came from.

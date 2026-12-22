@@ -1,0 +1,36 @@
+/* The look of a requirement's card. Added by `tools.wiki setup`. */
+.requirement-card table {
+  width: 100%;
+  background: #17171c;
+  border-collapse: collapse;
+  font-family: var(--font-monospace);
+  font-size: 0.9em;
+}
+.requirement-card table th,
+.requirement-card table td {
+  border: 0;
+  border-bottom: 1px solid #2c2c35;
+  padding: 0.55em 1em;
+  background: #17171c;
+  color: #ececf1;
+  text-align: left;
+  vertical-align: top;
+}
+.requirement-card table th {
+  color: #9a9aa6;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.requirement-card table td:first-child {
+  width: 7.5em;
+  color: #b79cf5;
+}
+.requirement-card table td em {
+  color: #9a9aa6;
+  font-style: normal;
+}
+.requirement-card table a,
+.requirement-card table .internal-link {
+  color: #ececf1;
+}

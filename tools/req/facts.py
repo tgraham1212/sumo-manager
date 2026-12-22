@@ -33,11 +33,14 @@ class Facts:
 
 
 class Project:
-    """Reads the project once, and works out facts when asked."""
+    """Reads the project once, and works out facts when asked.
 
-    def __init__(self, root: Path):
-        self.root = root
-        self.view: View = working_view(disk_source(root))
+    The files can be a copy of another version. History always comes from the repository.
+    """
+
+    def __init__(self, root: Path, *, files: Path | None = None, view: View | None = None):
+        self.root = root if files is None else files
+        self.view: View = view or working_view(disk_source(self.root))
         self.ids = sorted(self.view.requirements, key=status.order)
         self._history = History(root)
 
