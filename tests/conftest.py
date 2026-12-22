@@ -1,10 +1,10 @@
 from pathlib import Path
 
 import pytest
-from tools.graph.refresh import refresh
 
 from tests.graph_project import graph_project
 from tests.req_project import Project
+from tools.graph.refresh import refresh
 
 
 @pytest.fixture
