@@ -48,6 +48,6 @@ Tests are written first and seen to fail before the code. Interfaces and allowed
 
 ## Workflow follow-up
 
-- Archive the change in the same pull request once the owner has reviewed it.
+- The change is archived in this same pull request, so one merge finishes it.
 - The owner merges.
 - Next change: requirements.
