@@ -2,11 +2,12 @@
 
 import hashlib
 import os
+import signal
 import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 from tools.checks import ROOT
@@ -110,6 +111,43 @@ def take_turns(folder: Path, work: Callable[[], None]) -> bool:
     if problem is not None:
         raise problem
     return True
+
+
+def _stop_with_children(process: subprocess.Popen[bytes]) -> None:
+    if os.name == "nt":
+        command = ["taskkill", "/F", "/T", "/PID", str(process.pid)]
+        subprocess.run(command, capture_output=True, check=False)
+    else:
+        with suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+    process.kill()
+    with suppress(subprocess.TimeoutExpired):
+        process.communicate(timeout=5)
+
+
+def run_within(
+    limit: float,
+    command: list[str],
+    *,
+    cwd: Path | None = None,
+    env: dict[str, str] | None = None,
+    stdin: bytes = b"",
+) -> subprocess.CompletedProcess[bytes]:
+    """Runs a program, and raises TimeoutExpired after the limit in seconds.
+
+    `subprocess.run` stops only the program itself. Git starts another one for a connection,
+    and Python would then wait for that one without a limit.
+    """
+    pipe = subprocess.PIPE
+    process = subprocess.Popen(
+        command, cwd=cwd, env=env, stdin=pipe, stdout=pipe, stderr=pipe, start_new_session=True
+    )
+    try:
+        output, problem = process.communicate(stdin, timeout=limit)
+    except BaseException:
+        _stop_with_children(process)
+        raise
+    return subprocess.CompletedProcess(command, process.returncode, output, problem)
 
 
 def start(module: str, *arguments: str, home: Path = ROOT) -> None:

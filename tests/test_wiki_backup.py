@@ -3,19 +3,23 @@
 import gzip
 import io
 import os
+import socket
 import subprocess
 import sys
 import tarfile
+import time
 import zipfile
 from pathlib import Path
 
 import pytest
 
+from tests.wiki_project import link
 from tools.wiki import backup as backing
 from tools.wiki.backup import BackupError, backup, connect
 
 KEY = "gh" + "p_" + "x7Kq2Lm9Rt4Wv8Zb3Nc6Yd1Hf5Jg0Ps2Aa4E"
 NOTE = f"token = {KEY}\n"
+ALONE = "AK" + "IA" + "Z7QK3MX5RT2VW6NB"  # found only if no letter or number touches it
 MB = 1024 * 1024
 GITLEAKS = list(backing.GITLEAKS)
 
@@ -106,16 +110,19 @@ def test_backup_holds_the_owners_files(wiki: Wiki, tmp_path: Path):
     for path, text in mine.items():
         wiki.write(path, text)
     wiki.write("generated/Home.md", "made")
+    wiki.write("generated/My note.md", "mine")
     wiki.write(".vault-meta/run.json", "{}")
     wiki.write(".obsidian/workspace.json", "{}")
     wiki.write(".obsidian/app.json", "{}")
-    assert backup(wiki.root) == {}
+    wiki.write(".obsidian/workspaces.json", "{}")
+    assert backup(wiki.root, {"generated/Home.md"}) == {}
     copy = tmp_path / "copied back"
     wiki.git("clone", "-q", "-c", "core.autocrlf=false", str(wiki.github), str(copy))
     for path, text in mine.items():
         assert (copy / path).read_bytes() == text
     assert (copy / "wiki/index.md").read_bytes() == b"# Notes\r\n"
-    assert set(wiki.sent()) == {*mine, ".obsidian/app.json", "wiki/index.md"}
+    others = {".obsidian/app.json", ".obsidian/workspaces.json", "generated/My note.md"}
+    assert set(wiki.sent()) == {*mine, *others, "wiki/index.md"}
 
 
 def test_git_rules_in_the_wiki_change_nothing(wiki: Wiki):
@@ -144,7 +151,7 @@ def test_wikis_own_repository_is_left_alone(wiki: Wiki):
 def test_repository_inside_the_wiki(wiki: Wiki):
     wiki.write("data/copied/notes.txt", "a")
     wiki.git("init", "-q", at=wiki.root / "data/copied")
-    assert list(backup(wiki.root)) == ["data/copied/.git/"]
+    assert list(backup(wiki.root)) == ["data/copied/.git"]
     assert "data/copied/notes.txt" in wiki.sent()
 
 
@@ -207,17 +214,58 @@ def test_unreadable_file_is_listed_and_kept(wiki: Wiki, monkeypatch: pytest.Monk
     assert {"data/closed/a.txt", "wiki/locked.md", "wiki/other.md"} <= set(wiki.sent())
 
 
+def deep(folder: Path) -> str:
+    """The same place, in the only form in which Windows takes a long or unusual name."""
+    return f"\\\\?\\{folder.resolve()}" if os.name == "nt" else str(folder)
+
+
+def test_long_and_unusual_names(wiki: Wiki):
+    """Windows says that such a file does not exist, unless it is asked in another way."""
+    long = "/".join(["data", *["a long folder name " + "x" * 40] * 5, "note.md"])
+    names = [long, "data/ends with a dot.", "data/nul"]
+    if os.name != "nt":
+        names.append("data/back\\slash.md")
+    for name in names:
+        place = os.path.join(deep(wiki.root), *name.split("/"))
+        os.makedirs(os.path.dirname(place), exist_ok=True)
+        with open(place, "w") as file:
+            file.write("x")
+    left_out = backup(wiki.root)
+    assert set(names) <= {*wiki.sent(), *left_out}
+    assert long in wiki.sent()
+    for name in names:
+        os.unlink(os.path.join(deep(wiki.root), *name.split("/")))
+
+
+def test_names_that_git_cannot_hold_are_listed(wiki: Wiki):
+    wiki.write("data/copied/.git", "gitdir: elsewhere")
+    wiki.write("data/git~1", "x")
+    names = {"data/copied/.git", "data/git~1"}
+    if os.name == "nt":
+        (wiki.root / "data/half \ud800.md").write_text("x")
+        names.add("data/half ?.md")
+    assert set(backup(wiki.root)) == names
+    commit = wiki.git("rev-parse", "main", at=wiki.github)
+    assert set(backup(wiki.root)) == names
+    assert wiki.git("rev-parse", "main", at=wiki.github) == commit  # nothing new to send
+
+
+def test_folder_that_became_a_link_keeps_its_last_version(wiki: Wiki, tmp_path: Path):
+    wiki.write("data/x.csv", "first")
+    backup(wiki.root)
+    (wiki.root / "data").rename(tmp_path / "moved")
+    link(wiki.root / "data", tmp_path / "moved")
+    assert list(backup(wiki.root)) == ["data"]
+    assert wiki.content("data/x.csv") == b"first"
+
+
 def test_link_is_listed_and_not_followed(wiki: Wiki, tmp_path: Path):
     outside = tmp_path / "outside"
     outside.mkdir()
     (outside / "private.txt").write_text("not part of the wiki", encoding="utf-8")
     place = wiki.root / "data/linked"
     place.parent.mkdir()
-    if os.name == "nt":
-        command = ["cmd", "/c", "mklink", "/J", str(place), str(outside)]
-        subprocess.run(command, check=True, capture_output=True)
-    else:
-        place.symlink_to(outside)
+    link(place, outside)
     assert list(backup(wiki.root)) == ["data/linked"]
     assert wiki.sent() == ["wiki/index.md"]
 
@@ -266,19 +314,24 @@ def test_address_is_made_from_the_name_that_was_checked():
     assert backing.address_of("someone/notes") == "https://github.com/someone/notes.git"
 
 
-@pytest.mark.parametrize("rule", ["insteadOf", "pushInsteadOf"])
-def test_git_setting_that_changes_the_address_is_refused(
+@pytest.mark.parametrize("rule", ["insteadOf", "pushInsteadOf", "pushurl"])
+def test_git_settings_on_this_pc_do_not_change_the_address(
     wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, rule: str
 ):
-    home = tmp_path / "home"
+    home, elsewhere = tmp_path / "home", tmp_path / "elsewhere.git"
     home.mkdir()
-    start = str(wiki.github)[:5].replace("\\", "\\\\")
-    rules = f'[url "https://example.com/"]\n\t{rule} = "{start}"\n'
+    subprocess.run(["git", "init", "-q", "--bare", str(elsewhere)], check=True)
+    ours, theirs = (str(one).replace("\\", "\\\\") for one in (wiki.github, elsewhere))
+    part = f'[remote "{ours}"]' if rule == "pushurl" else f'[url "{theirs}"]'
+    value = theirs if rule == "pushurl" else ours
+    rules = f'{part}\n\t{rule} = "{value}"\n[init]\n\tdefaultObjectFormat = sha256\n'
     (home / ".gitconfig").write_text(rules, encoding="utf-8")
     monkeypatch.setenv("HOME", str(home))
-    with pytest.raises(BackupError, match="address"):
-        backup(wiki.root)
-    assert wiki.is_empty()
+    connect(wiki.root, "someone/notes")
+    assert backup(wiki.root) == {}
+    monkeypatch.undo()
+    assert not wiki.git("for-each-ref", at=elsewhere)
+    assert wiki.sent() == ["wiki/index.md"]
 
 
 def test_backup_with_other_work_is_not_overwritten(wiki: Wiki, tmp_path: Path):
@@ -355,6 +408,7 @@ def test_secret_added_to_a_note_that_was_backed_up(wiki: Wiki):
     assert note.read_text(encoding="utf-8") == NOTE
 
 
+BY_NAME = '<add key="Password" value="Tr0ub4dor&3xyz" />'  # found only by the file's name
 HIDDEN = {
     **{f"data/a.{kind}": NOTE for kind in ("svg", "pdf", "png", "bin", "exe", "ttf", "sqlite")},
     **{name: NOTE for name in ("package-lock.json", "go.sum", "gitleaks.toml", ".gitleaks.toml")},
@@ -372,9 +426,19 @@ HIDDEN = {
     "data/a.gz": gzip.compress(NOTE.encode()),
     "data/nested.zip": zipped("b.xlsx", zipped("a.txt", NOTE.encode())),
     "data/wide.zip": zipped("a.txt", NOTE.encode("utf-16")),
+    "data/kana.txt": f"メモ{ALONE}メモ".encode("utf-16-le"),
+    "data/kana big.txt": f"メモ{ALONE}メモ".encode("utf-16-be"),
+    "data/inside.bin": b"\x01\xff\xfe" + f"メモ{ALONE}メモ".encode("utf-16-le") + b"\0\xff\x02",
+    "data/four.txt": NOTE.encode("utf-32"),
+    "data/wide/nuget.config": BY_NAME.encode("utf-16"),
+    "data/program.exe": b"MZ" + bytes(9000) + zipped("a.txt", NOTE.encode()),
+    "data/two.zip": zipped("a.txt", NOTE.encode()) + zipped("b.txt", b"x"),
+    "data/tail.gz": gzip.compress(NOTE.encode()) + b"extra",
+    "data/two.gz": gzip.compress(b"x") + gzip.compress(NOTE.encode()),
+    "data/late.zip": zipped("a.txt", NOTE.encode())[:-30],
     "data/keys!old": NOTE,
     "wiki/Wow! key.md": NOTE,
-    "data/nuget.config": '<add key="Password" value="Tr0ub4dor&3xyz" />',  # a rule by name
+    "data/nuget.config": BY_NAME,
 }
 
 
@@ -388,6 +452,74 @@ def test_secret_in_any_kind_of_file(wiki: Wiki):
     assert set(backup(wiki.root)) == set(HIDDEN)
     sent = {"data/keys", "data/broken.zip", "data/harmless.docx", "wiki/index.md"}
     assert set(wiki.sent()) == sent
+
+
+def test_secret_in_any_part_of_a_large_file(wiki: Wiki):
+    """The scanner reads a large file in parts, and passes over a secret that is cut in two."""
+    places = [*range(99_900, 100_060, 40), *range(124_900, 125_060, 20)]
+    names = set()
+    for place in places:
+        for kind, start in (("line", b"a" * place + b" "), ("rows", b"a row\n" * (place // 6))):
+            name = f"data/{kind} {place}.txt"
+            names.add(name)
+            wiki.write(name, start + NOTE.encode() + b" b" * 40_000)
+    wiki.write("data/harmless.txt", b"a row\n" * 40_000)
+    assert set(backup(wiki.root)) == names
+
+
+LOCKED = bytearray(zipped("a.txt", NOTE.encode()))
+LOCKED[6] |= 1  # says that it needs a password
+OTHER_KIND = bytearray(zipped("a.txt", NOTE.encode()))
+OTHER_KIND[8] = 9  # says that it is packed in a way that Python cannot read
+UNREADABLE = {
+    "data/a.7z": b"7z\xbc\xaf\x27\x1c" + bytes(50),
+    "data/installer.exe": b"MZ" + bytes(5000) + b"7z\xbc\xaf\x27\x1c" + bytes(50),
+    "data/a.rar": b"Rar!\x1a\x07\x01\0" + bytes(50),
+    "data/a.tar.zst": b"\x28\xb5\x2f\xfd" + bytes(50),
+    "data/a.br": b"\x0b\x02\x80",
+    "data/locked.zip": bytes(LOCKED),
+    "data/other kind.zip": bytes(OTHER_KIND),
+    "data/locked.docx": b"\xd0\xcf\x11\xe0" + "EncryptedPackage".encode("utf-16-le"),
+    "data/cut.gz": gzip.compress(os.urandom(2000))[:-900],
+    "data/cut.docx": zipped("a.xml", os.urandom(2000))[:900],
+    "data/cut.tar": gzip.decompress(tarred("a.txt", bytes(3000)))[:1200],
+    "data/damaged.bz2": b"BZh9" + bytes(50),
+}
+
+
+def test_file_that_cannot_be_read_is_not_taken_for_clean(wiki: Wiki):
+    content: bytes = b"x"
+    for _ in range(7):
+        content = zipped("in.zip", content)
+    wiki.write("data/deep.zip", content)
+    for path, one in UNREADABLE.items():
+        wiki.write(path, one)
+    left_out = backup(wiki.root)
+    assert set(left_out) == {*UNREADABLE, "data/deep.zip"}
+    assert not any("holds a secret" in reason for reason in left_out.values())
+
+
+def test_archive_that_is_too_big_does_not_touch_the_others(wiki: Wiki):
+    many = io.BytesIO()
+    with zipfile.ZipFile(many, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("first.txt", NOTE)
+        for number in range(5100):
+            archive.writestr(str(number), b"")
+    wiki.write("data/many.zip", many.getvalue())
+    assert list(backup(wiki.root)) == ["data/many.zip"]  # the last one that is looked at
+    wiki.write("zz.md", "harmless")
+    assert list(backup(wiki.root)) == ["data/many.zip"]
+    assert "zz.md" in wiki.sent()
+
+
+def test_time_limit_is_kept(wiki: Wiki):
+    """Git starts another program for the connection, which must stop too."""
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        address = f"http://127.0.0.1:{silent.getsockname()[1]}/a.git"
+        began = time.monotonic()
+        with pytest.raises(BackupError, match="2 s"):
+            backing._run(["git", "ls-remote", address], wiki.root, 2)
+        assert time.monotonic() - began < 8
 
 
 def test_archive_that_is_too_big_to_scan(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
@@ -408,7 +540,7 @@ def test_unreadable_wiki_does_not_empty_the_backup(wiki: Wiki, monkeypatch: pyte
     real = os.scandir
 
     def scan(path):
-        if path == wiki.root:
+        if str(path).endswith(wiki.root.name):
             raise PermissionError("denied")
         return real(path)
 

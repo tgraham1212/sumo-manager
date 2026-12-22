@@ -29,6 +29,8 @@ def test_folder_in_the_repository_is_refused(project: WikiProject, tmp_path: Pat
     other = tmp_path / "another repository"
     vault(other / "notes")
     subprocess.run(["git", "init", "-q", str(other)], check=True)
+    bare = tmp_path / "bare.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
     vault(tmp_path)  # it holds the repository
     (project.root / ".obsidian").mkdir()
     for folder, reason in {
@@ -38,6 +40,7 @@ def test_folder_in_the_repository_is_refused(project: WikiProject, tmp_path: Pat
         vault(project.root / ".git/notes"): "inside this repository",
         tmp_path / "a link": "inside this repository",
         other / "notes": "inside another repository",
+        vault(bare / "notes"): "inside another repository",
         tmp_path: "holds this repository",
     }.items():
         with pytest.raises(PlaceError, match=reason):

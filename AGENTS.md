@@ -59,7 +59,7 @@ This repository holds code, tests, requirements, plans and the documents that ex
 | See what proves a requirement, or which requirements a function serves | `uv run python -m tools.graph trace NAME` |
 | See whether the graph is up to date | `uv run python -m tools.graph status` |
 | Rebuild the graph now | `uv run python -m tools.graph refresh` |
-| Connect this repository to the wiki, once on each PC | `uv run python -m tools.wiki setup FOLDER` |
+| Connect this repository to the wiki, once on each PC | `uv run python -m tools.wiki setup FOLDER --backup OWNER/NAME` |
 | See where the wiki is, and how its last update and backup went | `uv run python -m tools.wiki status` |
 | Update the wiki and its backup now | `uv run python -m tools.wiki update` |
 | Record revisions after an archive | `uv run python -m tools.req lock` |

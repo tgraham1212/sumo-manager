@@ -39,20 +39,27 @@ def _check(root: Path, folder: Path) -> Path:
         raise PlaceError(f"{folder} is inside this repository")
     if any(_is_within(one, place) for one in ours):
         raise PlaceError(f"{folder} holds this repository")
-    if any((one / ".git").exists() for one in place.parents):
+    is_bare = any((one / "HEAD").is_file() and (one / "objects").is_dir() for one in place.parents)
+    if is_bare or any((one / ".git").exists() for one in place.parents):
         raise PlaceError(f"{folder} is inside another repository")
     if not (place / ".obsidian").is_dir():
         raise PlaceError(f"{folder} is not an Obsidian wiki, because it has no .obsidian folder")
     return place
 
 
-def wiki_of(root: Path) -> Path | None:
-    """The wiki, or None where there is none, as on GitHub."""
+def chosen_folder(root: Path) -> Path | None:
+    """What setup saved, which may no longer be usable."""
     try:
         found = as_text(git(root, "config", "--get", SETTING)).strip()
     except subprocess.CalledProcessError:
         return None
-    return _check(root, Path(found)) if found else None
+    return Path(found) if found else None
+
+
+def wiki_of(root: Path) -> Path | None:
+    """The wiki, or None where there is none, as on GitHub."""
+    folder = chosen_folder(root)
+    return _check(root, folder) if folder else None
 
 
 def setup(root: Path, folder: Path) -> None:

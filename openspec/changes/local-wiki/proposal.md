@@ -28,7 +28,7 @@ Research, decisions and gathered data have no home yet, and they may not go in t
 
   | Command | Does |
   |---|---|
-  | `setup FOLDER` | Connects this repository to a wiki on this PC |
+  | `setup FOLDER --backup OWNER/NAME` | Connects this repository to a wiki on this PC, and the wiki to its backup |
   | `update` | Updates the pages and the backup now |
   | `status` | Says where the wiki is, and how the last update and backup went |
 

@@ -19,7 +19,7 @@ from tools.wiki import update as updating
 from tools.wiki.__main__ import main
 from tools.wiki.backup import BackupError
 from tools.wiki.pages import NOTICE
-from tools.wiki.place import setup
+from tools.wiki.place import PlaceError, setup
 from tools.wiki.update import update
 
 AT = "@"  # apart, so that an invented address is not taken for an email address
@@ -29,7 +29,7 @@ AT = "@"  # apart, so that an invented address is not taken for an email address
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> WikiProject:
     project = WikiProject(tmp_path)
     setup(project.root, project.wiki)
-    monkeypatch.setattr(updating, "backup", lambda wiki: {})
+    monkeypatch.setattr(updating, "backup", lambda wiki, made: {})
     return project
 
 
@@ -104,7 +104,7 @@ def test_failure_is_shown_on_the_pages(project: WikiProject, monkeypatch: pytest
 def test_backup_failure_does_not_stop_the_pages(
     project: WikiProject, monkeypatch: pytest.MonkeyPatch
 ):
-    def fail(wiki):
+    def fail(wiki, made):
         raise BackupError("the backup is public")
 
     monkeypatch.setattr(updating, "backup", fail)
@@ -273,6 +273,36 @@ def test_list_that_names_other_files_removes_nothing(project: WikiProject, tmp_p
     assert other.exists()
 
 
+def test_copy_of_a_page_belongs_to_the_owner(
+    project: WikiProject, monkeypatch: pytest.MonkeyPatch
+):
+    """Obsidian's "Make a copy" puts it beside the page."""
+    update(project.root)
+    page = (project.wiki / "generated/Home.md").read_bytes()
+    copy = project.note("generated/Home 1.md", page + b"My words\n")
+    later = project.note("generated/documents/docs/later.md", page)
+    project.write("docs/later.md", "# Later\n")
+    project.publish()
+    asked = []
+    monkeypatch.setattr(updating, "backup", lambda wiki, made: asked.append(made) or {})
+    with pytest.raises(updating.UpdateError, match="later.md"):
+        update(project.root)
+    assert copy.read_bytes() == page + b"My words\n"
+    assert later.read_bytes() == page
+    assert "generated/Home.md" in asked[0]
+    assert "generated/Status.md" in asked[0]
+    assert not {"generated/Home 1.md", "generated/documents/docs/later.md"} & asked[0]
+
+
+def test_wiki_that_is_refused_later_says_so(project: WikiProject):
+    update(project.root)
+    subprocess.run(["git", "init", "-q", str(project.wiki.parent)], check=True)
+    with pytest.raises(PlaceError, match="another repository"):
+        update(project.root)
+    assert "[!warning]" in status_note(project)
+    assert "another repository" in status_note(project)
+
+
 def test_folder_linked_to_another_place_is_not_written(project: WikiProject, tmp_path: Path):
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -364,7 +394,7 @@ def test_success_is_not_shown_before_github_was_reached(
     update(project.root)
     seen = []
 
-    def look(wiki: Path) -> dict[str, str]:
+    def look(wiki: Path, made: set[str]) -> dict[str, str]:
         seen.append(status_note(project))
         return {}
 

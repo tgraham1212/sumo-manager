@@ -3,7 +3,6 @@
 import hashlib
 import io
 import json
-import os
 import re
 import subprocess
 import tarfile
@@ -12,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
-from tools.background import control, take_turns
+from tools.background import control, run_within, take_turns
 from tools.files import remove_file, replace_file
 from tools.gitread import as_text, git
 from tools.req.facts import Project
@@ -21,7 +20,7 @@ from tools.req.views import disk_source, main_view, working_view
 from tools.wiki import GENERATED
 from tools.wiki.backup import backup
 from tools.wiki.pages import NOTICE, STATUS, TABLE, TABLE_MARK, Main, pages
-from tools.wiki.place import wiki_of
+from tools.wiki.place import PlaceError, chosen_folder, wiki_of
 
 MADE = f"{GENERATED}/.made.json"
 KEPT = "inbox/Changed pages"  # copies of pages that the owner changed
@@ -94,12 +93,8 @@ def _site(root: Path) -> str:
 def _fetch(root: Path) -> None:
     command = ["git", "-C", str(root), "fetch", "--quiet", "--no-tags", "--no-write-fetch-head"]
     try:
-        subprocess.run(
-            [*command, "--refmap=", "origin", f"+refs/heads/main:{KNOWN}"],
-            check=True,
-            capture_output=True,
-            timeout=FETCH_LIMIT,
-        )
+        refs = ["--refmap=", "origin", f"+refs/heads/main:{KNOWN}"]
+        run_within(FETCH_LIMIT, [*command, *refs]).check_returncode()
     except subprocess.TimeoutExpired:
         raise UpdateError(f"GitHub could not be reached within {FETCH_LIMIT} s") from None
     except subprocess.CalledProcessError as error:
@@ -143,17 +138,14 @@ def _fingerprint(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def _same_place(path: str) -> str:
-    """Windows sees no difference between capital and small letters in a name."""
-    return os.path.normcase(path)
-
-
 class _Writer:
     """Writes and removes only what an update made. What the owner changed is kept first."""
 
     def __init__(self, wiki: Path):
         self.wiki = wiki
-        self.outcome = read_outcome(wiki) or Outcome()
+        found = read_outcome(wiki)
+        self.is_list_lost = found is None
+        self.outcome = found or Outcome()
 
     def _read(self, path: str) -> bytes | None:
         file = self.wiki / path
@@ -164,9 +156,14 @@ class _Writer:
         return _fingerprint(content) in known
 
     def _is_ours(self, path: str, content: bytes) -> bool:
-        """Known by its text, or by the notice that every page starts with."""
+        """Known by its text, or if the owner edited it, by the list and its first line.
+
+        A page that the owner copied has that line too, but is not in the list.
+        """
         if self._is_unchanged(path, content):
             return True
+        if path not in self.outcome.files and not self.is_list_lost:
+            return False
         if path == TABLE:  # Obsidian removes the first line when a column is moved
             return path in self.outcome.files or content.startswith(TABLE_MARK.encode())
         return PROPERTIES.sub(b"", content, count=1).startswith(NOTICE.encode())
@@ -217,18 +214,27 @@ class _Writer:
             and _fingerprint(content) == one
         }
 
+    def _found(self) -> dict[str, str]:
+        """The pages that are there, when the list of them was lost."""
+        if not self.is_list_lost:
+            return {}
+        files = (self.wiki / GENERATED).rglob("*.md")
+        found = (file.relative_to(self.wiki).as_posix() for file in files)
+        return {
+            path: ""  # the text is not known, so a copy is kept
+            for path in found
+            if path != STATUS
+            and self._can_hold(path)
+            and self._is_ours(path, self._read(path) or b"")
+        }
+
     def _stale(self, wanted: dict[str, bytes]) -> list[str]:
-        """Pages of an older version, also when the list of them was lost."""
-        places = {_same_place(path) for path in (*wanted, *self.outcome.files)}
-        found = [path for path in self.outcome.files if path not in wanted]
-        for file in (self.wiki / GENERATED).rglob("*.md"):
-            path = file.relative_to(self.wiki).as_posix()
-            if path != STATUS and _same_place(path) not in places:
-                found.append(path)
+        """Pages of an older version."""
         return [
             path
-            for path in found
-            if self._can_hold(path)
+            for path in self.outcome.files
+            if path not in wanted
+            and self._can_hold(path)
             and (content := self._read(path)) is not None
             and self._is_ours(path, content)
         ]
@@ -237,7 +243,7 @@ class _Writer:
         """The problem is why these may not be the newest pages."""
         if not self._is_status_ours():
             raise UpdateError(f"{STATUS} is your own file, so no page was written")
-        self.outcome = self.outcome._replace(files=self._written())
+        self.outcome = self.outcome._replace(files=self._found() | self._written())
         content = {path: text.encode() for path, text in made.items()}
         coming = {path: _fingerprint(text) for path, text in content.items()}
         stale = self._stale(content)
@@ -299,8 +305,18 @@ def _update_pages(root: Path, writer: _Writer) -> None:
     writer.write(made, commit, problem)
 
 
+def _say_refused(folder: Path | None, reason: str) -> None:
+    """The pages of a wiki that is no longer accepted would otherwise look current."""
+    if folder and read_outcome(folder):
+        _Writer(folder).save(checked=_now(), pages=reason, backup="it was not tried")
+
+
 def _update_once(root: Path) -> None:
-    wiki = wiki_of(root)
+    try:
+        wiki = wiki_of(root)
+    except PlaceError as error:
+        _say_refused(chosen_folder(root), str(error))
+        raise
     if wiki is None:
         return
     writer = _Writer(wiki)
@@ -310,7 +326,8 @@ def _update_once(root: Path) -> None:
     except Exception as error:
         problem = str(error) or type(error).__name__
     try:
-        result = {"backup": None, "left_out": backup(wiki), "backed_up": _now()}
+        made = {MADE, STATUS, *writer.outcome.files, *writer.outcome.coming}
+        result = {"backup": None, "left_out": backup(wiki, made), "backed_up": _now()}
     except Exception as error:
         result = {"backup": str(error) or type(error).__name__}
     writer.save(checked=_now(), pages=problem, **result)

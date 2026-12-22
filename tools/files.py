@@ -1,5 +1,6 @@
 """Writes files so that a program reading one sees the old content or the new, never half."""
 
+import os
 import secrets
 import stat
 import time
@@ -29,6 +30,17 @@ def replace_file(target: Path, content: bytes) -> None:
         _insist(target, lambda: new.replace(target) and None)
     finally:
         new.unlink(missing_ok=True)
+
+
+def full_path(path: Path) -> Path:
+    """The form in which Windows takes a long path, or a name such as `nul` or `a.`."""
+    path = path.absolute()
+    text = str(path)
+    if os.name != "nt" or text.startswith("\\\\?\\"):
+        return path
+    if text.startswith("\\\\"):
+        return Path(f"\\\\?\\UNC\\{text[2:]}")
+    return Path(f"\\\\?\\{text}")
 
 
 def remove_file(target: Path) -> None:

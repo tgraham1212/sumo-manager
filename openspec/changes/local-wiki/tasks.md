@@ -21,7 +21,7 @@ Tests are written first and seen to fail. Interfaces are in design.md. Tests use
 ## 4. Backup
 
 - [x] 4.1 Write `tests/test_wiki_backup.py`: `test_backup_holds_the_owners_files` (copied back and compared, with generated pages absent), `test_large_file_is_listed`, `test_first_backup` and `test_deleted_note_stays_in_the_history`. Implement `backup.py`. Verify: the tests fail, then pass.
-- [x] 4.2 Write `test_only_a_private_repository_is_used` (public, no answer, and not signed in; each sends nothing) and `test_file_with_a_secret_is_left_out` (once in an unsaved change and once in a commit made by the plugin; the key is also absent from the status and the backup's history). Implement both guards. Verify: the tests fail, then pass, and each fails again when its guard is taken out.
+- [x] 4.2 Write `test_only_a_private_repository_is_used` (public, no answer, and not signed in; each sends nothing) and `test_file_with_a_secret_is_left_out` (in a new file and in one that was backed up before, and in each kind of file that gitleaks passes over; the key is also absent from the status and the backup's history). Implement both guards. Verify: the tests fail, then pass, and each fails again when its guard is taken out.
 
 ## 5. Putting it to work
 
