@@ -1,0 +1,5 @@
+# Left out of the project graph, on top of what .gitignore already leaves out.
+# Archived changes repeat every requirement, and installed skills are not project code.
+openspec/changes/archive/
+.agents/skills/
+.claude/skills/

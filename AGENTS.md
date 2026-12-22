@@ -17,7 +17,8 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 3. Work on your own branch. Write the test first and see it fail.
 4. Open a pull request with the template. "Closes #12" finishes a ticket; "Part of #12" does not. Give each ticket its own word: "Closes #12. Closes #13."
 5. Before editing a requirement, run `impact` on it and read what is above and below. After archiving a change, run `lock`. [docs/requirements.md](docs/requirements.md) has the steps.
-6. Before labelling a ticket `ready for helper`, run `uv run python -m tools.checks.ticket NUMBER`.
+6. Before searching the code or editing a function, run `trace` on it to see which requirements it serves. If it says the graph is out of date, run `refresh`, which takes a few seconds.
+7. Before labelling a ticket `ready for helper`, run `uv run python -m tools.checks.ticket NUMBER`.
 
 ## Stop and Ask When
 
@@ -29,7 +30,7 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 
 | To | Run |
 |---|---|
-| Set up | `uv sync`, then `pre-commit install` |
+| Set up, and again when the hooks change | `uv sync`, `pre-commit install`, then `uv run python -m tools.graph hooks` |
 | Run the tests | `uv run pytest` |
 | Check code style | `uv run ruff check` |
 | Check for private information, past commits included | `uv run python -m tools.checks.private_info` |
@@ -38,6 +39,9 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 | See one requirement | `uv run python -m tools.req show Project.1` |
 | See what a change to it could affect | `uv run python -m tools.req impact Project.1` |
 | Find links and evidence to review | `uv run python -m tools.req list --doubt` |
+| See what proves a requirement, or which requirements a function serves | `uv run python -m tools.graph trace NAME` |
+| See whether the graph is up to date | `uv run python -m tools.graph status` |
+| Rebuild the graph now | `uv run python -m tools.graph refresh` |
 | Record revisions after an archive | `uv run python -m tools.req lock` |
 
 The commit hooks also need gitleaks.
@@ -48,6 +52,6 @@ The commit hooks also need gitleaks.
 |---|---|
 | Tickets | `github-issues`. Use `gh`; the GitHub connection it prefers is not set up here. Use labels, not issue types. |
 | Explore, propose, apply, archive | the `openspec-*` skills. Their documents are the only plan; do not write separate design or plan files. |
-| Find your way around the code | `graphify`. Build with `python -m graphify update .` only. Its full mode costs money or tokens, so run it only when the owner asks. Do not run its installers. |
+| Find your way around the code | `graphify`, for questions `trace` does not answer: `uv run python -m graphify query "QUESTION"`. Build only with `tools.graph refresh`, since a plain `update` leaves old entries behind. Its full mode costs money or tokens, so run it only when the owner asks. Do not run its installers. |
 
 Ask the owner before adding a skill. `skills-lock.json` records where each one came from.

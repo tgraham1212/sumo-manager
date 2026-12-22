@@ -10,7 +10,7 @@ Keeps a current graph on the owner's PC that connects needs, requirements, tests
 The project SHALL keep a local graph in which each requirement connects to its parents, its named tests and the code those tests call.
 
 **Traces to:** Project@1; Project.4@1
-**Verified by:** Planned: Test: `tests/test_graph_trace.py::test_need_reaches_code`
+**Verified by:** Test: `tests/test_graph_trace.py::test_need_reaches_code` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -21,9 +21,9 @@ The project SHALL keep a local graph in which each requirement connects to its p
 ### Requirement: Project.5.1 Every requirement link is in the graph
 The graph SHALL contain 1 link for each parent and each existing test that a requirement names.
 
-**Rationale:** Graphify makes no links between requirements, and in a trial it missed 7 of 27 named tests: those written in the short form, `::name`.
+**Rationale:** Graphify links no requirements to each other, and a trial missed 7 of 27 named tests, all in the short form `::name`.
 **Traces to:** Project.5@1; Project.4.9@1
-**Verified by:** Planned: Test: `tests/test_graph_links.py::test_every_parent_and_test_is_linked`
+**Verified by:** Test: `tests/test_graph_links.py::test_every_parent_and_test_is_linked`, `::test_links_join_the_newer_text`, `tests/test_graph_review.py::test_mention_is_not_proof` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -44,7 +44,7 @@ The trace command SHALL list every requirement whose named tests reach a chosen 
 
 **Rationale:** Further calls reach shared helpers that nearly every test uses.
 **Traces to:** Project.5@1
-**Verified by:** Planned: Test: `tests/test_graph_trace.py::test_code_reaches_its_requirements`
+**Verified by:** Test: `tests/test_graph_trace.py::test_code_reaches_its_requirements`, `::test_code_beyond_three_calls`, `::test_shared_name_lists_each_match`, `tests/test_graph_review.py::test_reached_without_a_plain_call` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -61,7 +61,7 @@ A refreshed graph SHALL have the same nodes and links as a graph built with no e
 
 **Rationale:** In a trial, Graphify's step-by-step update kept 2 entries that no longer existed and missed a link, after files were deleted and restored.
 **Traces to:** Project.5@1
-**Verified by:** Planned: Test: `tests/test_graph_refresh.py::test_refresh_equals_a_fresh_build`
+**Verified by:** Test: `tests/test_graph_refresh.py::test_refresh_equals_a_fresh_build`, `tests/test_graph_review.py::test_files_that_change_and_change_back` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -73,7 +73,7 @@ A refreshed graph SHALL have the same nodes and links as a graph built with no e
 The graph refresh SHALL start after every commit, merge, rebase and branch switch.
 
 **Traces to:** Project.5@1
-**Verified by:** Planned: Demonstration: "Graph follows git"
+**Verified by:** Demonstration: "Graph follows git" @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -90,7 +90,7 @@ The graph refresh SHALL run again when another refresh is requested while it is 
 
 **Rationale:** A rebase makes several commits within a few seconds, and the graph must end up matching the last one.
 **Traces to:** Project.5@1; Project.5.4@1
-**Verified by:** Planned: Test: `tests/test_graph_refresh.py::test_request_during_a_refresh`
+**Verified by:** Test: `tests/test_graph_refresh.py::test_request_during_a_refresh` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -103,7 +103,7 @@ The graph refresh SHALL add no more than 2 s to a commit, merge or branch switch
 
 **Rationale:** A trial measured 0.6 s. A full refresh takes about 4 s now, and took about 30 s on a trial project with 1,000 files.
 **Traces to:** Project.5@1; Project.5.4@1
-**Verified by:** Planned: Demonstration: "Git does not wait"
+**Verified by:** Demonstration: "Git does not wait" @1
 **Criticality:** Low
 **Revision:** 1
 
@@ -116,7 +116,7 @@ The graph status command SHALL report whether the graph matches the files in its
 
 **Rationale:** An agent that trusts an outdated graph would edit the wrong code.
 **Traces to:** Project.5@1
-**Verified by:** Planned: Test: `tests/test_graph_status.py::test_status`
+**Verified by:** Test: `tests/test_graph_status.py::test_status`, `::test_edit_during_a_refresh`, `::test_failed_refresh_gives_its_reason`, `tests/test_graph_review.py::test_graph_changed_by_something_else` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -137,7 +137,7 @@ The graph refresh SHALL send 0 project files to outside services.
 
 **Rationale:** The project folder also holds private notes that git ignores, and Graphify can send documents to an AI service when it finds a key for one.
 **Traces to:** Project.5@1
-**Verified by:** Planned: Test: `tests/test_graph_refresh.py::test_refresh_makes_no_connection`
+**Verified by:** Test: `tests/test_graph_refresh.py::test_refresh_makes_no_connection`, `::test_ignored_notes_stay_out`, `tests/test_graph_review.py::test_ignored_notes_stay_out_whatever_graphify_remembers` @1
 **Criticality:** High
 **Revision:** 1
 
