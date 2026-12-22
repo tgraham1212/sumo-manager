@@ -1,6 +1,32 @@
-/* The look of a requirement's card. Added by `tools.wiki setup`. */
+/* The look of the generated pages. Added by `tools.wiki setup`. */
+
+/* The status note at the top of every page takes as little room as it can. */
+.internal-embed[src="generated/Status.md"] .markdown-embed-title,
+.internal-embed[src="generated/Status.md"] .markdown-embed-link {
+  display: none;
+}
+.internal-embed.markdown-embed[src="generated/Status.md"] {
+  border: 0 !important;
+  padding: 0 !important;
+}
+.internal-embed[src="generated/Status.md"] .callout {
+  margin: 0;
+  padding: 0.5em 0.8em;
+  font-size: 0.85em;
+}
+.internal-embed[src="generated/Status.md"] .callout p {
+  margin: 0.2em 0;
+}
+
+/* The card shows these already. They stay in the file, for the table of requirements. */
+.requirement-card .metadata-container,
+.requirement-card .inline-title {
+  display: none !important; /* Obsidian's own rule is as strong */
+}
+
 .requirement-card table {
   width: 100%;
+  table-layout: fixed;
   background: #17171c;
   border-collapse: collapse;
   font-family: var(--font-monospace);
@@ -21,9 +47,14 @@
   font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+.requirement-card table th:first-child {
+  width: 7.5em;
+  overflow: visible;
 }
 .requirement-card table td:first-child {
-  width: 7.5em;
   color: #b79cf5;
 }
 .requirement-card table td em {

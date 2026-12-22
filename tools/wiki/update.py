@@ -99,13 +99,14 @@ def status_note(outcome: Outcome, site: str) -> str:
         lines = ["[!warning] The last update did not finish", *problems]
         lines.append(f"These pages match {version}. Checked {outcome.checked}.")
     else:
-        lines = [f"[!success] Matches GitHub at {version}", f"Checked {outcome.checked}."]
-    lines.append(f"Your notes were last backed up: {outcome.backed_up or 'never'}.")
+        lines = [f"[!success] Matches GitHub at {version}, checked {outcome.checked}"]
     if outcome.left_out:
-        lines.append("Left out:")
+        lines += ["Left out:", ""]
         lines += [f"- `{path}`: {reason}" for path, reason in outcome.left_out.items()]
-    lines.append("*Generated pages are replaced at each update, so write in your notes instead.*")
-    return "\n>\n".join(f"> {line}" for line in lines) + "\n"
+        lines.append("")
+    saved = f"Your notes were last backed up: {outcome.backed_up or 'never'}."
+    lines.append(f"{saved} Write in your notes, because each update replaces this page.")
+    return "\n".join(f"> {line}".rstrip() for line in lines) + "\n"
 
 
 class _Writer:
