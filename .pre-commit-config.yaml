@@ -1,0 +1,25 @@
+# Checks that run on this PC before a commit is recorded. The same checks run on GitHub.
+# Switch them on once with:  pre-commit install
+
+repos:
+  - repo: local
+    hooks:
+      - id: secret-scan
+        name: Secret scan (gitleaks)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: private-information
+        name: Private information check
+        entry: uv run python -m tools.checks.private_info
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: code-style
+        name: Code style (ruff)
+        entry: uv run ruff check
+        language: system
+        types: [python]

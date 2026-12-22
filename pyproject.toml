@@ -1,0 +1,33 @@
+# Development tools for the project: checks and their tests. The game's own language is
+# not decided yet, and nothing here depends on it.
+
+[project]
+name = "sumo-manager-tools"
+version = "0.1.0"
+description = "Checks and project tools for Sumo Manager"
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = [".agents", ".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]  # assert is how pytest tests are written
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S603", "S607"]
+"tools/**" = ["S603", "S607"]
