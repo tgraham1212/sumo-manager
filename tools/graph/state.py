@@ -4,12 +4,12 @@ import hashlib
 import json
 import os
 from collections.abc import Iterator
-from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
 from typing import Literal, NamedTuple
 
-from tools.gitread import as_text, git
+from tools.background import control, is_running
+from tools.gitread import git
 from tools.graph import GRAPH, OUTPUT
 
 STAMP = f"{OUTPUT}/refresh.json"
@@ -85,41 +85,8 @@ def write_stamp(root: Path, stamp: Stamp) -> None:
     (root / STAMP).write_text(text, encoding="utf-8", newline="\n")
 
 
-def control(root: Path) -> Path:
-    """A folder for this graph's lock and marker, inside the main repository's `.git`.
-
-    In the project's own folder, an open lock would stop git from removing a worktree.
-    """
-    shared = as_text(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")).strip()
-    name = hashlib.sha256(os.path.normcase(root.resolve()).encode()).hexdigest()[:16]
-    return Path(shared) / "project-graph" / name
-
-
-@contextmanager
-def lock(root: Path) -> Iterator[bool]:
-    """Gives whether the lock was free. The operating system releases it if the program stops."""
-    folder = control(root)
-    folder.mkdir(parents=True, exist_ok=True)
-    with (folder / "lock").open("a+b") as file:
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                file.seek(0)
-                msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            yield False
-            return
-        try:
-            yield True
-        finally:
-            if os.name == "nt":
-                file.seek(0)
-                msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
+def place(root: Path) -> Path:
+    return control(root, "project-graph", root)
 
 
 def is_current(root: Path, stamp: Stamp | None, files: str) -> bool:
@@ -134,10 +101,8 @@ def is_current(root: Path, stamp: Stamp | None, files: str) -> bool:
 def status(root: Path) -> tuple[State, str]:
     """The graph's state, and a sentence about it."""
     again = "Run `uv run python -m tools.graph refresh`."
-    if (control(root) / "lock").exists():
-        with lock(root) as is_free:
-            if not is_free:
-                return "refreshing", "A refresh is running. Try again in a few seconds."
+    if is_running(place(root)):
+        return "refreshing", "A refresh is running. Try again in a few seconds."
     stamp = read_stamp(root)
     if stamp is not None and stamp.error is not None:
         return "failed", f"The last refresh failed: {stamp.error}"
