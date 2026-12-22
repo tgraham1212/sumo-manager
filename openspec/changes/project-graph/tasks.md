@@ -22,10 +22,10 @@ Tests are written first and seen to fail. Interfaces are in design.md. Tests bui
 
 ## 4. Putting it to work
 
-- [ ] 4.1 Add the hook to `.pre-commit-config.yaml` for the 4 git events. Verify on scratch branches and a scratch worktree, all then deleted: a commit, merge, rebase and branch switch each start a refresh in the right folder. Record "Graph follows git" in the inspection checklist.
-- [ ] 4.2 Time a commit, merge and branch switch 5 times each with the hook on and off. Verify: the largest difference is 2 s or less. Record "Git does not wait" with the figures.
+- [x] 4.1 Add the hook to `.pre-commit-config.yaml` for the 4 git events. Verify on scratch branches and a scratch worktree, all then deleted: a commit, merge, rebase and branch switch each start a refresh in the right folder. Record "Graph follows git" in the inspection checklist.
+- [x] 4.2 Time a commit, merge and branch switch 5 times each with the hook on and off. Verify: the largest difference is 2 s or less. Record "Git does not wait" with the figures.
 - [ ] 4.3 Update `AGENTS.md`: check `status` and use `trace` before searching or editing, the commands, the second `pre-commit install`, and the corrected Graphify command in the skills table. Describe `tools/` in `README.md`. Verify: a fresh agent, given only the repository, finds which requirements `scan_text` serves without a text search.
-- [ ] 4.4 Replace each `Planned:` line with its real evidence at `@1`. Verify: the requirements check reports 0 breaks and 0 to settle.
+- [x] 4.4 Replace each `Planned:` line with its real evidence at `@1`. Verify: the requirements check reports 0 breaks and 0 to settle.
 - [ ] 4.5 Have a fresh reviewer try to break it, and close every important finding with a test that fails first. Verify: all required checks pass on the pull request.
 
 ## Workflow follow-up

@@ -3,6 +3,9 @@
 A sumo management game, in planning. No game code exists yet.
 
 - `openspec/` holds the requirements and the plan for each change.
+- `docs/requirements.md` explains how requirements are written and followed.
 - `tools/checks/` holds the checks that every change must pass.
+- `tools/req/` reads each requirement as an object, and shows what a change puts in doubt.
+- `tools/graph/` keeps a local graph that follows a need down to its tests and code, and back.
 
 No licence is granted at this time.
