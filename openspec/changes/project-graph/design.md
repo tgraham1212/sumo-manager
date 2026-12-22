@@ -42,8 +42,8 @@ Graphify's hook ignores changes to documents, and requirements are documents. Th
 ### One refresh at a time
 A refresh holds a lock that the operating system releases if it stops. A second request leaves a marker and exits; the running refresh sees the marker when it finishes and starts again. *Alternative:* queue every request; rejected because only the last one matters.
 
-### Status compares files, not only commits
-Before it starts, a refresh records a fingerprint: the current commit, all uncommitted edits, and new files that git does not ignore. Status works it out again and compares. An edit made during a refresh therefore shows as out of date. The stamp also holds the time taken and any error. States: current, out of date, refreshing, failed, not built.
+### Status compares files, not commits
+Before it starts, a refresh takes a fingerprint of the content of every file that git does not ignore. Status works it out again and compares. An edit made during a refresh therefore shows as out of date, and committing work that is already in the graph does not. *Changed during the build:* the plan also counted the commit, which would have rebuilt the same graph after every commit. The stamp also holds the time taken and any error. States: current, out of date, refreshing, failed, not built.
 
 ### Nothing leaves the PC
 Only the two Graphify commands above are used. Settings whose names mark them as an AI service's key or address are removed from their environment. The test sets false keys and replaces the network functions in every process with ones that fail. Graphify follows `.gitignore`, so private notes are left out.
@@ -58,6 +58,7 @@ It goes in `pyproject.toml` at exactly 0.9.132 and runs as `uv run python -m gra
 
 | File | Job |
 |---|---|
+| `tools/graph/index.py` | Finds entries and links in the graph |
 | `tools/graph/links.py` | Adds the links between requirements, and the missing ones to tests |
 | `tools/graph/state.py` | Fingerprint, stamp and status |
 | `tools/graph/refresh.py` | The four steps, the lock and the background start |
@@ -71,7 +72,7 @@ It goes in `pyproject.toml` at exactly 0.9.132 and runs as `uv run python -m gra
 def add_links(graph: dict, view: View) -> int: ...       # changes graph; how many; raises LinkError
 
 # state.py
-class Stamp(NamedTuple):  fingerprint: str; commit: str; seconds: float; error: str | None
+class Stamp(NamedTuple):  fingerprint: str; seconds: float; error: str | None
 State = Literal["current", "out of date", "refreshing", "failed", "not built"]
 def fingerprint(root: Path) -> str: ...
 def read_stamp(root: Path) -> Stamp | None: ...
@@ -83,7 +84,7 @@ def refresh(root: Path) -> bool: ...                     # False when a running 
 def start(root: Path) -> None: ...                       # in the background
 
 # trace.py
-class Step(NamedTuple):   depth: int; label: str; path: str; line: str
+class Step(NamedTuple):   depth: int; label: str; where: str
 def find(graph: dict, name: str) -> list[dict]: ...      # an ID, a function, or path::name
 def down(graph: dict, node: str) -> list[Step]: ...      # requirements, tests, code they call
 def up(graph: dict, node: str, calls: int = 3) -> list[Step]: ...
