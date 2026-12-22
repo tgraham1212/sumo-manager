@@ -1,0 +1,36 @@
+# --- Private or local: never commit ------------------------------------------
+# Planning notes, research and gathered data live in the owner's local wiki
+docs/superpowers/
+data/
+*.csv
+*.xlsx
+*.xls
+*.pdf
+*.db
+*.sqlite*
+# Environment and secret files
+.env*
+*.pem
+*.key
+
+# --- Generated ----------------------------------------------------------------
+graphify-out/
+
+# --- Local agent settings -----------------------------------------------------
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+.superpowers/
+
+# --- Python -------------------------------------------------------------------
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# --- Editors and operating system ---------------------------------------------
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
