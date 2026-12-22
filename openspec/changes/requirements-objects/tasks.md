@@ -35,9 +35,9 @@ Tests are written first and seen to fail. Interfaces and rules are in design.md.
 
 ## 6. Putting it to work
 
-- [ ] 6.1 Add the check as a commit hook and as a step in the `Checks` job. Replace the hand-check wording in `openspec/config.yaml` and add the commands to `AGENTS.md`, including `impact` before editing a requirement and `lock` after an archive. Verify: on a scratch branch, a commit that silently edits a requirement is refused.
-- [ ] 6.2 Demonstrate the whole cycle on a scratch branch that is then deleted: raise the revision of Project.1 in a trial change, see its children become suspect and the check still pass, archive without reviewing them and see the check fail, then review them and see it pass. Verify: record the results on ticket #3.
-- [ ] 6.3 Replace each `Planned:` line in this change with its real evidence at `@1`. Verify: the check reports 0 breaks and lists no planned evidence.
+- [x] 6.1 Add the check as a commit hook and as a step in the `Checks` job. Replace the hand-check wording in `openspec/config.yaml` and add the commands to `AGENTS.md`, including `impact` before editing a requirement and `lock` after an archive. Verify: on a scratch branch, a commit that silently edits a requirement is refused.
+- [x] 6.2 Demonstrate the whole cycle on a scratch branch that is then deleted: raise the revision of Project.1 in a trial change, see its children become suspect and the check still pass, archive without reviewing them and see the check fail, then review them and see it pass. Verify: record the results on ticket #3.
+- [x] 6.3 Replace each `Planned:` line in this change with its real evidence at `@1`. Verify: the check reports 0 breaks and lists no planned evidence.
 - [ ] 6.4 Have a fresh reviewer try to break the tool, and close every important finding with a test that fails first. Verify: all required checks pass on the pull request.
 
 ## Workflow follow-up

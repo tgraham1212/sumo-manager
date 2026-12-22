@@ -84,7 +84,7 @@ def _check(root: Path) -> int:
     if blocking:
         print(*blocking, sep="\n", end="\n\n")
     count = len(blocking)
-    print(f"Requirements check: {count} break{'' if count == 1 else 's'}")
+    print(f"Requirements check: {count} break{'' if count == 1 else 's'}, {len(waiting)} to settle")
     return 1 if blocking else 0
 
 

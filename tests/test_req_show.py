@@ -264,7 +264,7 @@ def test_check_and_lock_commands(project: Project, capsys: pytest.CaptureFixture
 
     in_doubt(project)
     listed_only = run(project, capsys, "check")
-    assert "0 breaks" in listed_only
+    assert "0 breaks, 2 to settle" in listed_only
     assert "[settled]" in listed_only
 
     project.spec("bouts", requirement("Bouts.1", "Bouts@1", statement="It ends."))
