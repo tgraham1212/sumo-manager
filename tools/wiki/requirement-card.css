@@ -27,7 +27,7 @@
 .requirement-card table {
   width: 100%;
   table-layout: fixed;
-  background: #17171c;
+  background: #0b0b0d;
   border-collapse: collapse;
   font-family: var(--font-monospace);
   font-size: 0.9em;
@@ -35,16 +35,17 @@
 .requirement-card table th,
 .requirement-card table td {
   border: 0;
-  border-bottom: 1px solid #2c2c35;
+  border-bottom: 1px solid #26262c;
   padding: 0.55em 1em;
-  background: #17171c;
+  background: #0b0b0d;
   color: #ececf1;
+  font-weight: 400;
   text-align: left;
   vertical-align: top;
 }
 .requirement-card table th {
-  color: #9a9aa6;
-  font-weight: 400;
+  color: #a98bfa;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap !important;
@@ -55,7 +56,7 @@
   overflow: visible;
 }
 .requirement-card table td:first-child {
-  color: #b79cf5;
+  color: #a98bfa;
 }
 .requirement-card table td em {
   color: #9a9aa6;
