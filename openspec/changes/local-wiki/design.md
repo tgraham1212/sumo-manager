@@ -1,0 +1,114 @@
+# Design
+
+## Context
+
+`tools/req` already reads requirements from `origin/main` and works out their links, state and history. `tools/graph` already has a lock, a background start and git hooks. The `claude-obsidian` plugin 3.1.1 is installed, and does not write from native Windows, so agents run it through WSL. See proposal.md for why.
+
+Trials on 2026-12-22, on a throwaway wiki:
+
+| Question | Result |
+|---|---|
+| Can the plugin create a wiki on the Windows drive through WSL? | Yes, in 1.8 s. It previews every file first |
+| Does its health check complain about a `generated/` folder? | No. It examines only `wiki/`, and counts the others as outside its scope |
+| How long do the parts of an update take? | Fetch 0.3 s, copy of `main` 0.4 s, all 30 requirements 0.5 s |
+| Is the backup's name free? | Yes |
+
+No calculations or feature docs are affected.
+
+## Goals / Non-Goals
+
+**Goals:** pages that are right or say they are not; notes that no tool of ours can damage; no private detail, such as the wiki's location, in this repository.
+
+**Non-Goals:** editing a requirement from the wiki; a wiki for outside contributors; showing drafts.
+
+## Decisions
+
+### The location is a local git setting
+`setup` checks the folder and saves it with `git config --local sumo-manager.wiki`. That setting is never committed, and every worktree shares it. Without it, as on GitHub, an update does nothing and reports success. *Alternative:* a file that git ignores; rejected because each worktree would need its own.
+
+### Pages are made from a copy of `main`
+An update fetches `main`, unpacks `origin/main` into a temporary folder with `git archive`, and makes the pages from that. The checked-out branch is never read. `Project` in `tools/req/facts.py` gains a choice of view and folder, so cards and pages use the same facts.
+
+The page shows the text in force. If a merged plan changes that text, the approved version follows under "Approved, not built". A requirement that exists only in a merged plan has a page with that state.
+
+### Only the update's own files are touched
+`generated/.made.json` lists each file the update wrote. It replaces or removes only those. If a file it did not write is in the way of a page, it leaves the file, and the status names it. Files whose content is the same are not written again, so an open page does not flicker. A person's edit to a generated page is lost at the next update, and each page says so.
+
+*Alternative:* replace the whole folder; rejected because a note put there by mistake would be lost.
+
+### One status note, shown on every page
+`generated/Status.md` holds the commit, the time, the result of the last update and backup, and any files left out. Every page embeds it at the top. *Changed from the foundation design,* which put the commit in each page: a failed update could then not mark the pages it failed to write.
+
+### The card is a table with a style
+Obsidian does not follow wiki links inside HTML, so the card is a Markdown table. A style file, `requirement-card.css`, gives it the dark panel, purple names and monospace values of the owner's image. Setup adds the file and switches it on in Obsidian's settings, and leaves the other settings as they are.
+
+Links give the full path and the `.md` ending, because an ID such as `Project.1` could be read as a file ending. The requirements table is an Obsidian Base, a built-in feature that reads the properties at the top of each page.
+
+### Document links are adjusted
+A link to another copied document stays as it is, because the copies keep the same folder layout. A link to anything else becomes a link to that file on GitHub.
+
+### Both updates share their start
+The lock, the "run again" marker and the background start move from `tools/graph` to `tools/background.py`. The git hooks start one process, which starts the graph and wiki updates. Git therefore waits about as long as it does now, and the row "Git does not wait" is measured again.
+
+For sessions, `.claude/settings.json` gains a `SessionStart` hook that starts the wiki update and always reports success. Agents other than Claude Code are covered by the git hooks and by `AGENTS.md`.
+
+### The backup is a git repository inside the wiki
+After the pages, the update:
+
+1. asks GitHub whether the backup repository is private, and stops the backup unless the answer is yes;
+2. gathers everything the backup does not have yet, including commits the plugin made itself, and stages it, except `generated/`, the plugin's working files, Obsidian's window layout, and files over 50 MB;
+3. scans what is staged with gitleaks, and takes out each file with a finding, so nothing is sent unscanned;
+4. commits and pushes.
+
+A failed backup does not stop the pages, and a failed page does not stop the backup. *Alternative:* back up only at the end of a session; rejected because it depends on someone remembering, and misses notes the owner writes in Obsidian.
+
+GitHub Actions is switched off when the repository is created.
+
+### Files
+
+| File | Job |
+|---|---|
+| `tools/background.py` | One run at a time, repeat requests, and the background start |
+| `tools/wiki/place.py` | Setup, and where the wiki is |
+| `tools/wiki/pages.py` | Turns a copy of `main` into pages. It writes nothing |
+| `tools/wiki/update.py` | Fetch, copy, write the pages, write the status |
+| `tools/wiki/backup.py` | The four backup steps |
+| `tools/wiki/__main__.py` | The commands: `uv run python -m tools.wiki <command>` |
+
+### Interfaces
+
+```python
+# background.py
+def lock(folder: Path) -> ContextManager[bool]: ...       # whether it was free
+def take_turns(folder: Path, work: Callable[[], None]) -> bool: ...  # False: a running one repeats
+def start(module: str, *arguments: str) -> None: ...
+
+# place.py
+class PlaceError(ValueError): ...
+def setup(root: Path, folder: Path) -> None: ...          # raises PlaceError
+def wiki_of(root: Path) -> Path | None: ...
+
+# pages.py
+def pages(copy: Path, project: Project, commit: str) -> dict[str, str]: ...  # path and text
+
+# update.py
+class Outcome(NamedTuple):  commit: str | None; when: str; pages: str | None; backup: str | None; left_out: tuple[str, ...]
+def update(root: Path) -> Outcome: ...                    # pages and backup hold an error, or None
+
+# backup.py
+def backup(wiki: Path) -> tuple[str, ...]: ...            # files left out; raises BackupError
+```
+
+## Risks / Trade-offs
+
+- [A merge on GitHub's website is not seen until something happens on this PC] → The next session or git event catches it, and the status shows the commit.
+- [The secret scan flags a harmless file] → Only that file stays out of the backup, and the status names it.
+- [The backup repository is made public after notes were sent] → Later backups stop, but earlier ones would be exposed. Only the owner can change that setting.
+- [The owner edits a note during a backup] → The next update sends the newer version.
+- [The plugin and the update write at the same time] → They write to different folders.
+- [An update of the plugin changes its layout] → The update depends only on `generated/`, so it still works.
+- [The wiki slows down as requirements grow] → 1,000 pages are made in a test, which must finish within 30 s.
+
+## Migration Plan
+
+Setup runs once on the owner's PC, as the last group of tasks. To undo it, remove the git setting with `git config --unset sumo-manager.wiki`. The notes stay where they are.
