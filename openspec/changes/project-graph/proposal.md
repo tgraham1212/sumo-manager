@@ -46,6 +46,6 @@ None.
 
 - New Python package `tools/graph/` and its tests
 - One new development package, `graphifyy` 0.9.132, which brings about 30 others. It downloads in about 3 s.
-- New git hooks, so `pre-commit install` must be run once more on each PC
+- New git hooks, so `uv run python -m tools.graph hooks` must be run once on each PC
 - `.graphifyignore`, `AGENTS.md` and `README.md`
 - No existing requirement changes

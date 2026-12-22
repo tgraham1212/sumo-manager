@@ -300,7 +300,7 @@ def test_same_named_tests(awkward: Project, capsys: pytest.CaptureFixture[str]):
     assert "TestOld.TestIn.test_new()" in trace(awkward, capsys, "Rings.3")
 
 
-def test_mentioned_or_planned_test_is_not_proof(
+def test_mention_is_not_proof(
     awkward: Project, capsys: pytest.CaptureFixture[str]
 ):
     assert "test_direct" not in trace(awkward, capsys, "Rings.6")

@@ -30,7 +30,7 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 
 | To | Run |
 |---|---|
-| Set up, and again when the hooks change | `uv sync`, then `pre-commit install` |
+| Set up, and again when the hooks change | `uv sync`, `pre-commit install`, then `uv run python -m tools.graph hooks` |
 | Run the tests | `uv run pytest` |
 | Check code style | `uv run ruff check` |
 | Check for private information, past commits included | `uv run python -m tools.checks.private_info` |
