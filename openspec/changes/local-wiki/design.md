@@ -31,6 +31,11 @@ An update fetches `main`, unpacks `origin/main` into a temporary folder with `gi
 
 The page shows the text in force. If a merged plan changes that text, the approved version follows under "Approved, not built". A requirement that exists only in a merged plan has a page with that state.
 
+If GitHub cannot be reached, the pages are made from the last known `main`, and say so.
+
+### Room for the game's systems
+*Added at the owner's request.* The wiki will also be the game's reference (#6). Each kind of page is one section in `pages.py`, which also gives its part of the home page, so a page for each system is one more section. A need's page already lists everything below it, and the owner's early ideas go in `wiki/systems/`, from where they can link to the generated pages.
+
 ### Only the update's own files are touched
 `generated/.made.json` lists each file the update wrote. It replaces or removes only those. If a file it did not write is in the way of a page, it leaves the file, and the status names it. Files whose content is the same are not written again, so an open page does not flicker. A person's edit to a generated page is lost at the next update, and each page says so.
 
@@ -55,9 +60,9 @@ For sessions, `.claude/settings.json` gains a `SessionStart` hook that starts th
 ### The backup is a git repository inside the wiki
 After the pages, the update:
 
-1. asks GitHub whether the backup repository is private, and stops the backup unless the answer is yes;
+1. asks GitHub whether the backup repository is private, and stops the backup unless the answer is yes. It asks again just before sending, because the scan can take minutes;
 2. gathers everything the backup does not have yet, including commits the plugin made itself, and stages it, except `generated/`, the plugin's working files, Obsidian's window layout, and files over 50 MB;
-3. scans what is staged with gitleaks, and takes out each file with a finding, so nothing is sent unscanned;
+3. scans each staged file whole with gitleaks, from a separate folder where no note can change the scanner's settings, and takes out each file with a finding, so nothing is sent unscanned;
 4. commits and pushes.
 
 A failed backup does not stop the pages, and a failed page does not stop the backup. *Alternative:* back up only at the end of a session; rejected because it depends on someone remembering, and misses notes the owner writes in Obsidian.
@@ -69,8 +74,11 @@ GitHub Actions is switched off when the repository is created.
 | File | Job |
 |---|---|
 | `tools/background.py` | One run at a time, repeat requests, and the background start |
+| `tools/files.py` | Swaps a file in whole |
 | `tools/wiki/place.py` | Setup, and where the wiki is |
 | `tools/wiki/pages.py` | Turns a copy of `main` into pages. It writes nothing |
+| `tools/wiki/documents.py` | Copies documents and adjusts their links |
+| `tools/wiki/requirement-card.css` | The card's look |
 | `tools/wiki/update.py` | Fetch, copy, write the pages, write the status |
 | `tools/wiki/backup.py` | The four backup steps |
 | `tools/wiki/__main__.py` | The commands: `uv run python -m tools.wiki <command>` |
@@ -79,24 +87,25 @@ GitHub Actions is switched off when the repository is created.
 
 ```python
 # background.py
-def lock(folder: Path) -> ContextManager[bool]: ...       # whether it was free
+def control(root: Path, name: str, folder: Path | None = None) -> Path: ...  # for lock and marker
 def take_turns(folder: Path, work: Callable[[], None]) -> bool: ...  # False: a running one repeats
-def start(module: str, *arguments: str) -> None: ...
+def start(module: str, *arguments: str, home: Path = ROOT) -> None: ...
 
 # place.py
-class PlaceError(ValueError): ...
 def setup(root: Path, folder: Path) -> None: ...          # raises PlaceError
-def wiki_of(root: Path) -> Path | None: ...
+def wiki_of(root: Path) -> Path | None: ...               # checks the place again each time
 
 # pages.py
-def pages(copy: Path, project: Project, commit: str) -> dict[str, str]: ...  # path and text
+class Main(NamedTuple):     copy: Path; in_force: Project; approved: Project; site: str
+class Section(NamedTuple):  heading: str; lines: list[str]; pages: dict[str, str]
+def pages(main: Main) -> dict[str, str]: ...              # each file's path and text
 
 # update.py
-class Outcome(NamedTuple):  commit: str | None; when: str; pages: str | None; backup: str | None; left_out: tuple[str, ...]
-def update(root: Path) -> Outcome: ...                    # pages and backup hold an error, or None
+def read_main(root: Path, revision: str, copy: Path, site: str) -> Main: ...
+def update(root: Path) -> bool: ...                       # raises UpdateError
 
 # backup.py
-def backup(wiki: Path) -> tuple[str, ...]: ...            # files left out; raises BackupError
+def backup(wiki: Path) -> dict[str, str]: ...             # files left out, and why; BackupError
 ```
 
 ## Risks / Trade-offs
