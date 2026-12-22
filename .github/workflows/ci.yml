@@ -48,6 +48,9 @@ jobs:
       - name: Private information
         run: uv run python -m tools.checks.private_info
 
+      - name: Requirements
+        run: uv run python -m tools.req check
+
       - name: Specs
         run: openspec validate --all --strict
 

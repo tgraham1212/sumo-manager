@@ -261,3 +261,7 @@ def test_worked_example_is_valid(project: Project):
     project.spec("bouts", examples[1])
     write_lock(project.root)
     assert check(project.root, TODAY) == []
+
+
+def test_this_project_passes():
+    assert [str(one) for one in check(ROOT, date.today()) if one.blocking] == []
