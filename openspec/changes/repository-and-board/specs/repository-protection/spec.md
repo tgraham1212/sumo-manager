@@ -11,7 +11,7 @@ The repository SHALL contain 0 items of the owner's private information.
 
 **Rationale:** Anything pushed to a public repository can be copied before it is removed.
 **Traces to:** Project@1
-**Verified by:** Planned: Analysis: every child of this requirement is verified
+**Verified by:** Analysis: every child of this requirement is verified @1
 **Criticality:** High
 **Revision:** 1
 
@@ -23,7 +23,7 @@ The repository SHALL contain 0 items of the owner's private information.
 The checks SHALL reject a commit in which the secret scanner finds 1 or more secrets.
 
 **Traces to:** Project.1@1
-**Verified by:** Planned: Demonstration: commit an invented key on a scratch branch; result recorded in `openspec/inspection-checklist.md`
+**Verified by:** Demonstration: "Secret refused" in `openspec/inspection-checklist.md` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -35,7 +35,7 @@ The checks SHALL reject a commit in which the secret scanner finds 1 or more sec
 The checks SHALL reject a tracked file that contains an email address outside the allowed no-reply and example addresses.
 
 **Traces to:** Project.1@1
-**Verified by:** Planned: Test: `tests/test_private_info.py::test_email_addresses`
+**Verified by:** Test: `tests/test_private_info.py::test_email_addresses` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -48,7 +48,7 @@ The checks SHALL reject a tracked file that contains a path to a named user's ho
 
 **Rationale:** Tool output often includes these paths, and they name the owner's account.
 **Traces to:** Project.1@1
-**Verified by:** Planned: Test: `tests/test_private_info.py::test_home_folder_paths`
+**Verified by:** Test: `tests/test_private_info.py::test_home_folder_paths` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -60,7 +60,7 @@ The checks SHALL reject a tracked file that contains a path to a named user's ho
 The checks SHALL reject a branch on which a commit's author or committer address is not a GitHub no-reply address.
 
 **Traces to:** Project.1@1
-**Verified by:** Planned: Test: `tests/test_private_info.py::test_commit_addresses`
+**Verified by:** Test: `tests/test_private_info.py::test_commit_addresses` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -68,11 +68,28 @@ The checks SHALL reject a branch on which a commit's author or committer address
 - **WHEN** a pull request includes a commit made with a personal email address
 - **THEN** the check fails and gives the number of such commits without showing the address
 
+### Requirement: Project.1.5 Every commit is examined
+The checks SHALL examine the message, the file names and the text file contents of every commit on a branch.
+
+**Rationale:** A file deleted in a later commit, or a commit message, can still be read in a public repository's history.
+**Traces to:** Project.1@1
+**Verified by:** Test: `tests/test_private_info.py::test_history_of_a_deleted_file`, `::test_history_messages`, `::test_history_of_a_renamed_file` @1
+**Criticality:** High
+**Revision:** 1
+
+#### Scenario: A private file is added and then deleted
+- **WHEN** one commit adds a file containing a personal email address and the next commit deletes it
+- **THEN** the check fails and names the earlier version of the file
+
+#### Scenario: Tool output is pasted into a commit message
+- **WHEN** a commit message contains a home folder path with an account name
+- **THEN** the check fails without showing the path
+
 ### Requirement: Project.2 Main changes only through checked pull requests
 GitHub SHALL accept a change to `main` only from a pull request on which every required check has passed.
 
 **Traces to:** Project@1
-**Verified by:** Planned: Demonstration: push directly to `main` as the owner; result recorded in `openspec/inspection-checklist.md`
+**Verified by:** Demonstration: "Direct push refused" in `openspec/inspection-checklist.md` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -89,7 +106,7 @@ GitHub SHALL hold the checks on a pull request from an outside contributor until
 
 **Rationale:** Anyone can open a pull request on a public repository.
 **Traces to:** Project.2@1
-**Verified by:** Planned: Inspection: "Outside contributors" in `openspec/inspection-checklist.md`
+**Verified by:** Inspection: "Outside contributors" in `openspec/inspection-checklist.md` @1
 **Criticality:** Medium
 **Revision:** 1
 

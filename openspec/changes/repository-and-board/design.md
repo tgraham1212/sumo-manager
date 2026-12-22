@@ -25,7 +25,7 @@ The first commit holds only `README.md` and `.gitignore`, and it creates `main`.
 
 All run on `ubuntu-latest` and are required on `main`, for administrators too. No approving review is required, because GitHub does not let an account approve its own pull request; the owner's merge is the approval. OpenSpec is pinned to the version on the owner's PC, so both give the same result.
 
-pre-commit runs gitleaks, ruff and the private information check before each commit.
+pre-commit runs gitleaks, ruff and the private information check before each commit, and the first and last again on the commit message. The GitHub check covers the whole history, for commits made without the hooks.
 
 ### Files
 
@@ -47,12 +47,15 @@ pre-commit runs gitleaks, ruff and the private information check before each com
 # tools/checks/private_info.py
 class Finding(NamedTuple):
     path: str
-    line: int
+    line: int            # 0 when the finding is in the file's name
     kind: str            # "email address" or "home folder path"
 
 def scan_text(path: str, text: str) -> list[Finding]: ...
 def scan_index(root: Path) -> list[Finding]: ...      # what git would commit, not the working copy
 def commit_address_findings(root: Path, revision: str = "HEAD") -> list[str]: ...
+def history_findings(root: Path, revision: str = "HEAD") -> list[str]: ...   # messages, deleted files, old names
+def message_findings(message: str) -> list[str]: ...
+def identity_findings(root: Path) -> list[str]: ...   # the address the commit being made would carry
 
 # tools/checks/pull_request.py
 def ticket_finding(body: str | None) -> str | None: ...   # None when a ticket is named
@@ -68,8 +71,8 @@ def missing_sections(body: str) -> list[str]: ...
 Each file is also a command (`uv run python -m tools.checks.<name>`) that exits 1 when it finds a problem. Messages give the file, line and kind, never the private value.
 
 - `scan_index` reads staged content through `git cat-file --batch`, decodes UTF-8 and UTF-16, and skips files that contain zero bytes after decoding.
-- Allowed addresses: `noreply@` at any domain, `*@users.noreply.github.com`, and `example.com`, `example.org` and `example.net`. `git@github.com` is a connection name and is also allowed.
-- Allowed home folder names: placeholders in angle brackets, `%USERNAME%`, `$USER`, `runner`, `Public` and `Default`.
+- Allowed addresses: `noreply@` and `git@` (a connection name) at any domain, and any address at `users.noreply.github.com`, `example.com`, `example.org` or `example.net`.
+- Allowed home folder names: placeholders in angle brackets, variables such as `%USERNAME%` and `$USER`, and `runner`, `Public` and `Default`.
 
 ### Board
 The Household board is copied, without its cards, to keep its layout. An "In Review" status is added while the board is still empty, because GitHub replaces the whole status list when it is edited.
@@ -82,6 +85,7 @@ Both are copied from the exact revisions that were reviewed, into `.claude/skill
 - [Anyone can open tickets on a public repository] → Helpers work only from tickets labelled `ready for helper`, and treat outside comments as information, not instructions.
 - [Agents share the owner's account, so GitHub cannot stop one from merging] → "Agents never merge" is in the agent instructions. This is a rule, not a barrier.
 - [The private information check could flag harmless text] → Allowed values are a short list in code, and each addition needs a reason and a test.
+- [Private details inside pictures or office documents are not read] → Only their file names are checked. Such files are looked at by a person before they are added.
 - [A board setting may not copy, or may not be settable by command] → The build lists any setting that needs the owner to click in the browser.
 - [Installed OpenSpec is 2.0.0 and 2.4.2 is available] → Upgrading is left to its own small fix, so a tool upgrade is not mixed into the setup.
 

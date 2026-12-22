@@ -1,19 +1,22 @@
 # Checks that run on this PC before a commit is recorded. The same checks run on GitHub.
 # Switch them on once with:  pre-commit install
 
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
 repos:
   - repo: local
     hooks:
       - id: secret-scan
         name: Secret scan (gitleaks)
-        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow
         language: system
         pass_filenames: false
         always_run: true
 
       - id: private-information
         name: Private information check
-        entry: uv run python -m tools.checks.private_info
+        entry: uv run python -m tools.checks.private_info --staged
         language: system
         pass_filenames: false
         always_run: true
@@ -23,3 +26,15 @@ repos:
         entry: uv run ruff check
         language: system
         types: [python]
+
+      - id: secret-scan-message
+        name: Secret scan of the message
+        entry: gitleaks dir --redact --no-banner --ignore-gitleaks-allow
+        language: system
+        stages: [commit-msg]
+
+      - id: private-information-message
+        name: Private information check of the message
+        entry: uv run python -m tools.checks.private_info --message
+        language: system
+        stages: [commit-msg]

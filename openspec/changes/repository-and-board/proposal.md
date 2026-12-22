@@ -17,7 +17,7 @@ The game needs a safe public home and one place to track work before any plannin
 
 **Not included:** the requirements tool, graph refresh, the wiki, and anything about the game.
 
-**High criticality requirements for the owner's approval:** Project.1, Project.1.1, Project.1.2, Project.1.3 and Project.1.4. All of them keep private information out of the public repository.
+**High criticality requirements for the owner's approval:** Project, the need above all the others, and Project.1 to Project.1.5, which keep private information out of the public repository. Project.1.5 was added on 2026-12-22, after a review showed that commit messages and deleted files were not checked.
 
 ## Capabilities
 

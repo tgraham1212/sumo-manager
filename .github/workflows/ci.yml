@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the commit address check reads every commit
+          fetch-depth: 0 # the private information check reads every commit
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -74,4 +74,8 @@ jobs:
 
       - name: Scan the full history for secrets
         run: |
-          "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --ignore-gitleaks-allow .
+
+      - name: Scan every commit message for secrets
+        run: |
+          git log --format=%B | "$RUNNER_TEMP/gitleaks" stdin --redact --no-banner --ignore-gitleaks-allow

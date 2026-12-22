@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 
+from tools.checks import COMMENT
+
 REQUIRED_SECTIONS: tuple[str, ...] = (
     "Goal",
     "Requirements",
@@ -19,7 +21,7 @@ REQUIRED_SECTIONS: tuple[str, ...] = (
     "Not included",
     "Open questions",
 )
-COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+PLACEHOLDER = re.compile(r"[\W_]*(?:tbd|todo)?[\W_]*", re.IGNORECASE)
 
 
 def missing_sections(body: str) -> list[str]:
@@ -29,11 +31,11 @@ def missing_sections(body: str) -> list[str]:
     in_code = False
     for line in COMMENT.sub("", body).splitlines():
         text = line.strip()
-        if text.startswith("```"):
+        if text.startswith("```") and "```" not in text[3:]:
             in_code = not in_code
         elif not in_code and text.startswith("## "):
             section = text.removeprefix("## ").strip()
-        elif text and (in_code or not text.startswith("#")):
+        elif not PLACEHOLDER.fullmatch(text) and (in_code or not text.startswith("#")):
             filled.add(section)
     return [name for name in REQUIRED_SECTIONS if name not in filled]
 

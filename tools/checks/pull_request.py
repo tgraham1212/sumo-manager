@@ -8,9 +8,10 @@ import os
 import re
 import sys
 
-COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+from tools.checks import COMMENT
+
 LINK = re.compile(r"\b(?:closes|part of) #\d+", re.IGNORECASE)
-SHARED_WORD = re.compile(LINK.pattern + r"\s*(?:,|&|and\b)\s*#\d+", re.IGNORECASE)
+SHARED_WORD = re.compile(LINK.pattern + r"(?:[ \t,;&/+]|\band\b|\balso\b)+#\d+", re.IGNORECASE)
 
 
 def ticket_finding(body: str | None) -> str | None:

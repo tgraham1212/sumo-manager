@@ -13,6 +13,8 @@ from tools.checks.pull_request import ticket_finding
         "Part of #12",
         "Some words first.\n\nCloses #12. Closes #13.",
         "Closes #12\nPart of #1",
+        "Closes #12, part of #1",
+        "Closes #12 and closes #13",
     ],
 )
 def test_ticket_link(body: str):
@@ -30,6 +32,7 @@ def test_ticket_link(body: str):
         "<!--\nCloses #12\n-->\nWords",
         "Encloses #12",
         "Closes #",
+        "<!-- Closes #12",
     ],
 )
 def test_no_ticket_link(body: str | None):
@@ -39,7 +42,19 @@ def test_no_ticket_link(body: str | None):
     assert "Part of #12" in finding
 
 
-@pytest.mark.parametrize("body", ["Closes #12 and #13", "Closes #12, #13", "Closes #12 & #13"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Closes #12 and #13",
+        "Closes #12, #13",
+        "Closes #12 & #13",
+        "Closes #12, and #13",
+        "Closes #12 #13",
+        "Closes #12 / #13",
+        "Closes #12; #13",
+        "Closes #12 and also #13",
+    ],
+)
 def test_each_ticket_needs_its_own_word(body: str):
     finding = ticket_finding(body)
     assert finding is not None

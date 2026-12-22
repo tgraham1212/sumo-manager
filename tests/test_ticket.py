@@ -2,6 +2,8 @@
 
 import re
 
+import pytest
+
 from tools.checks import ROOT
 from tools.checks.ticket import REQUIRED_SECTIONS, missing_sections
 
@@ -30,6 +32,15 @@ def test_empty_ticket_misses_every_section():
 
 def test_none_counts_as_content():
     assert missing_sections(ticket(Open_questions="None")) == []
+
+
+def test_one_line_code_block_is_content():
+    assert missing_sections(ticket(How_to_check="```uv run pytest```")) == []
+
+
+@pytest.mark.parametrize("content", ["-", "- [ ]", "---", "TBD", "- todo", "<!-- never closed"])
+def test_placeholders_are_not_content(content: str):
+    assert "Open questions" in missing_sections(ticket(Open_questions=content))
 
 
 def test_subheadings_belong_to_their_section():

@@ -10,7 +10,7 @@ Links every piece of work to a ticket and makes tickets complete enough for a he
 The project SHALL link every pull request to at least 1 ticket.
 
 **Traces to:** Project@1
-**Verified by:** Planned: Test: `tests/test_pull_request.py::test_ticket_link`
+**Verified by:** Test: `tests/test_pull_request.py::test_ticket_link` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -27,7 +27,7 @@ The ticket check SHALL report each required section that is missing or empty in 
 
 **Rationale:** In an earlier project, helpers needed more than the ticket gave them.
 **Traces to:** Project.3@1
-**Verified by:** Planned: Test: `tests/test_ticket.py::test_missing_sections`
+**Verified by:** Test: `tests/test_ticket.py::test_missing_sections` @1
 **Criticality:** Medium
 **Revision:** 1
 

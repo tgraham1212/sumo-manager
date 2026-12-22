@@ -36,9 +36,15 @@ Tests are written first and seen to fail before the code. Interfaces and allowed
 - [x] 5.1 Write `.github/workflows/ci.yml` with the three checks in design.md, read-only permissions and full history for the address and secret checks, and pin OpenSpec in `copilot-setup-steps.yml`. The pull request text reaches the check through an environment variable, never inside a shell command. Verify: `openspec validate --all --strict` and every other command in the workflow pass on this PC.
 - [x] 5.2 Create the labels in the design's kind and readiness groups. Copy the Household board without cards as a private board named "Sumo Manager", add "In Review", and link it to the repository. Verify: `gh project field-list` shows Backlog, Next, In Progress, In Review and Done in that order, and the board is private.
 - [x] 5.3 Create the epic "Project foundation" with 5 sub-tickets: repository and board, requirements, graph, wiki, and game planning. Put all on the board. Verify: the epic shows 5 sub-tickets, and this change's card is In Progress.
-- [ ] 5.4 Push the branch and open its pull request with "Closes" and this change's ticket number. Verify: all three checks are green.
-- [ ] 5.5 Protect `main`: pull request required, the three checks required, administrators included, no force pushes, no deletion. Verify: a direct push of an empty commit to `main` is refused; record it in the inspection checklist.
-- [ ] 5.6 Replace each `Planned` line in this change's requirements with its real evidence at `@1`, and check every requirement by hand against the format rules. Verify: every named test exists and passes, and every named checklist row exists.
+- [x] 5.4 Push the branch and open its pull request with "Closes" and this change's ticket number. Verify: all three checks are green.
+- [x] 5.5 Protect `main`: pull request required, the three checks required, administrators included, no force pushes, no deletion. Verify: a direct push of an empty commit to `main` is refused; record it in the inspection checklist.
+- [x] 5.6 Replace each `Planned` line in this change's requirements with its real evidence at `@1`, and check every requirement by hand against the format rules. Verify: every named test exists and passes, and every named checklist row exists.
+
+## 6. Gaps found in review
+
+- [x] 6.1 Reproduce each gap with a failing test, then close it: commit messages, file names, deleted and renamed files, WSL and dashed folder paths, addresses inside Markdown, a private address on the commit being made, and false alarms on picture names. Verify: `uv run pytest` passes.
+- [x] 6.2 Check commit messages for secrets and private information in the hooks and on GitHub, and ignore comments that switch the secret scan off. Verify: a commit whose message holds an invented key is refused.
+- [x] 6.3 Tighten the ticket checks for lists such as "Closes #12, and #13" and for placeholder content. Verify: `uv run pytest` passes.
 
 ## Workflow follow-up
 
