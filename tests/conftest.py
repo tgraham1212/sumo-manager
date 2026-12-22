@@ -4,6 +4,7 @@ import pytest
 
 from tests.graph_project import graph_project
 from tests.req_project import Project
+from tools.background import NO_WIKI
 from tools.graph.refresh import refresh
 
 
@@ -18,3 +19,8 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> Project:
     project = graph_project(tmp_path_factory.mktemp("graph") / "with a space")
     refresh(project.root)
     return project
+
+
+@pytest.fixture(autouse=True)
+def leave_the_real_wiki_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(NO_WIKI, "1")

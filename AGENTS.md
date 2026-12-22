@@ -10,6 +10,23 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 - **Look inside pictures and office documents** before adding them. The checks read only their file names.
 - **Never skip a check** or add an exception to make one pass. Fix the cause, or stop and say so.
 
+## Where Things Go
+
+This repository holds code, tests, requirements, plans and the documents that explain them. Everything else goes in the owner's local wiki. `uv run python -m tools.wiki status` says where that is; never publish the path.
+
+| What | Folder in the wiki | Written with |
+|---|---|---|
+| Research, with its sources | `wiki/sources/` and `wiki/concepts/` | `claude-obsidian:wiki-ingest` |
+| The owner's decisions, with reasons | `wiki/decisions/` | `claude-obsidian:save` |
+| Early ideas about a game system | `wiki/systems/` | `claude-obsidian:save` |
+| Gathered data and mock-ups | `data/` | copy the file in |
+| Pages about this repository | `generated/` | the update only |
+
+- The `claude-obsidian` plugin is installed on the owner's PC, and runs through WSL on Windows.
+- To correct a generated page, change its source here by pull request. The next update replaces the page.
+- A ticket or requirement states every fact it depends on, in our own words with a public link, because a helper may not have the wiki. A decision that changes what gets built also becomes a requirement.
+- If this PC has no wiki, ask the owner where to keep notes and data.
+
 ## How Work Runs
 
 1. Every piece of work has a ticket on the Sumo Manager board. Move its card and comment when you start, at milestones, and when the pull request opens.
@@ -42,6 +59,9 @@ Rules for every agent. The full standards are in `openspec/config.yaml`.
 | See what proves a requirement, or which requirements a function serves | `uv run python -m tools.graph trace NAME` |
 | See whether the graph is up to date | `uv run python -m tools.graph status` |
 | Rebuild the graph now | `uv run python -m tools.graph refresh` |
+| Connect this repository to the wiki, once on each PC | `uv run python -m tools.wiki setup FOLDER --backup OWNER/NAME` |
+| See where the wiki is, and how its last update and backup went | `uv run python -m tools.wiki status` |
+| Update the wiki and its backup now | `uv run python -m tools.wiki update` |
 | Record revisions after an archive | `uv run python -m tools.req lock` |
 
 The commit hooks also need gitleaks.

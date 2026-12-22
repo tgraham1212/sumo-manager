@@ -4,25 +4,24 @@ import json
 import os
 import re
 import signal
-import stat
 import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from pathlib import Path
 
-from tools.checks import ROOT
+from tools import background
+from tools.background import take_turns
+from tools.files import replace_file
 from tools.graph import GRAPH, OUTPUT
 from tools.graph.links import add_links
 from tools.graph.state import (
     Stamp,
-    control,
     fingerprint,
     graph_fingerprint,
     is_current,
-    lock,
+    place,
     read_stamp,
     snapshot,
     write_stamp,
@@ -33,7 +32,7 @@ COMMAND = [sys.executable, "-m", "graphify"]
 TIME_LIMIT = 600  # seconds for each Graphify command, so a stuck one cannot hold the lock
 TRIES = 3  # builds in a row, when files keep changing meanwhile
 # Graphify uses an AI service when it finds a key or address for one. Git's own settings
-# would point it at another repository when a hook starts it.
+# would point it at another repository.
 UNWANTED = re.compile(
     r"^(GIT|GRAPHIFY|AWS|AZURE|OLLAMA|OPENAI|ANTHROPIC|CLAUDE|GEMINI|GOOGLE)_"
     r"|KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|ENDPOINT|_URL|_HOST",
@@ -94,26 +93,10 @@ def build(folder: Path) -> None:
     _graphify(folder, "cluster-only", ".", "--no-label")
 
 
-def _replace(source: Path, target: Path) -> None:
-    """Swaps a file in whole. Windows refuses while another program is reading the old one."""
-    new = target.with_name(f"{target.name}.new")
-    new.write_bytes(source.read_bytes())
-    for attempt in range(40):
-        try:
-            if target.exists():
-                target.chmod(stat.S_IREAD | stat.S_IWRITE)
-            new.replace(target)
-            return
-        except PermissionError:
-            if attempt == 39:
-                raise
-            time.sleep(0.05)
-
-
 def _publish(folder: Path, root: Path) -> None:
     made = [one for one in (folder / OUTPUT).glob("*") if one.is_file()]
     for file in sorted(made, key=lambda one: one.name == Path(GRAPH).name):  # the graph last
-        _replace(file, root / OUTPUT / file.name)
+        replace_file(root / OUTPUT / file.name, file.read_bytes())
 
 
 def _refresh_once(root: Path, build: Callable[[Path], None]) -> bool:
@@ -145,55 +128,17 @@ def _refresh_once(root: Path, build: Callable[[Path], None]) -> bool:
     return files == fingerprint(root)
 
 
-@contextmanager
-def _turn(root: Path) -> Iterator[bool]:
-    """The lock, waiting briefly, because asking for the status holds it for a moment."""
-    for _ in range(5):
-        with lock(root) as is_free:
-            if is_free:
-                yield True
-                return
-        time.sleep(0.05)
-    yield False
-
-
 def refresh(root: Path, build: Callable[[Path], None] = build) -> bool:
     """Gives False when a refresh is already running, which will then run again."""
     (root / OUTPUT).mkdir(exist_ok=True)
-    marker = control(root) / "requested"
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.touch()
-    problem: Exception | None = None
-    while marker.exists():
-        with _turn(root) as is_ours:
-            if not is_ours:
-                return False
-            while marker.exists():
-                marker.unlink()
-                try:
-                    for _ in range(TRIES):
-                        if _refresh_once(root, build):
-                            break
-                    problem = None
-                except Exception as error:  # a waiting request still gets its turn
-                    problem = error
-    if problem is not None:
-        raise problem
-    return True
+
+    def work() -> None:
+        for _ in range(TRIES):
+            if _refresh_once(root, build):
+                break
+
+    return take_turns(place(root), work)
 
 
 def start(root: Path) -> None:
-    """Refreshes in the background, so that git does not wait."""
-    hidden = 0
-    if sys.platform == "win32":
-        hidden = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
-    subprocess.Popen(
-        [sys.executable, "-m", "tools.graph", "refresh", "--folder", str(root)],
-        cwd=ROOT,
-        env=clean_environment(),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        creationflags=hidden,
-        start_new_session=True,
-    )
+    background.start("tools.graph", "refresh", "--folder", str(root))
