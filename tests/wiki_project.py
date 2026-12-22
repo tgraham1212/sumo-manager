@@ -1,6 +1,7 @@
 """Builds a small project, a stand-in for GitHub, and an empty wiki for testing the wiki tool."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -18,6 +19,14 @@ See [the rules](rules.md#fair-play), [the code](../game/bout.py) and [this](#mor
 
 ## More
 """
+
+
+def link(place: Path, target: Path) -> None:
+    if os.name == "nt":  # a junction, because a link needs administrator rights
+        command = ["cmd", "/c", "mklink", "/J", str(place), str(target)]
+        subprocess.run(command, check=True, capture_output=True)
+    else:
+        place.symlink_to(target)
 
 
 class WikiProject(Project):

@@ -155,7 +155,8 @@ def test_links_still_lead_somewhere(project: WikiProject, tmp_path: Path):
         for target in links(text) - notes:
             assert unquote(target) in found, f"{path} leads to {target}"
     home = links(found["generated/Home.md"])
-    assert {"generated/Requirements.base", "wiki/index.md", PAGE.format("Bouts")} <= home
+    assert "generated/Requirements.base" in links(found["generated/Requirements.md"])
+    assert {"generated/Requirements.md", "wiki/index.md", PAGE.format("Bouts")} <= home
     assert "generated/documents/docs/guide.md" in home
 
 

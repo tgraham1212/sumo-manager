@@ -1,7 +1,9 @@
 """Updates the wiki's generated pages from GitHub's main branch, and backs up the rest."""
 
+import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 import tarfile
@@ -11,19 +13,22 @@ from pathlib import Path
 from typing import NamedTuple
 
 from tools.background import control, take_turns
-from tools.files import replace_file
+from tools.files import remove_file, replace_file
 from tools.gitread import as_text, git
 from tools.req.facts import Project
 from tools.req.history import MAIN
 from tools.req.views import disk_source, main_view, working_view
 from tools.wiki import GENERATED
 from tools.wiki.backup import backup
-from tools.wiki.pages import STATUS, Main, pages
+from tools.wiki.pages import NOTICE, STATUS, TABLE, TABLE_MARK, Main, pages
 from tools.wiki.place import wiki_of
 
 MADE = f"{GENERATED}/.made.json"
+KEPT = "inbox/Changed pages"  # copies of pages that the owner changed
+KNOWN = "refs/project-wiki/main"  # the owner's own copy of main is not moved
 FETCH_LIMIT = 60  # seconds
-IN_THE_WAY = "you have a file with this page's name, so the page was not written"
+STATUS_STARTS = ("> [!success] Matches GitHub at", "> [!warning] The last update did not finish")
+PROPERTIES = re.compile(rb"\A---\r?\n.*?\n---\r?\n", re.DOTALL)
 
 
 class UpdateError(RuntimeError):
@@ -37,13 +42,15 @@ class Outcome(NamedTuple):
     backup: str | None = None  # why there was none
     backed_up: str | None = None  # when it last worked
     left_out: dict[str, str] = {}  # noqa: RUF012
-    files: tuple[str, ...] = ()  # every file the update has made
+    site: str = ""  # the repository's address on GitHub
+    files: dict[str, str] = {}  # noqa: RUF012  # each page, and the fingerprint of its text
+    coming: dict[str, str] = {}  # noqa: RUF012  # the same, for an update that is writing
 
 
 def read_outcome(wiki: Path) -> Outcome | None:
     try:
         found = json.loads((wiki / MADE).read_text(encoding="utf-8"))
-        return Outcome(**found | {"files": tuple(found["files"])})
+        return Outcome(**found | {"files": dict(found["files"])})
     except (OSError, KeyError, TypeError, ValueError):
         return None
 
@@ -55,8 +62,8 @@ def read_main(root: Path, revision: str, copy: Path, site: str) -> Main:
     source = disk_source(copy)
     return Main(
         copy,
-        Project(root, files=copy, view=main_view(source)),
-        Project(root, files=copy, view=working_view(source)),
+        Project(root, files=copy, view=main_view(source), main=revision),
+        Project(root, files=copy, view=working_view(source), main=revision),
         site,
     )
 
@@ -65,9 +72,22 @@ def _now() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M")
 
 
+def _without_password(text: str) -> str:
+    return re.sub(r"(\w://)[^/\s]*@", r"\1", text)
+
+
+def _reason(error: subprocess.CalledProcessError) -> str:
+    lines = as_text(error.stderr or b"").strip().splitlines() or ["no reason was given"]
+    return _without_password(lines[0])
+
+
 def _site(root: Path) -> str:
-    address = as_text(git(root, "remote", "get-url", "origin")).strip()
-    found = re.fullmatch(r"(?:https://|git@)github\.com[/:](.+?)(?:\.git)?/?", address)
+    try:
+        address = as_text(git(root, "remote", "get-url", "origin")).strip()
+    except subprocess.CalledProcessError as error:
+        raise UpdateError(f"the address of GitHub is not known: {_reason(error)}") from None
+    address = _without_password(address)
+    found = re.fullmatch(r"(?:https://|ssh://|git@)github\.com[/:](.+?)(?:\.git)?/?", address)
     return f"https://github.com/{found[1]}" if found else address.removesuffix(".git")
 
 
@@ -75,7 +95,7 @@ def _fetch(root: Path) -> None:
     command = ["git", "-C", str(root), "fetch", "--quiet", "--no-tags", "--no-write-fetch-head"]
     try:
         subprocess.run(
-            [*command, "origin", f"+refs/heads/main:refs/remotes/{MAIN}"],
+            [*command, "--refmap=", "origin", f"+refs/heads/main:{KNOWN}"],
             check=True,
             capture_output=True,
             timeout=FETCH_LIMIT,
@@ -83,14 +103,24 @@ def _fetch(root: Path) -> None:
     except subprocess.TimeoutExpired:
         raise UpdateError(f"GitHub could not be reached within {FETCH_LIMIT} s") from None
     except subprocess.CalledProcessError as error:
-        lines = as_text(error.stderr).strip().splitlines() or ["no reason was given"]
-        raise UpdateError(f"GitHub could not be reached: {lines[0]}") from None
+        raise UpdateError(f"GitHub could not be reached: {_reason(error)}") from None
 
 
-def status_note(outcome: Outcome, site: str) -> str:
+def _newest(root: Path) -> str | None:
+    """The newest version of main that this PC has."""
+    for one in (KNOWN, MAIN):
+        try:
+            found = git(root, "rev-parse", "--verify", "--quiet", f"{one}^{{commit}}")
+        except subprocess.CalledProcessError:
+            continue
+        return as_text(found).strip()
+    return None
+
+
+def status_note(outcome: Outcome) -> str:
     """Shown at the top of every page."""
     commit = outcome.commit
-    version = f"[{commit[:7]}]({site}/commit/{commit})" if commit else "nothing yet"
+    version = f"[{commit[:7]}]({outcome.site}/commit/{commit})" if commit else "nothing yet"
     problems = [
         *([f"The pages: {outcome.pages}."] if outcome.pages else []),
         *([f"The backup of your notes: {outcome.backup}."] if outcome.backup else []),
@@ -101,7 +131,7 @@ def status_note(outcome: Outcome, site: str) -> str:
     else:
         lines = [f"[!success] Matches GitHub at {version}, checked {outcome.checked}"]
     if outcome.left_out:
-        lines += ["Left out:", ""]
+        lines += ["Not in the backup:", ""]
         lines += [f"- `{path}`: {reason}" for path, reason in outcome.left_out.items()]
         lines.append("")
     saved = f"Your notes were last backed up: {outcome.backed_up or 'never'}."
@@ -109,60 +139,164 @@ def status_note(outcome: Outcome, site: str) -> str:
     return "\n".join(f"> {line}".rstrip() for line in lines) + "\n"
 
 
+def _fingerprint(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def _same_place(path: str) -> str:
+    """Windows sees no difference between capital and small letters in a name."""
+    return os.path.normcase(path)
+
+
 class _Writer:
-    """Writes and removes only files that an update made."""
+    """Writes and removes only what an update made. What the owner changed is kept first."""
 
     def __init__(self, wiki: Path):
         self.wiki = wiki
         self.outcome = read_outcome(wiki) or Outcome()
 
-    def save(self, site: str, **changed: object) -> None:
+    def _read(self, path: str) -> bytes | None:
+        file = self.wiki / path
+        return file.read_bytes() if file.is_file() else None
+
+    def _is_unchanged(self, path: str, content: bytes) -> bool:
+        known = (self.outcome.files.get(path), self.outcome.coming.get(path))
+        return _fingerprint(content) in known
+
+    def _is_ours(self, path: str, content: bytes) -> bool:
+        """Known by its text, or by the notice that every page starts with."""
+        if self._is_unchanged(path, content):
+            return True
+        if path == TABLE:  # Obsidian removes the first line when a column is moved
+            return path in self.outcome.files or content.startswith(TABLE_MARK.encode())
+        return PROPERTIES.sub(b"", content, count=1).startswith(NOTICE.encode())
+
+    def _can_hold(self, path: str) -> bool:
+        """Whether a page can be here, without following a link out of the folder."""
+        file, top = self.wiki / path, self.wiki.resolve() / GENERATED
+        if not file.parent.resolve().is_relative_to(top) or file.is_dir() or file.is_symlink():
+            return False
+        above = file.parents[: len(file.relative_to(self.wiki).parts) - 1]
+        return all(one.is_dir() for one in above if one.exists())
+
+    def _keep(self, path: str, content: bytes) -> None:
+        """Copies a page that the owner changed to their own notes."""
+        name, folder = Path(path), self.wiki / KEPT
+        folder.mkdir(parents=True, exist_ok=True)
+        day = datetime.now().strftime("%Y-%m-%d")
+        count = 1
+        while (place := folder / f"{name.stem} {day} {count}{name.suffix}").exists():
+            count += 1
+        about = f"> [!note] Your changed copy of `{path}`, kept when an update replaced it"
+        replace_file(place, content.replace(NOTICE.encode(), about.encode(), 1))
+
+    def _is_status_ours(self) -> bool:
+        content = self._read(STATUS)
+        starts = tuple(one.encode() for one in STATUS_STARTS)
+        return not (self.wiki / STATUS).exists() or bool(content and content.startswith(starts))
+
+    def save(self, **changed: object) -> None:
+        before = status_note(self.outcome).encode()
         self.outcome = self.outcome._replace(**changed)
         (self.wiki / GENERATED).mkdir(exist_ok=True)
         text = json.dumps(self.outcome._asdict(), indent=1, ensure_ascii=False) + "\n"
         replace_file(self.wiki / MADE, text.encode())
-        replace_file(self.wiki / STATUS, status_note(self.outcome, site).encode())
+        if self._is_status_ours():
+            content, new = self._read(STATUS), status_note(self.outcome).encode()
+            if content and content not in (before, new):
+                self._keep(STATUS, content)
+            replace_file(self.wiki / STATUS, new)
 
-    def write(self, made: dict[str, str], commit: str, site: str) -> dict[str, str]:
-        """Gives the pages that a file of the owner's stands in the way of."""
-        ours = set(self.outcome.files)
+    def _written(self) -> dict[str, str]:
+        """What each page has, where the last update was stopped partway."""
+        return self.outcome.files | {
+            path: one
+            for path, one in self.outcome.coming.items()
+            if self._can_hold(path)
+            and (content := self._read(path)) is not None
+            and _fingerprint(content) == one
+        }
+
+    def _stale(self, wanted: dict[str, bytes]) -> list[str]:
+        """Pages of an older version, also when the list of them was lost."""
+        places = {_same_place(path) for path in (*wanted, *self.outcome.files)}
+        found = [path for path in self.outcome.files if path not in wanted]
+        for file in (self.wiki / GENERATED).rglob("*.md"):
+            path = file.relative_to(self.wiki).as_posix()
+            if path != STATUS and _same_place(path) not in places:
+                found.append(path)
+        return [
+            path
+            for path in found
+            if self._can_hold(path)
+            and (content := self._read(path)) is not None
+            and self._is_ours(path, content)
+        ]
+
+    def write(self, made: dict[str, str], commit: str, problem: str | None) -> None:
+        """The problem is why these may not be the newest pages."""
+        if not self._is_status_ours():
+            raise UpdateError(f"{STATUS} is your own file, so no page was written")
+        self.outcome = self.outcome._replace(files=self._written())
         content = {path: text.encode() for path, text in made.items()}
-        changed, in_the_way = [], {}
-        for path, text in content.items():
-            file = self.wiki / path
-            if file.exists() and (not file.is_file() or file.read_bytes() != text):
-                if path in ours and file.is_file():
-                    changed.append(path)
-                else:
-                    in_the_way[path] = IN_THE_WAY
-            elif not file.exists():
-                changed.append(path)
-        wanted = set(content) - set(in_the_way)
-        gone = ours - set(content)
-        if changed or gone:
-            # Recorded first, so that an update that is stopped partway leaves no strays.
+        coming = {path: _fingerprint(text) for path, text in content.items()}
+        stale = self._stale(content)
+        if stale or any(self._read(path) != text for path, text in content.items()):
+            # Said first, so that an update that is stopped partway is not called current.
             reason = f"an update to {commit[:7]} started at {_now()} and did not finish"
-            self.save(site, pages=reason, checked=_now(), files=tuple(sorted(ours | wanted)))
-        for path in changed:
-            file = self.wiki / path
-            file.parent.mkdir(parents=True, exist_ok=True)
-            replace_file(file, content[path])
-        for path in gone:
+            self.save(pages=reason, checked=_now(), coming=coming)
+        for path in stale:
             self._remove(path)
-        files = tuple(sorted(wanted))
-        self.save(site, commit=commit, checked=_now(), pages=None, files=files)
-        return in_the_way
+        in_the_way = [path for path, text in content.items() if not self._put(path, text)]
+        if in_the_way:
+            shown = ", ".join(in_the_way[:5]) + (" and others" if len(in_the_way) > 5 else "")
+            reason = f"you have files with the names of pages, so these were not written: {shown}"
+            problem = f"{problem}; {reason}" if problem else reason
+        files = {path: one for path, one in coming.items() if path not in in_the_way}
+        self.save(commit=commit, checked=_now(), pages=problem, files=files, coming={})
+
+    def _put(self, path: str, text: bytes) -> bool:
+        """Gives False if something of the owner's is there."""
+        if not self._can_hold(path):
+            return False
+        content = self._read(path)
+        if content == text:
+            return True
+        if content is not None:
+            if not self._is_ours(path, content):
+                return False
+            if not self._is_unchanged(path, content):
+                self._keep(path, content)
+        file = self.wiki / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        replace_file(file, text)
+        return True
 
     def _remove(self, path: str) -> None:
-        top = self.wiki / GENERATED
-        file = self.wiki / path
-        if not file.resolve().is_relative_to(top.resolve()):
-            return  # the list was changed by something else
-        file.unlink(missing_ok=True)
+        file, top = self.wiki / path, self.wiki / GENERATED
+        content = self._read(path)
+        if content is not None and not self._is_unchanged(path, content):
+            self._keep(path, content)
+        remove_file(file)
         for folder in file.parents:
-            if folder == top or not folder.exists() or any(folder.iterdir()):
+            if folder == top or any(folder.iterdir()):
                 break
             folder.rmdir()
+
+
+def _update_pages(root: Path, writer: _Writer) -> None:
+    writer.outcome = writer.outcome._replace(site=_site(root))
+    problem = None
+    try:
+        _fetch(root)
+    except UpdateError as error:  # the pages can still show what is known of main
+        problem = str(error)
+    commit = _newest(root)
+    if commit is None:
+        raise UpdateError(problem or "GitHub has no main branch")
+    with tempfile.TemporaryDirectory(prefix="project-wiki-", ignore_cleanup_errors=True) as place:
+        made = pages(read_main(root, commit, Path(place) / "main", writer.outcome.site))
+    writer.write(made, commit, problem)
 
 
 def _update_once(root: Path) -> None:
@@ -170,32 +304,17 @@ def _update_once(root: Path) -> None:
     if wiki is None:
         return
     writer = _Writer(wiki)
-    site = _site(root)
-    problems: dict[str, str | None] = {"pages": None, "backup": None}
-    left_out: dict[str, str] = {}
     try:
-        problem = None
-        try:
-            _fetch(root)
-        except UpdateError as error:  # the pages can still show what is known of main
-            problem = str(error)
-        commit = as_text(git(root, "rev-parse", "--verify", f"{MAIN}^{{commit}}")).strip()
-        with tempfile.TemporaryDirectory(
-            prefix="project-wiki-", ignore_cleanup_errors=True
-        ) as place:
-            made = pages(read_main(root, commit, Path(place) / "main", site))
-        left_out |= writer.write(made, commit, site)
-        problems["pages"] = problem
+        _update_pages(root, writer)
+        problem = writer.outcome.pages
     except Exception as error:
-        problems["pages"] = str(error) or type(error).__name__
-    done = {}
+        problem = str(error) or type(error).__name__
     try:
-        left_out |= backup(wiki)
-        done["backed_up"] = _now()
+        result = {"backup": None, "left_out": backup(wiki), "backed_up": _now()}
     except Exception as error:
-        problems["backup"] = str(error) or type(error).__name__
-    writer.save(site, checked=_now(), left_out=left_out, **problems, **done)
-    if found := [one for one in problems.values() if one]:
+        result = {"backup": str(error) or type(error).__name__}
+    writer.save(checked=_now(), pages=problem, **result)
+    if found := [one for one in (problem, result["backup"]) if one]:
         raise UpdateError("; ".join(found))
 
 

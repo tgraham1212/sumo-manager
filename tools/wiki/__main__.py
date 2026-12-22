@@ -10,6 +10,8 @@ from pathlib import Path
 
 from tools.background import NO_WIKI, control, home_of, is_running, start
 from tools.checks import ROOT
+from tools.wiki.backup import BackupError
+from tools.wiki.backup import connect as connect_backup
 from tools.wiki.place import PlaceError, setup, wiki_of
 from tools.wiki.update import UpdateError, read_outcome, update
 
@@ -20,6 +22,7 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     commands = parser.add_subparsers(dest="command", required=True)
     connect = commands.add_parser("setup", help="connect this repository to a wiki on this PC")
     connect.add_argument("folder", type=Path)
+    connect.add_argument("--backup", metavar="OWNER/NAME", help="a private GitHub repository")
     again = commands.add_parser("update", help="update the pages and the backup")
     again.add_argument("--background", action="store_true", help="do not wait for it")
     commands.add_parser("status", help="say where the wiki is, and how the last update went")
@@ -57,6 +60,8 @@ def main(argv: Sequence[str] | None = None, root: Path = ROOT) -> int:
     try:
         if wanted.command == "setup":
             setup(root, wanted.folder)
+            if wanted.backup and (wiki := wiki_of(root)):
+                connect_backup(wiki, wanted.backup)
             print("The wiki is connected. Run `uv run python -m tools.wiki update` to fill it.")
             return 0
         if wanted.command == "update" and wanted.background:
@@ -69,7 +74,7 @@ def main(argv: Sequence[str] | None = None, root: Path = ROOT) -> int:
         return _status(root)
     except UpdateError:
         return _status(root)
-    except (PlaceError, OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (PlaceError, BackupError, OSError, ValueError, subprocess.CalledProcessError) as error:
         print(error, file=sys.stderr)
         return 1
 

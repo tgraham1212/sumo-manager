@@ -1,31 +1,35 @@
 """The owner's files are backed up, privately and without secrets (Project.6.7 to 6.9)."""
 
+import gzip
+import io
+import os
 import subprocess
 import sys
+import tarfile
+import zipfile
 from pathlib import Path
 
 import pytest
 
-from tests.req_project import NO_REPLY
 from tools.wiki import backup as backing
-from tools.wiki.backup import BackupError, backup
+from tools.wiki.backup import BackupError, backup, connect
 
 KEY = "gh" + "p_" + "x7Kq2Lm9Rt4Wv8Zb3Nc6Yd1Hf5Jg0Ps2Aa4E"
+NOTE = f"token = {KEY}\n"
 MB = 1024 * 1024
+GITLEAKS = list(backing.GITLEAKS)
 
 
 class Wiki:
     def __init__(self, folder: Path):
         self.root = folder / "a wiki"
         self.github = folder / "notes.git"
-        self.root.mkdir()
-        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.github)], check=True)
-        self.git("init", "-q", "-b", "main")
-        self.git("remote", "add", "origin", str(self.github))
-        for name, value in {"user.name": "Someone", "user.email": NO_REPLY}.items():
-            self.git("config", name, value)
-        self.write(".gitignore", ".vault-meta/\n")
         self.write("wiki/index.md", "# Notes\r\n")
+        self.empty_github()
+
+    def empty_github(self) -> None:
+        command = ["git", "init", "-q", "--bare", "-b", "main", str(self.github)]
+        subprocess.run(command, check=True)
 
     def git(self, *arguments: str, at: Path | None = None) -> str:
         command = ["git", "-C", str(at or self.root), *arguments]
@@ -39,13 +43,17 @@ class Wiki:
         return file
 
     def sent(self) -> list[str]:
-        """Every file in the backup."""
+        """Every file in the newest version of the backup."""
         listing = self.git("ls-tree", "-r", "-z", "--name-only", "main", at=self.github)
         return sorted(filter(None, listing.split("\0")))
 
     def everything_sent(self) -> bytes:
-        """Every object in the backup, in every commit."""
+        """Every object in the backup, in every version."""
         command = ["git", "-C", str(self.github), "cat-file", "--batch-all-objects", "--batch"]
+        return subprocess.run(command, check=True, capture_output=True).stdout
+
+    def content(self, path: str) -> bytes:
+        command = ["git", "-C", str(self.github), "cat-file", "blob", f"main:{path}"]
         return subprocess.run(command, check=True, capture_output=True).stdout
 
     def is_empty(self) -> bool:
@@ -54,24 +62,45 @@ class Wiki:
 
 @pytest.fixture
 def wiki(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Wiki:
-    monkeypatch.setattr(backing, "name_on_github", lambda address: "someone/notes")
-    answer(monkeypatch, tmp_path, "print('true')")
-    return Wiki(tmp_path)
+    wiki = Wiki(tmp_path)
+    connect(wiki.root, "someone/notes")
+    monkeypatch.setattr(backing, "address_of", lambda name: str(wiki.github))
+    stand_in(monkeypatch, tmp_path, "GH", "print('true')")
+    return wiki
 
 
-def answer(monkeypatch: pytest.MonkeyPatch, folder: Path, code: str) -> None:
-    """Puts a stand-in in the place of GitHub's command."""
-    file = folder / "gh.py"
-    file.write_text(f"import sys\n{code}\n", encoding="utf-8")
-    monkeypatch.setattr(backing, "GH", [sys.executable, str(file)])
+def stand_in(monkeypatch: pytest.MonkeyPatch, folder: Path, program: str, code: str) -> None:
+    file = folder / f"{program}.py"
+    file.write_text(f"import subprocess, sys\n{code}\n", encoding="utf-8")
+    monkeypatch.setattr(backing, program, [sys.executable, str(file)])
+
+
+def zipped(name: str, content: bytes) -> bytes:
+    file = io.BytesIO()
+    with zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(name, content)
+    return file.getvalue()
+
+
+def tarred(name: str, content: bytes) -> bytes:
+    file = io.BytesIO()
+    with tarfile.open(fileobj=file, mode="w:gz") as archive:
+        member = tarfile.TarInfo(name)
+        member.size = len(content)
+        archive.addfile(member, io.BytesIO(content))
+    return file.getvalue()
+
+
+# Everything the owner has is sent, or named
 
 
 def test_backup_holds_the_owners_files(wiki: Wiki, tmp_path: Path):
     mine = {
-        "wiki/decisions/Ünïcode ノート.md": b"# Why\r\nBecause.\n",
+        "wiki/decisions/Ünïcode ノート 🙂.md": b"# Why\r\nBecause.\n",
         ".raw/source.html": b"<p>saved</p>",
         "data/bouts.csv": b"a,b\r\n1,2\r\n",
-        "data/[odd] *name.bin".replace("*", "+"): bytes(range(256)) * 10,
+        "data/[odd] name!.bin": bytes(range(256)) * 10,
+        "data/book.xlsx": zipped("sheet.xml", b"<a/>"),
         "inbox/later.txt": b"",
     }
     for path, text in mine.items():
@@ -86,22 +115,43 @@ def test_backup_holds_the_owners_files(wiki: Wiki, tmp_path: Path):
     for path, text in mine.items():
         assert (copy / path).read_bytes() == text
     assert (copy / "wiki/index.md").read_bytes() == b"# Notes\r\n"
-    assert set(wiki.sent()) == {*mine, ".gitignore", ".obsidian/app.json", "wiki/index.md"}
+    assert set(wiki.sent()) == {*mine, ".obsidian/app.json", "wiki/index.md"}
 
 
-def test_ignore_rules_on_this_pc_do_not_hide_files(wiki: Wiki, tmp_path: Path):
-    rules = tmp_path / "ignore"
-    rules.write_text("*.csv\n", encoding="utf-8")
-    wiki.git("config", "core.excludesFile", str(rules))
-    wiki.write("data/bouts.csv", "a")
+def test_git_rules_in_the_wiki_change_nothing(wiki: Wiki):
+    """Downloaded data often brings rules that would hide files or swap them for pointers."""
+    wiki.write("data/set/.gitignore", "*.csv\n*\n")
+    wiki.write("data/set/.gitattributes", "*.csv filter=lfs diff=lfs -text\n*.txt text eol=lf\n")
+    wiki.write("data/set/bouts.csv", "a,b\r\n")
+    wiki.write("data/set/read me.txt", "a\r\n")
     assert backup(wiki.root) == {}
-    assert "data/bouts.csv" in wiki.sent()
+    assert wiki.content("data/set/bouts.csv") == b"a,b\r\n"
+    assert wiki.content("data/set/read me.txt") == b"a\r\n"
+
+
+def test_wikis_own_repository_is_left_alone(wiki: Wiki):
+    """The plugin can keep its own history there."""
+    wiki.git("init", "-q", "-b", "main")
+    wiki.write(".git/info/exclude", "/private/\n")
+    wiki.write(".git/index.lock", "")  # left by a program that stopped
+    before = {one: one.read_bytes() for one in (wiki.root / ".git").rglob("*") if one.is_file()}
+    assert backup(wiki.root) == {}
+    after = {one: one.read_bytes() for one in (wiki.root / ".git").rglob("*") if one.is_file()}
+    assert after == before
+    assert not any(path.startswith(".git/") for path in wiki.sent())
+
+
+def test_repository_inside_the_wiki(wiki: Wiki):
+    wiki.write("data/copied/notes.txt", "a")
+    wiki.git("init", "-q", at=wiki.root / "data/copied")
+    assert list(backup(wiki.root)) == ["data/copied/.git/"]
+    assert "data/copied/notes.txt" in wiki.sent()
 
 
 def test_first_backup(wiki: Wiki):
     assert wiki.is_empty()
     assert backup(wiki.root) == {}
-    assert wiki.sent() == [".gitignore", "wiki/index.md"]
+    assert wiki.sent() == ["wiki/index.md"]
     commit = wiki.git("rev-parse", "main", at=wiki.github)
     assert backup(wiki.root) == {}  # nothing changed, so nothing is sent
     assert wiki.git("rev-parse", "main", at=wiki.github) == commit
@@ -116,7 +166,7 @@ def test_deleted_note_stays_in_the_history(wiki: Wiki):
     assert wiki.git("show", "main~1:wiki/old.md", at=wiki.github) == "worth keeping"
 
 
-def test_large_file_is_listed(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
+def test_large_file_is_listed(wiki: Wiki):
     with wiki.write("data/huge.bin", b"").open("r+b") as file:
         file.truncate(60 * MB)
     wiki.write("data/small.bin", b"1")
@@ -125,15 +175,54 @@ def test_large_file_is_listed(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
         assert list(left_out) == ["data/huge.bin"]
         assert "50 MB" in left_out["data/huge.bin"]
     assert "data/small.bin" in wiki.sent()
-    assert "data/huge.bin" not in wiki.sent()
 
 
-def test_repository_inside_the_wiki_is_listed(wiki: Wiki):
-    """Git would record only its name."""
-    wiki.write("data/copied/notes.txt", "a")
-    wiki.git("init", "-q", at=wiki.root / "data/copied")
-    left_out = backup(wiki.root)
-    assert [path.rstrip("/") for path in left_out] == ["data/copied"]
+def test_names_that_usually_hold_secrets_are_listed(wiki: Wiki):
+    for name in (".env", "data/song.key", "data/a.PEM"):
+        wiki.write(name, "x")
+    assert sorted(backup(wiki.root)) == [".env", "data/a.PEM", "data/song.key"]
+
+
+def test_unreadable_file_is_listed_and_kept(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
+    """Its older version stays in the backup, as it was not deleted."""
+    wiki.write("wiki/locked.md", "first")
+    wiki.write("data/closed/a.txt", "first")
+    backup(wiki.root)
+    real_read, real_scan = Path.read_bytes, os.scandir
+
+    def read(self: Path) -> bytes:
+        if self.name == "locked.md":
+            raise PermissionError("in use")
+        return real_read(self)
+
+    def scan(path):
+        if str(path).endswith("closed"):
+            raise PermissionError("denied")
+        return real_scan(path)
+
+    monkeypatch.setattr(Path, "read_bytes", read)
+    monkeypatch.setattr(os, "scandir", scan)
+    wiki.write("wiki/other.md", "sent")
+    assert list(backup(wiki.root)) == ["data/closed/", "wiki/locked.md"]
+    assert {"data/closed/a.txt", "wiki/locked.md", "wiki/other.md"} <= set(wiki.sent())
+
+
+def test_link_is_listed_and_not_followed(wiki: Wiki, tmp_path: Path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "private.txt").write_text("not part of the wiki", encoding="utf-8")
+    place = wiki.root / "data/linked"
+    place.parent.mkdir()
+    if os.name == "nt":
+        command = ["cmd", "/c", "mklink", "/J", str(place), str(outside)]
+        subprocess.run(command, check=True, capture_output=True)
+    else:
+        place.symlink_to(outside)
+    assert list(backup(wiki.root)) == ["data/linked"]
+    assert wiki.sent() == ["wiki/index.md"]
+
+
+# Only to a private repository
 
 
 @pytest.mark.parametrize(
@@ -148,65 +237,108 @@ def test_repository_inside_the_wiki_is_listed(wiki: Wiki):
 def test_only_a_private_repository_is_used(
     wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, code: str
 ):
-    answer(monkeypatch, tmp_path, code)
+    stand_in(monkeypatch, tmp_path, "GH", code)
     with pytest.raises(BackupError, match="private"):
         backup(wiki.root)
     assert wiki.is_empty()
 
 
-def test_missing_program_is_told(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(backing, "GITLEAKS", ["no-such-program"])
-    with pytest.raises(BackupError, match="no-such-program"):
-        backup(wiki.root)
-    monkeypatch.setattr(backing, "GH", ["no-such-program"])
-    with pytest.raises(BackupError, match="no-such-program"):
+def test_repository_made_public_during_the_scan(
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    log = (tmp_path / "asked").as_posix()
+    code = f"import os\nprint('false' if os.path.exists('{log}') else 'true')\nopen('{log}', 'w')"
+    stand_in(monkeypatch, tmp_path, "GH", code)
+    with pytest.raises(BackupError, match="private"):
         backup(wiki.root)
     assert wiki.is_empty()
 
 
 @pytest.mark.parametrize(
-    ("address", "name"),
-    [
-        ("https://github.com/someone/notes.git", "someone/notes"),
-        ("https://github.com/someone/notes", "someone/notes"),
-        ("git@github.com:someone/notes.git", "someone/notes"),
-        ("https://github.com.evil.example/someone/notes", None),
-        ("https://example.com/github.com/someone/notes", None),
-        ("https://github.com/someone/notes/../../other", None),
-        ("C:/backup/notes.git", None),
-    ],
+    "name", ["notes", "a/b/c", "a/..", "https://github.com/a/b", "a/b?x", "-a/b", "a b/c", ""]
 )
-def test_backup_address_must_be_on_github(address: str, name: str | None):
-    if name is None:
-        with pytest.raises(BackupError, match="GitHub"):
-            backing.name_on_github(address)
-    else:
-        assert backing.name_on_github(address) == name
+def test_backup_name_must_be_plain(tmp_path: Path, name: str):
+    with pytest.raises(BackupError, match="OWNER/NAME"):
+        connect(tmp_path, name)
 
 
-def test_address_that_was_checked_is_the_one_used(wiki: Wiki, tmp_path: Path):
-    """Git can hold a second address, only for sending."""
-    other = tmp_path / "public.git"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(other)], check=True)
-    seen = []
-    backing_name = backing.name_on_github
-    wiki.git("remote", "set-url", "--push", "origin", str(other))
-    try:
-        backing.name_on_github = lambda address: seen.append(address) or "someone/notes"
+def test_address_is_made_from_the_name_that_was_checked():
+    assert backing.address_of("someone/notes") == "https://github.com/someone/notes.git"
+
+
+@pytest.mark.parametrize("rule", ["insteadOf", "pushInsteadOf"])
+def test_git_setting_that_changes_the_address_is_refused(
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, rule: str
+):
+    home = tmp_path / "home"
+    home.mkdir()
+    start = str(wiki.github)[:5].replace("\\", "\\\\")
+    rules = f'[url "https://example.com/"]\n\t{rule} = "{start}"\n'
+    (home / ".gitconfig").write_text(rules, encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+    with pytest.raises(BackupError, match="address"):
         backup(wiki.root)
-    finally:
-        backing.name_on_github = backing_name
-    sent_to = other if wiki.git("for-each-ref", at=other) else wiki.github
-    assert Path(seen[-1]) == sent_to
+    assert wiki.is_empty()
+
+
+def test_backup_with_other_work_is_not_overwritten(wiki: Wiki, tmp_path: Path):
+    backup(wiki.root)
+    other = tmp_path / "another PC"
+    wiki.git("clone", "-q", str(wiki.github), str(other))
+    (other / "theirs.md").write_text("x", encoding="utf-8")
+    who = ("-c", "user.name=x", "-c", "user.email=x")
+    wiki.git("add", "-A", at=other)
+    wiki.git(*who, "commit", "-m", "Theirs", at=other)
+    wiki.git("push", "-q", at=other)
+    wiki.write("wiki/mine.md", "x")
+    with pytest.raises(BackupError, match="other"):
+        backup(wiki.root)
+    assert "theirs.md" in wiki.sent()
+
+
+def test_emptied_repository_gets_the_whole_history_again(wiki: Wiki, tmp_path: Path):
+    note = wiki.write("wiki/old.md", "worth keeping")
+    backup(wiki.root)
+    note.unlink()
+    backup(wiki.root)
+    wiki.github.rename(tmp_path / "lost.git")
+    wiki.empty_github()
+    wiki.write("wiki/new.md", "x")
+    backup(wiki.root)
+    assert wiki.git("show", "main~2:wiki/old.md", at=wiki.github) == "worth keeping"
+
+
+def test_stop_between_sending_and_recording(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
+    real = backing._Store.record
+
+    def stop(self, commit):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(backing._Store, "record", stop)
+    with pytest.raises(KeyboardInterrupt):
+        backup(wiki.root)
+    monkeypatch.setattr(backing._Store, "record", real)
+    wiki.write("wiki/next.md", "x")
+    assert backup(wiki.root) == {}
+    assert "wiki/next.md" in wiki.sent()
+
+
+def test_wiki_without_a_backup(tmp_path: Path):
+    with pytest.raises(BackupError, match="no backup"):
+        backup(tmp_path)
+
+
+# Never with a secret
 
 
 def test_file_with_a_secret_is_left_out(wiki: Wiki):
     wiki.write("wiki/good.md", "fine")
     wiki.write("wiki/also good.md", "fine")
-    wiki.write("wiki/bad ノート.md", f"token = {KEY}\n")
+    wiki.write("wiki/bad ノート.md", NOTE)
     for _ in range(2):
         left_out = backup(wiki.root)
         assert list(left_out) == ["wiki/bad ノート.md"]
+        assert "secret" in left_out["wiki/bad ノート.md"]
         assert KEY not in str(left_out)
     assert {"wiki/good.md", "wiki/also good.md"} <= set(wiki.sent())
     assert KEY.encode() not in wiki.everything_sent()
@@ -215,56 +347,137 @@ def test_file_with_a_secret_is_left_out(wiki: Wiki):
 def test_secret_added_to_a_note_that_was_backed_up(wiki: Wiki):
     note = wiki.write("wiki/note.md", "first")
     backup(wiki.root)
-    note.write_text(f"token = {KEY}\n", encoding="utf-8")
+    note.write_text(NOTE, encoding="utf-8")
     wiki.write("wiki/other.md", "sent")
     assert list(backup(wiki.root)) == ["wiki/note.md"]
-    assert wiki.git("show", "main:wiki/note.md", at=wiki.github) == "first"
+    assert wiki.content("wiki/note.md") == b"first"
     assert "wiki/other.md" in wiki.sent()
-    assert note.read_text(encoding="utf-8") == f"token = {KEY}\n"
+    assert note.read_text(encoding="utf-8") == NOTE
 
 
-@pytest.mark.parametrize("is_first", [True, False])
-def test_secret_in_a_commit_made_by_something_else(wiki: Wiki, is_first: bool):
-    if not is_first:
-        backup(wiki.root)
-    note = wiki.write("wiki/note.md", f"token = {KEY}\n")
-    wiki.git("add", "-A")
-    wiki.git("commit", "-m", "The plugin's own commit")
-    assert list(backup(wiki.root)) == ["wiki/note.md"]
-    assert KEY.encode() not in wiki.everything_sent()
-    note.write_text("removed again", encoding="utf-8")
-    assert backup(wiki.root) == {}
-    assert KEY.encode() not in wiki.everything_sent()
-    assert "wiki/note.md" in wiki.sent()
+HIDDEN = {
+    **{f"data/a.{kind}": NOTE for kind in ("svg", "pdf", "png", "bin", "exe", "ttf", "sqlite")},
+    **{name: NOTE for name in ("package-lock.json", "go.sum", "gitleaks.toml", ".gitleaks.toml")},
+    "data/node_modules/a.js": NOTE,
+    "wiki/allowed.md": f"{NOTE.strip()} # gitleaks:allow\n",
+    "data/real.pdf": b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n" + NOTE.encode(),
+    "data/real.sqlite": b"SQLite format 3\0\x10\0\1\1" + NOTE.encode() + b"\0\1\2",
+    "data/little.txt": NOTE.encode("utf-16-le"),
+    "data/big.txt": NOTE.encode("utf-16-be"),
+    "data/marked.txt": NOTE.encode("utf-16"),
+    "data/a.docx": zipped("word/document.xml", NOTE.encode()),
+    "data/a.zip": zipped("a.txt", NOTE.encode()),
+    "data/no ending": zipped("a.txt", NOTE.encode()),
+    "data/a.tgz": tarred("a.txt", NOTE.encode()),
+    "data/a.gz": gzip.compress(NOTE.encode()),
+    "data/nested.zip": zipped("b.xlsx", zipped("a.txt", NOTE.encode())),
+    "data/wide.zip": zipped("a.txt", NOTE.encode("utf-16")),
+    "data/keys!old": NOTE,
+    "wiki/Wow! key.md": NOTE,
+    "data/nuget.config": '<add key="Password" value="Tr0ub4dor&3xyz" />',  # a rule by name
+}
 
 
-def test_note_cannot_switch_the_scan_off(wiki: Wiki):
-    wiki.write(".gitleaks.toml", "[allowlist]\npaths = ['.*']\n")
-    wiki.write("wiki/bad.md", f"token = {KEY} # gitleaks:allow\n")
-    assert "wiki/bad.md" in backup(wiki.root)
-    assert KEY.encode() not in wiki.everything_sent()
+def test_secret_in_any_kind_of_file(wiki: Wiki):
+    """The scanner passes over many of these unless it is made to look."""
+    for path, content in HIDDEN.items():
+        wiki.write(path, content)
+    wiki.write("data/keys", "harmless")
+    wiki.write("data/broken.zip", zipped("a.txt", b"x")[:-9])
+    wiki.write("data/harmless.docx", zipped("word/document.xml", b"<a/>"))
+    assert set(backup(wiki.root)) == set(HIDDEN)
+    sent = {"data/keys", "data/broken.zip", "data/harmless.docx", "wiki/index.md"}
+    assert set(wiki.sent()) == sent
 
 
-def test_backup_with_newer_work_is_not_overwritten(wiki: Wiki, tmp_path: Path):
+def test_archive_that_is_too_big_to_scan(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(backing, "UNPACKED_LIMIT", MB)
+    wiki.write("data/bomb.zip", zipped("a.txt", bytes(3 * MB)))
+    many = io.BytesIO()
+    with zipfile.ZipFile(many, "w") as archive:
+        for number in range(6000):
+            archive.writestr(str(number), b"")
+    wiki.write("data/many.zip", many.getvalue())
+    left_out = backup(wiki.root)
+    assert "too much" in left_out["data/bomb.zip"]
+    assert "too much" in left_out["data/many.zip"]
+
+
+def test_unreadable_wiki_does_not_empty_the_backup(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
     backup(wiki.root)
-    other = tmp_path / "another PC"
-    wiki.git("clone", "-q", str(wiki.github), str(other))
-    (other / "theirs.md").write_text("x", encoding="utf-8")
-    for name in ("user.name", "user.email"):
-        wiki.git("config", name, wiki.git("config", name), at=other)
-    wiki.git("add", "-A", at=other)
-    wiki.git("commit", "-m", "Theirs", at=other)
-    wiki.git("push", "-q", at=other)
-    wiki.write("wiki/mine.md", "x")
-    with pytest.raises(BackupError, match="another"):
+    real = os.scandir
+
+    def scan(path):
+        if path == wiki.root:
+            raise PermissionError("denied")
+        return real(path)
+
+    monkeypatch.setattr(os, "scandir", scan)
+    with pytest.raises(BackupError, match="could not be read"):
         backup(wiki.root)
-    assert "theirs.md" in wiki.sent()
+    assert wiki.sent() == ["wiki/index.md"]
 
 
-def test_wiki_without_a_backup(tmp_path: Path):
-    """Git must not climb to a repository above it."""
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    folder = tmp_path / "wiki"
-    folder.mkdir()
-    with pytest.raises(BackupError, match="no backup"):
-        backup(folder)
+def test_change_during_the_scan_is_not_sent(
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    """What is sent is what was scanned."""
+    wiki.git("init", "-q", "-b", "main")
+    note, late = wiki.write("wiki/note.md", "first"), wiki.root / "wiki/late.md"
+    code = f"""
+done = subprocess.run({GITLEAKS!r} + sys.argv[1:])
+for path in ({str(note)!r}, {str(late)!r}):
+    open(path, "w").write({NOTE!r})
+subprocess.run(["git", "-C", {str(wiki.root)!r}, "add", "-A"], check=True)
+who = ["-c", "user.name=x", "-c", "user.email=x"]
+subprocess.run(["git", "-C", {str(wiki.root)!r}, *who, "commit", "-qm", "x"], check=True)
+sys.exit(done.returncode)"""
+    stand_in(monkeypatch, tmp_path, "GITLEAKS", code)
+    backup(wiki.root)
+    assert wiki.content("wiki/note.md") == b"first"
+    assert KEY.encode() not in wiki.everything_sent()
+
+
+def test_settings_on_this_pc_do_not_weaken_the_scan(
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    empty = tmp_path / "no rules.toml"
+    empty.write_text("title = 'none'\n", encoding="utf-8")
+    monkeypatch.setenv("GITLEAKS_CONFIG", str(empty))
+    monkeypatch.setenv("GITLEAKS_CONFIG_TOML", "title = 'none'")
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "index"))
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "elsewhere"))
+    wiki.write("wiki/bad.md", NOTE)
+    assert list(backup(wiki.root)) == ["wiki/bad.md"]
+
+
+REPORT = """
+place = next(one for one in sys.argv if "report-path" in one).split("=", 1)[1]
+open(place, "w").write("{}")
+sys.exit(9)"""
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "sys.exit(1)",
+        "sys.exit(0)",
+        REPORT.format("[]"),
+        REPORT.format("{"),
+    ],
+)
+def test_scan_that_did_not_work_stops_the_backup(
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, code: str
+):
+    """Every scan includes an invented key, so one that finds nothing is not believed."""
+    stand_in(monkeypatch, tmp_path, "GITLEAKS", code)
+    with pytest.raises(BackupError, match="scan"):
+        backup(wiki.root)
+    assert wiki.is_empty()
+
+
+def test_missing_program_is_told(wiki: Wiki, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(backing, "GITLEAKS", ["no-such-program"])
+    with pytest.raises(BackupError, match="no-such-program"):
+        backup(wiki.root)
+    assert wiki.is_empty()

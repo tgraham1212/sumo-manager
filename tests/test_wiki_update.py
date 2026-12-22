@@ -1,6 +1,9 @@
 """An update is honest about its result and touches only its own files (Project.6.4 to 6.6)."""
 
+import hashlib
 import json
+import os
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -8,14 +11,18 @@ from pathlib import Path
 import pytest
 
 from tests.req_project import requirement
-from tests.wiki_project import WikiProject
+from tests.wiki_project import WikiProject, link
+from tools import background
 from tools.background import start
+from tools.checks import ROOT
 from tools.wiki import update as updating
 from tools.wiki.__main__ import main
 from tools.wiki.backup import BackupError
 from tools.wiki.pages import NOTICE
 from tools.wiki.place import setup
 from tools.wiki.update import update
+
+AT = "@"  # apart, so that an invented address is not taken for an email address
 
 
 @pytest.fixture
@@ -148,7 +155,8 @@ def test_no_wiki_is_not_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[s
 def test_commands(project: WikiProject, capsys: pytest.CaptureFixture[str]):
     assert main(["setup", str(project.root)], project.root) == 1
     assert "inside this repository" in capsys.readouterr().err
-    assert main(["setup", str(project.wiki)], project.root) == 0
+    assert main(["setup", str(project.wiki), "--backup", "someone/notes"], project.root) == 0
+    assert (project.wiki / ".backup").is_dir()
     assert main(["status"], project.root) == 1  # not updated yet
     assert main(["update"], project.root) == 0
     capsys.readouterr()
@@ -179,13 +187,16 @@ def test_other_files_are_left_alone(project: WikiProject):
     notes = {
         "wiki/index.md": b"# Mine\r\n",
         "generated/My note.md": b"mine",
+        "generated/Home.md.new": b"mine",
         "generated/requirements/Bouts.1.md": b"mine, with the name of a page",
         "generated/documents/docs/Ünïcode ノート.md": "ノート".encode(),
     }
     for path, text in notes.items():
         project.note(path, text)
-    update(project.root)
+    with pytest.raises(updating.UpdateError, match="Bouts.1.md"):
+        update(project.root)
     assert "generated/requirements/Bouts.1.md" in status_note(project)
+    assert "[!warning]" in status_note(project)
     project.spec("bouts", requirement("Bouts.2", "Bouts@1; Saves@1"))
     project.write("docs/guide.md", "# Shorter\n")
     project.git("rm", "-q", "docs/rules.md")
@@ -193,7 +204,107 @@ def test_other_files_are_left_alone(project: WikiProject):
     update(project.root)
     for path, text in notes.items():
         assert (project.wiki / path).read_bytes() == text
+    assert "[!success]" in status_note(project)
     assert not (project.wiki / "generated/documents/docs/rules.md").exists()
+
+
+def kept(project: WikiProject) -> list[bytes]:
+    folder = project.wiki / updating.KEPT
+    return [one.read_bytes() for one in folder.rglob("*")] if folder.exists() else []
+
+
+def test_note_in_place_of_a_page_is_left_alone(project: WikiProject):
+    update(project.root)
+    project.note("generated/requirements/Bouts.1.md", "# My own note")
+    with pytest.raises(updating.UpdateError, match="Bouts.1.md"):
+        update(project.root)
+    page = project.wiki / "generated/requirements/Bouts.1.md"
+    assert page.read_text(encoding="utf-8") == "# My own note"
+    page.unlink()
+    update(project.root)
+    assert NOTICE in page.read_text(encoding="utf-8")
+
+
+def test_note_called_status_is_left_alone(project: WikiProject):
+    project.note("generated/Status.md", "# My own note")
+    with pytest.raises(updating.UpdateError, match="Status.md"):
+        update(project.root)
+    assert status_note(project) == "# My own note"
+
+
+def test_edited_page_is_kept_aside(project: WikiProject):
+    update(project.root)
+    page = project.wiki / "generated/requirements/Bouts.1.md"
+    original = page.read_bytes()
+    page.write_bytes(original + b"My words\n")
+    gone = project.wiki / "generated/documents/docs/rules.md"
+    gone.write_bytes(gone.read_bytes() + b"More words\n")
+    project.git("rm", "-q", "docs/rules.md")
+    project.publish()
+    update(project.root)
+    assert page.read_bytes() == original
+    assert not gone.exists()
+    assert sorted(one.splitlines()[-1] for one in kept(project)) == [b"More words", b"My words"]
+
+
+def test_table_changed_in_obsidian_is_replaced(project: WikiProject):
+    """Moving a column there also removes the line that says the update made it."""
+    update(project.root)
+    table = project.wiki / "generated/Requirements.base"
+    original = table.read_bytes()
+    table.write_bytes(b"views: []\n")
+    update(project.root)
+    assert table.read_bytes() == original
+    assert kept(project) == [b"views: []\n"]
+
+
+def test_list_that_names_other_files_removes_nothing(project: WikiProject, tmp_path: Path):
+    update(project.root)
+    made = project.wiki / "generated/.made.json"
+    record = json.loads(made.read_text(encoding="utf-8"))
+    note = project.note("wiki/index.md", f"{NOTICE}\nmine")
+    other = tmp_path / "other.md"
+    other.write_text(f"{NOTICE}\nmine", encoding="utf-8")
+    for path in ("wiki/index.md", "generated/../wiki/index.md", "../other.md", other.as_posix()):
+        record["files"][path] = hashlib.sha256(note.read_bytes()).hexdigest()
+    made.write_text(json.dumps(record), encoding="utf-8")
+    update(project.root)
+    assert note.exists()
+    assert other.exists()
+
+
+def test_folder_linked_to_another_place_is_not_written(project: WikiProject, tmp_path: Path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (project.wiki / "generated").mkdir()
+    link(project.wiki / "generated/documents", outside)
+    with pytest.raises(updating.UpdateError, match="documents"):
+        update(project.root)
+    assert list(outside.iterdir()) == []
+
+
+def test_stopped_update_leaves_no_copies(project: WikiProject, monkeypatch: pytest.MonkeyPatch):
+    """Only the owner's changes are worth keeping, not pages that were half updated."""
+    update(project.root)
+    project.write("docs/guide.md", "# New guide\n")
+    project.write("docs/rules.md", "# New rules\n")
+    project.publish()
+    real = updating.replace_file
+
+    def stop(target: Path, content: bytes) -> None:
+        if target.name == "rules.md":
+            raise KeyboardInterrupt
+        real(target, content)
+
+    monkeypatch.setattr(updating, "replace_file", stop)
+    with pytest.raises(KeyboardInterrupt):
+        update(project.root)
+    monkeypatch.setattr(updating, "replace_file", real)
+    project.write("docs/guide.md", "# Newer guide\n")
+    project.publish()
+    update(project.root)
+    assert kept(project) == []
+    assert "Newer guide" in (project.wiki / "generated/documents/docs/guide.md").read_text("utf-8")
 
 
 def test_removed_requirement_loses_its_page(project: WikiProject):
@@ -205,15 +316,134 @@ def test_removed_requirement_loses_its_page(project: WikiProject):
     update(project.root)
     assert not page.exists()
     assert (project.wiki / "generated/requirements/Bouts.1.md").exists()
+    assert kept(project) == []
 
 
-def test_lost_list_of_files(project: WikiProject):
-    """The pages are recognised by their content, so the update can carry on."""
+@pytest.mark.parametrize("text", [None, "{", '{"files": 3}', '{"unknown": 1, "files": {}}'])
+def test_lost_list_of_files(project: WikiProject, text: str | None):
+    """The pages are known by their first line, so none stays behind with old text."""
     update(project.root)
-    (project.wiki / "generated/.made.json").write_text("{", encoding="utf-8")
+    project.note("generated/My note.md", "mine")
+    made = project.wiki / "generated/.made.json"
+    made.unlink() if text is None else made.write_text(text, encoding="utf-8")
+    project.spec("bouts", requirement("Bouts.1", "Bouts@1", title="A new title"))
+    project.publish()
     update(project.root)
-    made = json.loads((project.wiki / "generated/.made.json").read_text(encoding="utf-8"))
-    assert "generated/requirements/Bouts.1.md" in made["files"]
+    assert "A new title" in (project.wiki / "generated/requirements/Bouts.1.md").read_text("utf-8")
+    assert not (project.wiki / "generated/requirements/Saves.1.md").exists()
+    assert (project.wiki / "generated/My note.md").read_bytes() == b"mine"
+    assert "[!success]" in status_note(project)
+
+
+def test_document_renamed_only_in_case(project: WikiProject):
+    update(project.root)
+    project.git("mv", "docs/rules.md", "docs/moving.md")
+    project.git("mv", "docs/moving.md", "docs/Rules.md")
+    project.publish()
+    update(project.root)
+    folder = project.wiki / "generated/documents/docs"
+    assert "Rules.md" in {one.name for one in folder.iterdir()}
+
+
+def test_folder_takes_the_name_of_a_page(project: WikiProject):
+    project.write("docs/a.md", "# A\n")
+    project.publish()
+    update(project.root)
+    (project.wiki / "generated/documents/docs/a.md").chmod(0o444)
+    project.git("rm", "-q", "docs/a.md")
+    project.write("docs/a.md/inner.md", "# Inner\n")
+    project.publish()
+    update(project.root)
+    assert (project.wiki / "generated/documents/docs/a.md/inner.md").exists()
+
+
+def test_success_is_not_shown_before_github_was_reached(
+    project: WikiProject, monkeypatch: pytest.MonkeyPatch
+):
+    """The backup can take minutes, and the PC can be turned off during it."""
+    update(project.root)
+    seen = []
+
+    def look(wiki: Path) -> dict[str, str]:
+        seen.append(status_note(project))
+        return {}
+
+    monkeypatch.setattr(updating, "backup", look)
+    project.github.rename(project.github.with_name("moved.git"))
+    with pytest.raises(updating.UpdateError):
+        update(project.root)
+    assert "[!warning]" in seen[0]
+
+
+def test_project_without_a_remote_is_told(project: WikiProject):
+    update(project.root)
+    project.git("remote", "rename", "origin", "elsewhere")
+    with pytest.raises(updating.UpdateError):
+        update(project.root)
+    assert "[!warning]" in status_note(project)
+
+
+@pytest.mark.parametrize(
+    ("address", "site"),
+    [
+        ("https://github.com/a/b.git", "https://github.com/a/b"),
+        (f"https://me:hidden{AT}github.com/a/b.git", "https://github.com/a/b"),
+        (f"https://hidden{AT}github.com/a/b", "https://github.com/a/b"),
+        ("git@github.com:a/b.git", "https://github.com/a/b"),
+        (f"https://me:hidden{AT}example.com/a/b.git", "https://example.com/a/b"),
+    ],
+)
+def test_password_in_an_address_is_not_shown(project: WikiProject, address: str, site: str):
+    project.git("remote", "set-url", "origin", address)
+    assert updating._site(project.root) == site
+
+
+def test_owners_git_is_not_disturbed(project: WikiProject):
+    """Moving the owner's copy of main could make their own `git pull` fail."""
+    other = project.root.parent / "elsewhere"
+    subprocess.run(["git", "clone", "-q", str(project.github), str(other)], check=True)
+    who = ["-c", "user.name=x", "-c", "user.email=x"]
+    more = ["git", "-C", str(other), *who, "commit", "-q", "--allow-empty", "-m", "More (#9)"]
+    subprocess.run(more, check=True)
+    subprocess.run(["git", "-C", str(other), "push", "-q"], check=True)
+    before = project.git("rev-parse", "origin/main")
+    update(project.root)
+    assert project.git("rev-parse", "origin/main") == before
+    newer = subprocess.run(
+        ["git", "-C", str(other), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+    ).stdout
+    assert newer[:7] in status_note(project)
+
+
+def test_git_hooks_start_the_update(monkeypatch: pytest.MonkeyPatch):
+    started = []
+    monkeypatch.setattr(background, "start", lambda *arguments: started.append(arguments))
+    background.after_git("a folder")
+    assert started == [("tools.graph", "refresh", "--folder", "a folder")]  # as in the tests
+    monkeypatch.delenv(background.NO_WIKI)
+    background.after_git("a folder")
+    assert started[-1] == ("tools.wiki", "update")
+
+
+def test_session_start(tmp_path: Path):
+    """The command in Claude Code's settings starts the update, says nothing, and never fails."""
+    settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+    ((entry,),) = [one["hooks"] for one in settings["hooks"]["SessionStart"]]
+    shell = shutil.which("sh") or shutil.which("bash")
+    assert shell
+    project = tmp_path / "a project"
+    (project / "tools/wiki").mkdir(parents=True)
+    stand_in = "import sys, pathlib\npathlib.Path('asked').write_text(' '.join(sys.argv[1:]))\n"
+    for code, name in ((stand_in + "print('noise')\n", "asked"), ("raise SystemExit(3)", "")):
+        (project / "tools/wiki/__main__.py").write_text(code, encoding="utf-8")
+        done = subprocess.run(
+            [shell, "-c", entry["command"]],
+            env={**os.environ, "CLAUDE_PROJECT_DIR": project.as_posix()},
+            capture_output=True,
+        )
+        assert (done.returncode, done.stdout, done.stderr) == (0, b"", b"")
+        if name:
+            assert (project / name).read_text() == "update --background"
 
 
 def test_background_update(project: WikiProject, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):

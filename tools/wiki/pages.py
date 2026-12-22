@@ -19,6 +19,7 @@ from tools.wiki.documents import copy_of, find_documents
 STATUS = f"{GENERATED}/Status.md"
 NOTICE = f"![[{STATUS}]]"  # shows the status note in place
 TABLE = f"{GENERATED}/Requirements.base"
+TABLE_MARK = "# Each update of the wiki replaces this file.\n"
 PULL_REQUEST = re.compile(r"pull request #(\d+)")
 CHANGE = re.compile(r"openspec/changes/(archive/)?([^/]+)/proposal\.md")
 
@@ -220,8 +221,10 @@ def _requirements(main: Main) -> Section:
         for order, id in enumerate(ids, 1)
     }
     names = ("title", "state", "criticality", "evidence", "links")
+    made[f"{GENERATED}/Requirements.md"] = f"{NOTICE}\n\n# All requirements\n\n![[{TABLE}]]\n"
     made[TABLE] = (
-        f'filters:\n  and:\n    - file.inFolder("{GENERATED}/requirements")\n'
+        TABLE_MARK
+        + f'filters:\n  and:\n    - file.inFolder("{GENERATED}/requirements")\n'
         + "properties:\n  file.name:\n    displayName: ID\n"
         + "".join(f"  note.{name}:\n    displayName: {name.capitalize()}\n" for name in names)
         + "views:\n"
@@ -230,7 +233,7 @@ def _requirements(main: Main) -> Section:
         + _view("Not built yet", 'note.state != "In force"')
         + _view("Links to review", 'note.links != "link reviewed" && note.links != "-"')
     )
-    lines = [f"- {_wiki_link(TABLE, 'Table of all requirements')}"]
+    lines = [f"- {_wiki_link(f'{GENERATED}/Requirements.md', 'Table of all requirements')}"]
     for id in (one for one in ids if "." not in one):
         project = main.in_force if id in main.in_force.ids else main.approved
         lines.append(f"- {_requirement_link(id)} {project.view.requirements[id].title}")

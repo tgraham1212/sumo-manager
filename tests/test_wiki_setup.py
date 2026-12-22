@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.wiki_project import WikiProject
+from tests.wiki_project import WikiProject, link
 from tools.wiki.place import PlaceError, setup, wiki_of
 
 
@@ -19,14 +19,6 @@ def project(tmp_path: Path) -> WikiProject:
 def vault(folder: Path) -> Path:
     (folder / ".obsidian").mkdir(parents=True)
     return folder
-
-
-def link(place: Path, target: Path) -> None:
-    if os.name == "nt":  # a junction, because a link needs administrator rights
-        command = ["cmd", "/c", "mklink", "/J", str(place), str(target)]
-        subprocess.run(command, check=True, capture_output=True)
-    else:
-        place.symlink_to(target)
 
 
 def test_folder_in_the_repository_is_refused(project: WikiProject, tmp_path: Path):
@@ -52,6 +44,16 @@ def test_folder_in_the_repository_is_refused(project: WikiProject, tmp_path: Pat
             setup(project.root, folder)
         assert not (folder / ".obsidian/snippets").exists()
     assert wiki_of(project.root) is None
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows has these paths")
+def test_other_spellings_of_the_repository_are_refused(project: WikiProject):
+    vault(project.root / "notes")
+    (project.root / ".obsidian").mkdir()
+    for folder in (project.root, project.root / "notes"):
+        for spelling in (f"\\\\?\\{folder}", str(folder).upper()):
+            with pytest.raises(PlaceError, match="inside this repository|holds this"):
+                setup(project.root, Path(spelling))
 
 
 def test_moved_wiki_is_checked_again(project: WikiProject):

@@ -1,6 +1,7 @@
 """Knows where the owner's wiki is. The place is a local git setting, so it is never published."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -16,6 +17,13 @@ class PlaceError(ValueError):
     """The folder cannot be used as the wiki."""
 
 
+def _is_within(folder: Path, other: Path) -> bool:
+    """Asks the operating system, because one folder can be written in several ways."""
+    if not other.exists():
+        return False
+    return any(os.path.samefile(one, other) for one in (folder, *folder.parents) if one.exists())
+
+
 def _check(root: Path, folder: Path) -> Path:
     """Gives the wiki's full path, with links followed.
 
@@ -27,9 +35,9 @@ def _check(root: Path, folder: Path) -> Path:
     listing = as_text(git(root, "worktree", "list", "--porcelain", "-z")).split("\0")
     ours = [Path(one[9:]).resolve() for one in listing if one.startswith("worktree ")]
     ours.append(git_path(root, "--git-common-dir").resolve())
-    if any(place.is_relative_to(one) for one in ours):
+    if any(_is_within(place, one) for one in ours):
         raise PlaceError(f"{folder} is inside this repository")
-    if any(one.is_relative_to(place) for one in ours):
+    if any(_is_within(one, place) for one in ours):
         raise PlaceError(f"{folder} holds this repository")
     if any((one / ".git").exists() for one in place.parents):
         raise PlaceError(f"{folder} is inside another repository")

@@ -5,7 +5,7 @@ from functools import cached_property
 from pathlib import Path
 
 from tools.req import records, status
-from tools.req.history import Event, History
+from tools.req.history import MAIN, Event, History
 from tools.req.model import Requirement
 from tools.req.results import Result, read_results
 from tools.req.views import View, disk_source, working_view
@@ -38,11 +38,18 @@ class Project:
     The files can be a copy of another version. History always comes from the repository.
     """
 
-    def __init__(self, root: Path, *, files: Path | None = None, view: View | None = None):
+    def __init__(
+        self,
+        root: Path,
+        *,
+        files: Path | None = None,
+        view: View | None = None,
+        main: str = MAIN,
+    ):
         self.root = root if files is None else files
         self.view: View = view or working_view(disk_source(self.root))
         self.ids = sorted(self.view.requirements, key=status.order)
-        self._history = History(root)
+        self._history = History(root, main)
 
     @cached_property
     def _results(self) -> dict[str, Result]:

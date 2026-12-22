@@ -28,24 +28,25 @@ class Event(NamedTuple):
 class History:
     """Reads from git only when asked, and only once."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, main: str = MAIN):
         self.root = root
+        self.main = main
 
     @cached_property
     def _has_main(self) -> bool:
         try:
-            git(self.root, "rev-parse", "--verify", "--quiet", f"{MAIN}^{{commit}}")
+            git(self.root, "rev-parse", "--verify", "--quiet", f"{self.main}^{{commit}}")
         except subprocess.CalledProcessError:
             return False
         return True
 
     @cached_property
     def _in_force(self) -> View:
-        return main_view(git_source(self.root, MAIN))
+        return main_view(git_source(self.root, self.main))
 
     @cached_property
     def _approved(self) -> View:
-        return working_view(git_source(self.root, MAIN))
+        return working_view(git_source(self.root, self.main))
 
     def state(self, requirement: Requirement) -> str:
         if not self._has_main:
@@ -70,7 +71,7 @@ class History:
             "--first-parent",
             "--reverse",
             "--format=%H%x00%cs%x00%s",
-            MAIN,
+            self.main,
             "--",
             "openspec/specs",
         )
