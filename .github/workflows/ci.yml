@@ -1,0 +1,77 @@
+# Runs on GitHub for every pull request, and on main after a merge.
+# "Checks" and "Secret scan" must be green before a pull request can merge.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the commit address check reads every commit
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install the Python tools
+        run: uv sync --locked
+
+      - name: Install OpenSpec
+        run: npm install -g @fission-ai/openspec@2.0.0
+
+      - name: Code style
+        run: uv run ruff check
+
+      - name: Tests
+        run: uv run pytest
+
+      - name: Private information
+        run: uv run python -m tools.checks.private_info
+
+      - name: Specs
+        run: openspec validate --all --strict
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the full history, not only the latest commit
+
+      - name: Install gitleaks, checking the download against its published checksum
+        run: |
+          cd "$RUNNER_TEMP"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $file\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check
+          tar -xzf "$file" gitleaks
+
+      - name: Scan the full history for secrets
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner .

@@ -35,7 +35,7 @@ pre-commit runs gitleaks, ruff and the private information check before each com
 | `tools/checks/private_info.py` | Finds email addresses, home folder paths and commit addresses |
 | `tools/checks/pull_request.py` | Checks that a pull request names a ticket |
 | `tools/checks/ticket.py` | Checks that a helper ticket is complete |
-| `.pre-commit-config.yaml`, `.github/workflows/ci.yml` | Run the checks |
+| `.pre-commit-config.yaml`, `.github/workflows/ci.yml`, `.github/workflows/pull-request.yml` | Run the checks; the ticket check is separate so that editing a description reruns only it |
 | `.github/ISSUE_TEMPLATE/` | Epic, feature, task and bug templates; the task template has every section a helper needs |
 | `.github/pull_request_template.md` | Ticket, requirements, evidence, choices made |
 | `openspec/config.yaml`, `AGENTS.md`, `CLAUDE.md` | Project rules, full and short |

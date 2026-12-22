@@ -1,5 +1,7 @@
 # Proposal
 
+Ticket: #2
+
 ## Why
 
 The game needs a safe public home and one place to track work before any planning or code is added. Setting up the protections first means nothing private can slip in, and every later change has a ticket, a pull request and checks.
@@ -11,7 +13,7 @@ The game needs a safe public home and one place to track work before any plannin
 - Create a private project board, labels and ticket templates, including one with everything a helper agent needs.
 - Add the project rules to OpenSpec's config and to the agent instructions.
 - Install the `github-issues` and `graphify` skills in the project at fixed versions.
-- Create the foundation epic, with one ticket for each of its five steps.
+- Create the foundation epic (#1), with one ticket for each of its five steps.
 
 **Not included:** the requirements tool, graph refresh, the wiki, and anything about the game.
 

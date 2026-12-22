@@ -1,0 +1,28 @@
+# Checks that a pull request names its ticket. It is separate from CI so that editing a
+# description reruns only this. "Ticket link" must be green before a pull request can merge.
+
+name: Pull request
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ticket-link:
+    name: Ticket link
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Ticket link
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }} # text only, never part of a command
+        run: python3 -m tools.checks.pull_request
