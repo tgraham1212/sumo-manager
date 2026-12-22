@@ -15,7 +15,7 @@ from tests.graph_project import contents, graph_project, load
 from tests.req_project import Project
 from tools.checks import ROOT
 from tools.graph.refresh import refresh, start
-from tools.graph.state import fingerprint, read_stamp, status
+from tools.graph.state import fingerprint, status
 
 GUARD = """\
 import os, socket
@@ -124,12 +124,12 @@ def test_picture_has_the_requirement_links(built: Project):
 def test_request_during_a_refresh(pretend: Project):
     built = []
 
-    def build(root: Path) -> None:
-        built.append(fingerprint(root))
+    def build(folder: Path) -> None:
+        built.append(fingerprint(pretend.root))
         if len(built) == 1:
             for number in range(3):
                 pretend.write("game/new.py", f"x = {number}\n")
-                assert refresh(root, build) is False
+                assert refresh(pretend.root, build) is False
 
     assert refresh(pretend.root, build) is True
     assert len(built) == 2
@@ -140,10 +140,10 @@ def test_request_during_a_refresh(pretend: Project):
 def test_request_during_a_failing_refresh(pretend: Project):
     tries = []
 
-    def build(root: Path) -> None:
+    def build(folder: Path) -> None:
         tries.append(1)
         if len(tries) == 1:
-            refresh(root, build)
+            refresh(pretend.root, build)
             raise OSError("once")
 
     refresh(pretend.root, build)
@@ -162,19 +162,18 @@ def test_killed_refresh_leaves_no_lock(pretend: Project):
     code = (
         "import pathlib, sys, time\n"
         "from tools.graph.refresh import refresh\n"
-        "refresh(pathlib.Path(sys.argv[1]), lambda root: time.sleep(60))\n"
+        "root = pathlib.Path(sys.argv[1])\n"
+        "refresh(root, lambda folder: ((root / 'started').touch(), time.sleep(60)))\n"
     )
     running = subprocess.Popen([sys.executable, "-c", code, str(pretend.root)], cwd=ROOT)
     try:
-        wait_for(lambda: read_stamp(pretend.root) is not None)
+        wait_for(lambda: (pretend.root / "started").exists())
         assert status(pretend.root)[0] == "refreshing"
     finally:
         running.kill()
         running.wait()
     wait_for(lambda: status(pretend.root)[0] != "refreshing", 10)  # it would sleep for 60 s
-    found, reason = status(pretend.root)
-    assert found == "failed"
-    assert "before it finished" in reason
+    assert status(pretend.root)[0] == "not built"  # as it was, since nothing was replaced
     assert refresh(pretend.root, lambda root: None) is True
     assert status(pretend.root)[0] == "current"
 

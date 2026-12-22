@@ -15,13 +15,14 @@ def view_of(project: Project) -> View:
     return working_view(disk_source(project.root))
 
 
-def heading(id: str, path: str) -> dict:
-    return {"id": f"{path}:{id}", "label": f"Requirement: {id} A title", "source_file": path}
+def heading(id: str, path: str, line: int = 1) -> dict:
+    place = {"source_file": path, "source_location": f"L{line}"}
+    return {"id": f"{path}:{id}", "label": f"Requirement: {id} A title", **place}
 
 
 def small(project: Project) -> dict:
     """A graph as Graphify makes it, before links are added."""
-    nodes = [heading(one.id, one.path) for one in view_of(project).requirements.values()]
+    nodes = [heading(one.id, one.path, one.line) for one in view_of(project).requirements.values()]
     test = {"id": "t", "label": "test_same_seed()", "source_file": "tests/test_bout.py"}
     file = {"id": "f", "label": "test_bout.py", "source_file": "tests/test_bout.py"}
     return {"nodes": [*nodes, test, file], "links": []}
@@ -34,9 +35,9 @@ def test_every_parent_and_test_is_linked(built: Project):
         ("Saves", "derives", "Bouts.2"),
         ("Saves", "derives", "Saves.1"),
         ("Bouts.1", "derives", "Bouts.1.1"),
-        ("Bouts.1", "references", "test_same_seed()"),
-        ("Bouts.1", "references", "test_direct()"),
-        ("Bouts.1", "references", "test_third()"),
+        ("Bouts.1", "verified_by", "test_same_seed()"),
+        ("Bouts.1", "verified_by", "test_direct()"),
+        ("Bouts.1", "verified_by", "test_third()"),
     }
 
 
@@ -69,7 +70,7 @@ def test_removed_parent_loses_its_link(project: Project):
     assert ("Bouts", "derives", "Bouts.1.1") in named_links(graph)
 
 
-def test_existing_link_to_a_test_is_kept(project: Project):
+def test_mention_of_the_same_test_is_replaced(project: Project):
     graph = small(project)
     source = "openspec/specs/bouts/spec.md:Bouts.1"
     link = {"source": source, "target": "t", "relation": "references"}
@@ -77,7 +78,7 @@ def test_existing_link_to_a_test_is_kept(project: Project):
     add_links(graph, view_of(project))
     pairs = [(one["source"], one["target"]) for one in graph["links"]]
     assert pairs.count((link["source"], "t")) == 1
-    assert link in graph["links"]
+    assert link not in graph["links"]
 
 
 def test_test_in_another_language_links_to_its_file(project: Project):
@@ -88,7 +89,7 @@ def test_test_in_another_language_links_to_its_file(project: Project):
     file = {"id": "ts", "label": "clock.test.ts", "source_file": "ui/clock.test.ts"}
     graph["nodes"].append(file)
     add_links(graph, view_of(project))
-    assert ("Bouts.1", "references", "clock.test.ts") in named_links(graph)
+    assert ("Bouts.1", "verified_by", "clock.test.ts") in named_links(graph)
 
 
 def test_test_in_a_class(project: Project):
@@ -100,7 +101,7 @@ def test_test_in_a_class(project: Project):
         graph["nodes"] += [{**method, "id": name, "label": name}, method]
         graph["links"].append({"source": name, "target": f"{name}.a", "relation": "method"})
     add_links(graph, view_of(project))
-    assert [one["target"] for one in graph["links"] if one["relation"] == "references"] == [
+    assert [one["target"] for one in graph["links"] if one["relation"] == "verified_by"] == [
         "TestTwo.a"
     ]
 

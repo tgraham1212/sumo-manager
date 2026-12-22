@@ -191,7 +191,8 @@ def impact(project: Project, id: str) -> str:
             *(lines[after:] or ["  none"]),
             "",
             "If its revision rises, its evidence is re-opened.",
-            f"Links to review: {direct}. Further requirements in doubt: {len(below) - direct}.",
+            f"Children whose links need review: {direct}.",
+            f"Others below, in doubt: {len(below) - direct}.",
             "",
         ]
     )

@@ -103,5 +103,5 @@ def named_links(graph: dict) -> set[tuple[str, str, str]]:
         (short(nodes[one["source"]]), one["relation"], short(nodes[one["target"]]))
         for one in graph["links"]
         if nodes[one["source"]]["label"].startswith("Requirement:")
-        and one["relation"] in ("derives", "references")
+        and one["relation"] in ("derives", "verified_by", "planned_by")
     }

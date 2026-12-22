@@ -9,47 +9,68 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Literal, NamedTuple
 
-from tools.gitread import git
+from tools.gitread import as_text, git
 from tools.graph import GRAPH, OUTPUT
 
 STAMP = f"{OUTPUT}/refresh.json"
-LOCK = f"{OUTPUT}/refresh.lock"
-UNFINISHED = "the last refresh stopped before it finished"
 
 State = Literal["current", "out of date", "refreshing", "failed", "not built"]
 
 
 class Stamp(NamedTuple):
-    fingerprint: str
+    files: str  # the fingerprint of the files the graph was built from
+    graph: str  # the fingerprint of the graph itself
     seconds: float
     error: str | None
 
 
-def fingerprint(root: Path) -> str:
-    """Changes when the content of a file does, whether or not it is committed.
+def _contents(root: Path) -> Iterator[tuple[str, bytes | None]]:
+    """Every file that belongs in the graph. The content is None if it cannot be read.
 
-    Files that git ignores do not count, because the graph leaves them out.
+    Links are left out, because they can lead outside the project. So are other
+    repositories inside this one, which git lists as folders.
     """
-    contents: dict[bytes, bytes] = {}
-    for entry in filter(None, git(root, "ls-files", "-s", "-z").split(b"\0")):
-        details, path = entry.split(b"\t", 1)
-        contents[path] = details.split()[1]
-    edited = git(root, "diff-files", "--name-only", "-z").split(b"\0")
-    new = git(root, "ls-files", "--others", "--exclude-standard", "-z").split(b"\0")
-    present = []
-    for path in {*edited, *new} - {b""}:
-        contents.pop(path, None)
-        if (root / os.fsdecode(path)).is_file():
-            present.append(path)
-    names = b"".join(path + b"\n" for path in present)
-    hashes = git(root, "hash-object", "--stdin-paths", stdin=names).split()
-    contents.update(zip(present, hashes, strict=True))
+    listing = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    for name in sorted({os.fsdecode(one) for one in listing.split(b"\0") if one}):
+        file = root / name
+        if name.startswith(f"{OUTPUT}/") or file.is_symlink() or not file.is_file():
+            continue
+        try:
+            yield name, file.read_bytes()
+        except OSError:
+            yield name, None
 
+
+def _add(total: "hashlib._Hash", name: str, content: bytes | None) -> None:
+    total.update(os.fsencode(name) + b"\0")
+    total.update(b"unreadable" if content is None else hashlib.sha256(content).digest())
+
+
+def fingerprint(root: Path) -> str:
+    """Changes when the content of a file does, whether or not it is committed."""
     total = hashlib.sha256(version("graphifyy").encode())
-    for path, content in sorted(contents.items()):
-        if not path.startswith(OUTPUT.encode() + b"/"):
-            total.update(path + b"\0" + content + b"\0")
+    for name, content in _contents(root):
+        _add(total, name, content)
     return total.hexdigest()
+
+
+def snapshot(root: Path, folder: Path) -> str:
+    """Copies the files, and gives the fingerprint of exactly what was copied."""
+    total = hashlib.sha256(version("graphifyy").encode())
+    for name, content in _contents(root):
+        _add(total, name, content)
+        if content is not None:
+            copy = folder / name
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            copy.write_bytes(content)
+    return total.hexdigest()
+
+
+def graph_fingerprint(root: Path) -> str | None:
+    try:
+        return hashlib.sha256((root / GRAPH).read_bytes()).hexdigest()
+    except OSError:
+        return None
 
 
 def read_stamp(root: Path) -> Stamp | None:
@@ -64,11 +85,22 @@ def write_stamp(root: Path, stamp: Stamp) -> None:
     (root / STAMP).write_text(text, encoding="utf-8", newline="\n")
 
 
+def control(root: Path) -> Path:
+    """A folder for this graph's lock and marker, inside the main repository's `.git`.
+
+    In the project's own folder, an open lock would stop git from removing a worktree.
+    """
+    shared = as_text(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")).strip()
+    name = hashlib.sha256(os.path.normcase(root.resolve()).encode()).hexdigest()[:16]
+    return Path(shared) / "project-graph" / name
+
+
 @contextmanager
 def lock(root: Path) -> Iterator[bool]:
     """Gives whether the lock was free. The operating system releases it if the program stops."""
-    (root / OUTPUT).mkdir(exist_ok=True)
-    with (root / LOCK).open("a+b") as file:
+    folder = control(root)
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "lock").open("a+b") as file:
         try:
             if os.name == "nt":
                 import msvcrt
@@ -94,22 +126,26 @@ def is_current(root: Path, stamp: Stamp | None, files: str) -> bool:
     return (
         stamp is not None
         and stamp.error is None
-        and stamp.fingerprint == files
-        and (root / GRAPH).exists()
+        and stamp.files == files
+        and stamp.graph == graph_fingerprint(root)
     )
 
 
 def status(root: Path) -> tuple[State, str]:
     """The graph's state, and a sentence about it."""
-    if (root / LOCK).exists():
+    again = "Run `uv run python -m tools.graph refresh`."
+    if (control(root) / "lock").exists():
         with lock(root) as is_free:
             if not is_free:
                 return "refreshing", "A refresh is running. Try again in a few seconds."
     stamp = read_stamp(root)
-    if stamp is None or not (root / GRAPH).exists():
-        return "not built", "Run `uv run python -m tools.graph refresh`."
-    if stamp.error is not None:
+    if stamp is not None and stamp.error is not None:
         return "failed", f"The last refresh failed: {stamp.error}"
-    if not is_current(root, stamp, fingerprint(root)):
-        return "out of date", "Files have changed. Run `uv run python -m tools.graph refresh`."
+    graph = graph_fingerprint(root)
+    if stamp is None or graph is None:
+        return "not built", again
+    if stamp.graph != graph:
+        return "out of date", f"Something else changed the graph file. {again}"
+    if stamp.files != fingerprint(root):
+        return "out of date", f"Files have changed. {again}"
     return "current", f"It matches the files here. The last refresh took {stamp.seconds:.1f} s."

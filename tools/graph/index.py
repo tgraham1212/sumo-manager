@@ -4,21 +4,16 @@ from collections import defaultdict
 from typing import Any
 
 Node = dict[str, Any]
-HEADING = "Requirement: "
 DERIVES = "derives"  # from a parent to its child
-REFERENCES = "references"  # from a requirement to its test; Graphify's own relation
+VERIFIED = "verified_by"  # from a requirement to a test named as its evidence
+PLANNED = "planned_by"  # the same, for evidence that is only planned
+FIXTURE = "uses_fixture"  # from a test, or a fixture, to a pytest fixture it asks for
 CALLS = ("calls", "indirect_call")
 
 
 def requirement_id(node: Node) -> str | None:
-    label = str(node.get("label", ""))
-    return label.removeprefix(HEADING).split(" ")[0] if label.startswith(HEADING) else None
-
-
-def is_test(node: Node) -> bool:
-    """A test, or the file of tests that stands in for one Graphify does not list."""
-    name = str(node.get("label", "")).lstrip(".")
-    return is_code(node) and (name.startswith("test") or (is_file(node) and "test" in name))
+    """Only current requirements have this mark, which links.py adds."""
+    return node.get("requirement")
 
 
 def is_code(node: Node) -> bool:
@@ -27,6 +22,10 @@ def is_code(node: Node) -> bool:
 
 def is_file(node: Node) -> bool:
     return node.get("label") == str(node.get("source_file")).rsplit("/", 1)[-1]
+
+
+def is_function(node: Node) -> bool:
+    return is_code(node) and str(node["label"]).endswith("()")
 
 
 class Index:
@@ -44,21 +43,59 @@ class Index:
     def before(self, id: str, *relations: str) -> list[Node]:
         return [self.nodes[other] for kind, other in self._in[id] if kind in relations]
 
-    def name(self, node: Node) -> str:
-        """A function's name, after its class's name if it has one."""
-        label = str(node["label"]).removesuffix("()")
-        if not label.startswith("."):
-            return label
-        owners = [str(one["label"]) for one in self.before(node["id"], "method")]
-        return f"{owners[0]}{label}" if owners else label[1:]
+    def owner(self, node: Node) -> Node | None:
+        """The class or function that holds this one."""
+        holders = self.before(node["id"], "method", "contains")
+        return next((one for one in holders if is_code(one) and not is_file(one)), None)
 
-    def functions(self, name: str, path: str | None = None) -> list[Node]:
-        """Those with this name. "Ring.reset" and "Ring::reset" both name a method."""
+    def name(self, node: Node) -> str:
+        """Its name, after those of the classes and functions that hold it."""
+        parts: list[str] = []
+        current: Node | None = node
+        while current is not None and len(parts) < 20:
+            parts.insert(0, str(current["label"]).removesuffix("()").lstrip("."))
+            current = self.owner(current)
+        return ".".join(parts)
+
+    def title(self, node: Node) -> str:
+        return self.name(node) + ("()" if is_function(node) else "")
+
+    def named(self, name: str, path: str | None = None) -> list[Node]:
+        """Those with this name, or whose full name ends with it, as "Ring.reset" does.
+
+        In a given file, an exact name comes first, as it does for pytest.
+        """
         wanted = name.removesuffix("()").replace("::", ".")
-        found = []
+        exact, partly = [], []
         for node in self.nodes.values():
             if is_code(node) and not is_file(node) and path in (None, node["source_file"]):
                 full = self.name(node)
-                if wanted == full or ("." not in wanted and wanted == full.rpartition(".")[2]):
-                    found.append(node)
+                if full == wanted:
+                    exact.append(node)
+                elif full.endswith(f".{wanted}"):
+                    partly.append(node)
+        return exact if path is not None and exact else exact + partly
+
+    def file(self, path: str) -> Node | None:
+        files = (one for one in self.nodes.values() if one.get("source_file") == path)
+        return next((one for one in files if is_file(one)), None)
+
+    def callers(self, node: Node) -> list[Node]:
+        """What runs this with a call of its own."""
+        found = self.before(node["id"], *CALLS)
+        owner = self.owner(node)
+        if owner is not None and is_function(owner):
+            found.append(owner)  # a function inside another
+        if owner is not None and node["label"] == ".__init__()":
+            found += self.before(owner["id"], *CALLS)
+        # Graphify does not list tests such as `test("counts down", ...)`, so their file
+        # stands in for them, and what it imports for what they call.
+        found += [one for one in self.before(node["id"], "imports") if self.is_evidence(one)]
         return found
+
+    def is_evidence(self, node: Node) -> bool:
+        return bool(self.before(node["id"], VERIFIED, PLANNED))
+
+    def called(self, node: Node) -> list[Node]:
+        relations = ("imports",) if is_file(node) else (*CALLS, FIXTURE)
+        return [one for one in self.after(node["id"], *relations) if is_code(one)]

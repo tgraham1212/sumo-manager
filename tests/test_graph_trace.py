@@ -79,7 +79,8 @@ def test_unknown_name_suggests_close_ones(built: Project, capsys: pytest.Capture
 
 
 def requirement_node(id: str) -> dict:
-    return {"id": id, "label": f"Requirement: {id} T", "source_file": "s.md"}
+    mark = {"requirement": id, "title": "T"}
+    return {"id": id, "label": f"Requirement: {id} T", "source_file": "s.md", **mark}
 
 
 def test_loop_does_not_hang():

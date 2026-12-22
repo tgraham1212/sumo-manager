@@ -69,7 +69,23 @@ def test_branch_switch(fresh: Project):
 
 def test_edit_during_a_refresh(fresh: Project):
     fresh.write("game/new.py", "x = 1\n")
-    refresh(fresh.root, lambda root: fresh.write("game/new.py", "x = 2\n"))
+    builds = []
+
+    def edit_once(folder):
+        builds.append(1)
+        fresh.write("game/new.py", "x = 2\n")
+
+    refresh(fresh.root, edit_once)
+    assert len(builds) == 2
+    assert state(fresh) == "current"
+
+    def keep_editing(folder):
+        builds.append(1)
+        fresh.write("game/new.py", f"x = {len(builds)}0\n")
+
+    fresh.write("game/new.py", "x = 3\n")
+    refresh(fresh.root, keep_editing)
+    assert len(builds) == 5  # it gives up, and says so
     assert state(fresh) == "out of date"
 
 
@@ -91,7 +107,7 @@ def test_failed_refresh_gives_its_reason(fresh: Project):
     assert found == "failed"
     assert "the disk is full" in reason
     (fresh.root / "game/new.py").unlink()
-    assert state(fresh) == "failed"  # the old graph may be half replaced
+    assert state(fresh) == "failed"
     refresh(fresh.root, nothing)
     assert state(fresh) == "current"
 

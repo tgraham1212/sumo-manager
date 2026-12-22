@@ -1,8 +1,7 @@
 # Checks that run on this PC before a commit is recorded. The same checks run on GitHub.
 # Switch them on once with:  pre-commit install
 
-default_install_hook_types:
-  [pre-commit, commit-msg, post-commit, post-merge, post-checkout, post-rewrite]
+default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 
 repos:
@@ -46,12 +45,3 @@ repos:
         entry: uv run python -m tools.checks.private_info --message
         language: system
         stages: [commit-msg]
-
-      # Not a check: it only starts, and git does not wait for it. post-rewrite is a rebase.
-      - id: project-graph
-        name: Project graph refresh, in the background
-        entry: uv run python -m tools.graph refresh --background
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [post-commit, post-merge, post-checkout, post-rewrite]
