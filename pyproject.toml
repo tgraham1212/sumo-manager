@@ -17,7 +17,7 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q"
+addopts = "-q --junitxml=test-results/pytest.xml"
 
 [tool.ruff]
 line-length = 100
