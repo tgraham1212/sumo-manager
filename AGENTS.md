@@ -72,6 +72,7 @@ The commit hooks also need gitleaks.
 |---|---|
 | Tickets | `github-issues`. Use `gh`; the GitHub connection it prefers is not set up here. Use labels, not issue types. |
 | Explore, propose, apply, archive | the `openspec-*` skills. Their documents are the only plan; do not write separate design or plan files. |
+| Plan something too big for one session | `wayfinder`, which only the owner starts. Read [docs/wayfinder.md](docs/wayfinder.md) first: it changes where research, decisions and prototypes go. |
 | Find your way around the code | `graphify`, for questions `trace` does not answer: `uv run python -m graphify query "QUESTION"`. Build only with `tools.graph refresh`, since a plain `update` leaves old entries behind. Its full mode costs money or tokens, so run it only when the owner asks. Do not run its installers. |
 
 Ask the owner before adding a skill. `skills-lock.json` records where each one came from.
