@@ -12,6 +12,7 @@ FIELD = re.compile(
     r"\*\*(Rationale|Traces to|Verified by|Criticality|Revision|TBR):\*\*\s*(.*?)\s*$"
 )
 RENAME = re.compile(r"-\s*(FROM|TO):\s*`?(?:### Requirement:\s*)?(.+?)`?\s*$")
+LINK = re.compile(r"(\S+?)\s*@([0-9]+)")
 CONFIRMED = re.compile(r"\s*@(\d+)\s*$")
 QUOTED = re.compile(r'"([^"]+)"')
 CODE = re.compile(r"`([^`]+)`")
@@ -128,8 +129,8 @@ def _whole_number(text: str) -> int | None:
 def _links(text: str) -> tuple[Link, ...]:
     links = []
     for part in filter(None, (one.strip() for one in text.split(";"))):
-        parent, _, reviewed = part.partition("@")
-        links.append(Link(parent.strip(), _whole_number(reviewed.strip())))
+        found = LINK.fullmatch(part)
+        links.append(Link(found[1], int(found[2])) if found else Link(part, None))
     return tuple(links)
 
 
