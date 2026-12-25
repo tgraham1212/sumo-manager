@@ -27,6 +27,11 @@ test("form moves a bout by seven points at most", () => {
   }
 });
 
+test("an opponent in good form is harder to beat", () => {
+  assert.ok(chance(100, 100, 0, 3) < 0.5 && chance(100, 100, 0, -3) > 0.5);
+  assert.ok(Math.abs(chance(100, 100, 2, 2) - 0.5) < 1e-12);
+});
+
 test("form drifts around zero and stays within its limit", () => {
   const source = luck(2, "test", 0);
   for (const steadiness of [-1, 0, 1]) {
