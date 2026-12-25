@@ -59,7 +59,7 @@ The bout engine SHALL return the same result for the same seed and inputs in 100
 | ID | A need's name, then numbers. A requirement takes its primary parent's ID plus the next unused number. IDs are permanent. One that moves to another primary parent gets a new ID, and the old one is retired. |
 | Traces to | Parents, primary first, separated by semicolons. `@1` is the parent's revision when the link was last reviewed. |
 | Verified by | How it is proven, and `@1`, this requirement's revision when that was confirmed. |
-| Criticality | High: a failure would corrupt a save, make results wrong or unrepeatable, or expose private information. Otherwise Medium or Low. |
+| Criticality | High: a failure would corrupt a save, make a world unrepeatable, let a wrong world pass its checks, or expose private information. Otherwise Medium or Low. |
 | Revision | Rises by 1 when the statement or a scenario changes. |
 | TBR | "To be resolved": a date, then what is still open. |
 
