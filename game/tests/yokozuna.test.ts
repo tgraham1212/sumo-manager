@@ -15,7 +15,7 @@ const yokozuna = (pressure: number, will = 0) => ({
   level: 150,
   route: 0,
   age: 33,
-  tournaments: 90,
+  yearsIn: 15,
   rank: { title: TITLE.yokozuna, number: 1, side: 0 },
 });
 

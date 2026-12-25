@@ -1,5 +1,5 @@
-// The settings file, game/settings.json. Every number we may tune is in it, and nowhere else.
-// docs/calculations.md says what each one does.
+// The settings file, game/settings.json. Every number we tune is in it. The code itself holds only the
+// rules of sumo and choices of words. docs/calculations.md says what the numbers do.
 
 const list = (length: number): number[] => Array.from({ length }, () => 0);
 

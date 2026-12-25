@@ -8,7 +8,7 @@ import { nextForm, chanceToWin } from "../bouts/odds.ts";
 import { nextLevel, nextTraining } from "../careers/growth.ts";
 import { decideToLeave, nextLostSalary, nextPressure } from "../careers/leaving.ts";
 import { findStables } from "../careers/offers.ts";
-import { arrivals, specialRank, withSpecialEntrants } from "../careers/recruits.ts";
+import { arrivals, earnedEntry, specialRank, withSpecialEntrants } from "../careers/recruits.ts";
 import { type Entrant, holdTournament, type Outcome } from "../opponents/tournament.ts";
 import { type Decision, makeList } from "../ranking/list.ts";
 import { byRecord, byRun, type Cause, write, writeMove } from "../stories/diary.ts";
@@ -103,8 +103,8 @@ function welcome(world: World, date: DateOnly, chance: (system: string) => Luck)
     const who = world.wrestlers[recruit];
     who.stable = stable;
     const causes: Cause[] = [{ why: "offers", stable, offers: offers.length, reason }];
-    const entry = who.past.find((result) => result.entry !== "");
-    if (entry) causes.push({ why: "amateur result", event: entry.event, best: entry.best });
+    const earned = earnedEntry(who);
+    if (earned) causes.push({ why: "amateur result", event: earned.event, best: earned.best });
     write(who, date, "joined", specialRank(who), causes);
   }
   world.list = withSpecialEntrants(world.list, recruits);
@@ -176,7 +176,7 @@ function farewell(world: World, date: DateOnly, source: Luck): number[] {
   const left: number[] = [];
   for (const { id, rank } of world.list) {
     const who = world.wrestlers[id];
-    const thinking = { ...who, age: ageAt(who.birth, date), tournaments: who.results.length, rank };
+    const thinking = { ...who, age: ageAt(who.birth, date), yearsIn: yearsIn(who, date), rank };
     const reason = decideToLeave(thinking, source, world.settings.leaving);
     if (!reason) continue;
     who.left = { date, reason };

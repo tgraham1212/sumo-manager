@@ -26,7 +26,7 @@ flowchart TD
 | 15 days | Each day is paired from the records so far. Stablemates never meet, and nobody meets twice. | `opponents/` | none |
 | Bouts | Two levels, the form of both and luck decide. | `bouts/odds.ts` | Calc 1, 2 |
 | Playoffs | Everyone tied for the best record of a division fights on. Here stablemates may meet. | `opponents/playoff.ts` | Calc 1 |
-| Records | Each result is stored for good. Good ranks and titles add to a stable's fame, which slowly fades. A yokozuna with fewer than ten wins draws comments, and pressure. | `world/world.ts` | Calc 8 |
+| Records | Each result is stored for good. Good ranks and titles add to a stable's fame, which slowly fades. A yokozuna with fewer than ten wins draws comments, and pressure. | `world/world.ts` | Calc 8, 14 |
 | Ranking list | Yokozuna and ozeki first, then everyone else by their record. | `ranking/` | Calc 3, 4, 5 |
 | Growth | Levels move with age, training and luck. Form drifts. | `careers/growth.ts` | Calc 2, 6 |
 | Retiring | Each wrestler may leave, for reasons such as age or a lost salary. Their place stays empty in the next tournament, as it does after a late retirement in real sumo. | `careers/leaving.ts` | Calc 7, 8 |
@@ -45,7 +45,7 @@ A world is plain data: its seed, its settings, every wrestler who was ever in su
 
 `node game/tools/run.ts --worlds 8 --years 140` runs eight worlds at once and writes `test-results/world/report.html`. The report compares them with 17 facts about real sumo, and tells three careers. The first 40 years are left out, because an invented start needs time to settle.
 
-Each fact gets one of four answers: pass, warning, fail, or not enough evidence. A fact may still fail while the game is being built, but the report always says so. Five worlds that are broken on purpose show that the facts notice real faults.
+Each fact gets one of four answers: pass, warning, fail, or not enough evidence. Two facts about injuries say "not simulated yet". A fact may still fail while the game is being built, but the report always says so. Five worlds that are broken on purpose show that the facts notice real faults.
 
 ## Not Here Yet
 

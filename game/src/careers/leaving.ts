@@ -19,7 +19,7 @@ export type Reason =
 /** What the decision to leave looks at. */
 export interface Thinking extends Pick<Wrestler, "will" | "pressure" | "lostSalary" | "best" | "level" | "route"> {
   age: number;
-  tournaments: number; // since joining
+  yearsIn: number; // since joining
   rank: Rank; // on the list just made
 }
 
@@ -48,24 +48,21 @@ export function chanceToLeave(who: Thinking, settings: Rules): { chance: number;
   return { chance: 1 - (1 - usual) * (1 - pressure), reason: pressure > usual ? "pressure" : reason };
 }
 
-/** The chance in a year for someone with an average will, and what weighs most. */
+/**
+ * The chance in a year for someone with an average will, and what weighs most. A first year has its
+ * own chance, because age and division say little about someone who has only just come.
+ */
 function usualChance(who: Thinking, settings: Rules): { yearly: number; reason: Reason } {
+  if (who.yearsIn < 1) return { yearly: settings.firstYear[who.route], reason: "never settled in" };
   const fall = who.best - who.level;
   const usual =
     onLine(settings.ages, settings.byDivision[Math.min(4, division(who.rank))], who.age) *
     onLine(settings.falls, settings.fallTimes, fall);
-  const isNew = who.tournaments <= TOURNAMENTS_A_YEAR;
-  const options: { yearly: number; reason: Reason }[] = [
-    { yearly: usual, reason: who.age >= 32 ? "age" : fall >= 20 ? "far below their best" : "another path" },
-    { yearly: isNew ? settings.firstYear[who.route] : 0, reason: "never settled in" },
-    {
-      yearly: who.lostSalary > 1 && who.lostSalary <= TOURNAMENTS_A_YEAR
-        ? onLine(settings.salaryAges, settings.salaryLater, who.age)
-        : 0,
-      reason: "lost the salary",
-    },
-  ];
-  return options.reduce((most, next) => (next.yearly > most.yearly ? next : most));
+  if (who.lostSalary > 1 && who.lostSalary <= TOURNAMENTS_A_YEAR) {
+    const missed = onLine(settings.salaryAges, settings.salaryLater, who.age);
+    if (missed > usual) return { yearly: missed, reason: "lost the salary" };
+  }
+  return { yearly: usual, reason: who.age >= 32 ? "age" : fall >= 20 ? "far below their best" : "another path" };
 }
 
 /** The chance after each tournament that adds up to this chance in a year. */

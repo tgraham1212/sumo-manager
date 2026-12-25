@@ -1,6 +1,6 @@
 # Calculations
 
-Every formula in the game has a section here. A change to a formula changes its section in the same pull request. The tuned numbers are in [game/settings.json](../game/settings.json), and nowhere else.
+Every formula in the game has a section here. A change to a formula changes its section in the same pull request. Every number we tune is in [game/settings.json](../game/settings.json), and names such as `growth.points` below say where. The code itself holds only the rules of sumo, such as ten wins for a yokozuna, and choices of words, such as which reason a diary gives.
 
 ## Calc 1: Chance to Win
 
@@ -37,7 +37,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 
 ## Calc 5: Moves on the Ranking List
 
-- **Code:** [game/src/ranking/](../game/src/ranking/), mainly `standings` in `points.ts` and `closeCall` in `close.ts`
+- **Code:** [game/src/ranking/](../game/src/ranking/), mainly `standings` in `points.ts` and `closeCalls` in `close.ts`
 - **Top two divisions:** deserved place = old place − 4 × (wins − 7.5), where two places make one rank. Eight wins therefore gain one rank, and each further win gains two.
 - **Lower divisions:** the ranks gained or lost come from the table `ranking.lowerMoves`, by wins and by the place in the division, read on straight lines between its columns. A won eighth bout counts as 0.4 of a win.
 - **Order:** everyone is sorted by deserved place. A winning record never lowers a wrestler and a losing one never raises them, unless nobody else is left for a place.
@@ -54,7 +54,8 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Formula:** change in a tournament = (curve + catching up + training) / 6 + yearly luck × a bell-curve draw / √6
 - **Curve:** points a year by age, in `growth.points`: about 9 at 16, 3.4 at 23, 0 at 28, −1.6 at 30 and −3.4 from 36.
 - **Hidden differences:** timing moves the curve by about a year either way, and three times as far for 4% of wrestlers. Speed multiplies growth by about 0.9 to 1.1. Fading is the same for everyone.
-- **Catching up:** those who come later, from high school, university or abroad, gain up to 12 extra points a year at first, which fades over three years.
+- **Catching up:** those who come later, from high school, university or abroad, gain `growth.catchUp` extra points a year, up to 12. They gain all of it in their first year. It then falls evenly, and is gone after four years.
+- **Yearly luck:** `growth.luckPoints` by age, from 5.9 for the young down to 3.4.
 - **Training:** each stable adds or takes less than about 1.5 points a year. It drifts slowly, and is 0 on average.
 - **Source:** ticket #30. The curve is a first guess to be tuned in piece 2.
 - **Assumes:** injuries do not slow growth yet.
@@ -62,11 +63,12 @@ Every formula in the game has a section here. A change to a formula changes its 
 ## Calc 7: Leaving
 
 - **Code:** `chanceToLeave` in [game/src/careers/leaving.ts](../game/src/careers/leaving.ts)
-- **Formula:** yearly chance = rate × fall × e^(−0.3 × will). The chance after each tournament is the one that adds up to it over six.
+- **Formula:** yearly chance = rate × fall × e^(−0.3 × will), and 95% at most. The chance after each tournament is the one that adds up to it over six.
 - **Rate:** by age and division, in `leaving.byDivision`. From 50 it is 95% a year, because almost nobody in modern sumo has gone on longer.
 - **Fall:** a wrestler far below their best level is up to twice as likely to leave, and one at their best is less likely.
 - **Will:** the hidden will to continue, from −2 to 2. A strong one nearly halves the chance.
-- **Special times:** the first year has its own rate for each route, and the largest rate counts. After losing a salary, older wrestlers are much likelier to leave, at once or within a year.
+- **First year:** `leaving.firstYear` takes the place of rate × fall. It is 13% for those who come from school and 2.5% for older recruits.
+- **After losing a salary:** `leaving.salaryAtOnce`, by age, is the chance to leave right after that tournament. For the rest of a year, `leaving.salaryLater` takes the place of rate × fall if it is larger. Will changes both.
 - **Source:** ticket #30, from real retirement ages. The limit that 65% to 85% of those aged 33 or more leave within a year of losing a salary was approved with the plan.
 - **Reason given:** whatever weighed most.
 - **Assumes:** nobody is made to leave, and nobody comes back.
@@ -82,10 +84,13 @@ Every formula in the game has a section here. A change to a formula changes its 
 ## Calc 9: Recruits
 
 - **Code:** [game/src/careers/recruits.ts](../game/src/careers/recruits.ts) and [offers.ts](../game/src/careers/offers.ts)
-- **How many:** about 61 a year, by [Knuth's method](https://en.wikipedia.org/wiki/Poisson_distribution#Random_variate_generation) for random counts. Half come in March, when schools finish.
+- **How many:** `recruits.yearly`, about 61, shared out by `recruits.months` and `recruits.routes`, and drawn by [Knuth's method](https://en.wikipedia.org/wiki/Poisson_distribution#Random_variate_generation) for random counts. Half come in March, when schools finish.
 - **Who:** five routes, each with its share, age and level: junior high school, high school, a job or some college, university, and abroad.
-- **Special entry:** a chance to reach each stage of an amateur event rises with level. The last eight of three adult events start at the bottom of makushita, the last sixteen at the bottom of sandanme, and so do the last four of the high-school championships.
-- **Offers:** each master guesses a recruit's level, with an error of about 12 points, and asks for the best one. A fuller house asks for more. Recruits prefer famous stables with room.
+- **Amateur events:** strength = e^((level − bar) / `recruits.barWidth`). The bar is `adultBar`, or `schoolBar` for high schools. Starting from the title, the chance to have reached the last *n* is strength × n / (8 + strength × n), for n = 1, 2, 4, 8, 16 and 32. Someone level with the bar therefore has an even chance when the last eight is tried.
+- **Places:** each stage has only so many places in a year: one champion, one beaten finalist, two beaten semi-finalists, and so on. When a stage is full, the next one is tried.
+- **Special entry:** for those under 25. The last eight of three adult events start at the bottom of makushita, the last sixteen at the bottom of sandanme, and so do the last four of the high-school championships.
+- **Offers:** a master's guess = level + `offers.guessSpread` × a bell-curve draw. In each round, each master asks the recruit with the highest guess, if it is above `crowdWeight` × (people in the stable − `comfortable`) − `patience` × rounds so far. A fuller house therefore asks for more.
+- **Choice:** a recruit with several offers draws one, weighted by name × room. Name = e^(`nameWeight` × how far ln(1 + fame) is above the average stable, in spreads). Room = e^(−(people above `comfortable`) / `crowdAvoid`). Calc 14 explains fame.
 - **Source:** ticket #32, from the recruits of 2022 to 2026.
 - **Assumes:** one wrestler from abroad for each stable. None arrive when every place is taken.
 
@@ -93,6 +98,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 
 - **Code:** [game/src/realism/verdict.ts](../game/src/realism/verdict.ts)
 - **Formula:** margin = 2 × spread between worlds / √(number of worlds). One world alone is cut into ten-year stretches instead.
+- **Shares:** some facts are a share, such as titles by yokozuna. A world where more happened then counts for more: its value = share over all worlds + (its count − that share × its cases) / average cases.
 - **Why:** two worlds with the same settings differ by luck. Twice the [standard error](https://en.wikipedia.org/wiki/Standard_error) covers about 95% of that.
 - **Assumes:** worlds, or ten-year stretches, are independent of each other. Stretches of one world are not quite, so its margin is a little too small.
 
@@ -126,3 +132,13 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Lower divisions:** no costs. Wrestlers with the same wins meet, neighbors first.
 - **Source:** ticket #27. The numbers were chosen mainly on the tournaments of 2023 and 2024.
 - **Assumes:** the judges know results up to two days earlier for most cards, and up to the day before near the end.
+
+## Calc 14: Fame of a Stable
+
+- **Code:** `record` in [game/src/world/world.ts](../game/src/world/world.ts)
+- **Formula:** after each tournament, fame = `fame.kept` × fame + points for each salaried wrestler + `fame.champion` for a title in the top division.
+- **Points:** `fame.byTitle`: 6 for a yokozuna, 3 for an ozeki, 1.5 for the rest of the top division and 1 in juryo.
+- **Fading:** 0.9857 is kept each time, so half is gone after eight years.
+- **Used by:** the recruits' choice in Calc 9.
+- **Source:** ticket #33. The numbers are first guesses.
+- **Assumes:** fame comes only from results. A master's own career adds nothing yet.

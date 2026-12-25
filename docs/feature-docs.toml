@@ -3,5 +3,17 @@
 #     uv run python -m tools.checks.feature_docs --read docs/world.md
 
 ["docs/world.md"]
-files = ["game/src/world/world.ts", "game/src/world/state.ts", "game/src/stories/diary.ts"]
-read = "85ac211aaab981e0"
+files = [
+    "game/src/bouts/*.ts",
+    "game/src/careers/*.ts",
+    "game/src/opponents/*.ts",
+    "game/src/ranking/*.ts",
+    "game/src/realism/facts.ts",
+    "game/src/realism/guard.ts",
+    "game/src/realism/verdict.ts",
+    "game/src/stories/diary.ts",
+    "game/src/world/state.ts",
+    "game/src/world/world.ts",
+    "game/tools/run.ts",
+]
+read = "3183b15a9071f335"

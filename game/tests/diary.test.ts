@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { entryFor } from "../src/careers/recruits.ts";
 import type { Cause, Entry } from "../src/stories/diary.ts";
 import { dateText } from "../src/world/calendar.ts";
 import type { World, Wrestler } from "../src/world/state.ts";
@@ -74,6 +75,19 @@ test("a cause names something that happened", () => {
       assert.ok(holds(who, entry, cause), `${who.name}: ${entry.turn} by ${JSON.stringify(cause)}`);
     }
   }
+});
+
+test("a special entry names the result that earned it", () => {
+  let special = 0;
+  for (const { entry } of all) {
+    if (entry.turn !== "joined" || !entry.rank) continue;
+    special++;
+    const cause = entry.causes.find(({ why }) => why === "amateur result");
+    assert.ok(cause?.why === "amateur result");
+    const earned = entryFor(cause.best, cause.event === "high-school championships");
+    assert.equal(earned, entry.rank.title === TITLE.makushita ? "makushita" : "sandanme");
+  }
+  assert.ok(special > 100, `${special}`);
 });
 
 test("no turn is left out", () => {

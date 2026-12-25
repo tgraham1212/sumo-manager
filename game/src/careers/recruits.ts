@@ -30,6 +30,10 @@ const EVENTS = [
   { name: "high-school championships", routes: [1], isSchool: true },
 ];
 const OLDEST_SPECIAL_ENTRY = 25;
+const LAST_MAKUSHITA = { title: TITLE.makushita, number: 60 };
+const LAST_SANDANME = { title: TITLE.sandanme, number: 80 };
+/** How far an amateur can get: 1 is the title, 2 the final, 4 the semi-finals, and so on. */
+const STAGES = [1, 2, 4, 8, 16, 32];
 
 /** The recruits who arrive before a tournament. They have no stable yet. */
 export function arrivals(world: World, date: DateOnly, luck: Luck): Wrestler[] {
@@ -37,12 +41,13 @@ export function arrivals(world: World, date: DateOnly, luck: Luck): Wrestler[] {
   const share = recruits.months[(date.month - 1) / 2] / total(recruits.months);
   const names = new Set(world.wrestlers.filter(({ left }) => !left).map(({ name }) => name));
   const people: Wrestler[] = [];
+  const takePlace = placesLeft(world, date.year);
   recruits.routes.forEach((weight, route) => {
     const expected = (recruits.yearly * share * weight) / total(recruits.routes);
     // Each stable has one place for a wrestler from abroad. When all are taken, nobody comes.
     const places = route === ABROAD ? foreignPlaces(world).filter((isTaken) => !isTaken).length : Infinity;
     for (let i = Math.min(places, howMany(expected, luck)); i > 0; i--) {
-      const person = recruit(world, world.wrestlers.length + people.length, route, date, luck, names);
+      const person = recruit(world, world.wrestlers.length + people.length, route, date, luck, names, takePlace);
       names.add(person.name);
       people.push(person);
     }
@@ -66,6 +71,7 @@ function recruit(
   date: DateOnly,
   luck: Luck,
   names: ReadonlySet<string>,
+  takePlace: TakePlace,
 ): Wrestler {
   const { recruits, growth, bouts } = world.settings;
   const months = Math.round(12 * (recruits.ages[route] + recruits.ageSpread * luck.normal()));
@@ -80,7 +86,7 @@ function recruit(
     name: ringName(names, luck),
     birth: { year: Math.floor(born / 12), month: 1 + (born % 12) },
     route,
-    past: past(route, level, Math.max(180, months) / 12, date, luck, world.settings.recruits),
+    past: past(route, level, Math.max(180, months) / 12, date, luck, recruits, takePlace),
     joined: date,
     left: null,
     stable: -1,
@@ -107,17 +113,38 @@ function past(
   date: DateOnly,
   luck: Luck,
   settings: Settings["recruits"],
+  takePlace: TakePlace,
 ): PastResult[] {
   return EVENTS.filter(({ routes }) => routes.includes(route)).flatMap(({ name, isSchool }) => {
-    // How far they got: 1 is the title, 2 the final, 4 the semi-finals, and so on.
     const bar = isSchool ? settings.schoolBar : settings.adultBar;
     const strength = exp((level - bar) / settings.barWidth);
-    const best = [1, 2, 4, 8, 16, 32].find((size) => luck.chance((strength * size) / (8 + strength * size)));
+    const best = STAGES.find(
+      (size) => luck.chance((strength * size) / (8 + strength * size)) && takePlace(name, size),
+    );
     if (best === undefined) return [];
     const isYoung = age < OLDEST_SPECIAL_ENTRY;
     const entry = isYoung ? entryFor(best, isSchool) : "";
     return [{ event: name, year: date.year - 1, best, entry }];
   });
+}
+
+/** Says whether a stage of an event still has a place, and takes it if so. */
+type TakePlace = (event: string, stage: number) => boolean;
+
+/** The places that this year's earlier recruits left open: 1 champion, 1 beaten finalist, 2 semi-finalists... */
+function placesLeft({ wrestlers }: World, year: number): TakePlace {
+  const taken = new Map<string, number>();
+  const take = (event: string, stage: number): boolean => {
+    const key = `${event} ${stage}`;
+    const count = taken.get(key) ?? 0;
+    if (count >= Math.max(1, stage / 2)) return false;
+    taken.set(key, count + 1);
+    return true;
+  };
+  for (let i = wrestlers.length - 1; i >= 0 && wrestlers[i].joined.year === year; i--) {
+    for (const { event, best } of wrestlers[i].past) take(event, best);
+  }
+  return take;
 }
 
 /** The special entry a result earns, by the rules of September 2023. */
@@ -126,12 +153,17 @@ export function entryFor(best: number, isSchool: boolean): PastResult["entry"] {
   return best <= 8 ? "makushita" : best <= 16 ? "sandanme" : "";
 }
 
+/** The amateur result that earned a recruit the highest special entry, if any did. */
+export function earnedEntry({ past }: Pick<Wrestler, "past">): PastResult | undefined {
+  return past.find(({ entry }) => entry === "makushita") ?? past.find(({ entry }) => entry === "sandanme");
+}
+
 /** The rank a recruit starts level with, or null for a start outside the list. */
 export function specialRank(person: Pick<Wrestler, "past">): Rank | null {
-  const entries = person.past.map(({ entry }) => entry);
-  if (entries.includes("makushita")) return { title: TITLE.makushita, number: 60, side: 1 };
-  if (entries.includes("sandanme")) return { title: TITLE.sandanme, number: 80, side: 1 };
-  return null;
+  const earned = earnedEntry(person);
+  if (!earned) return null;
+  const { title, number } = earned.entry === "makushita" ? LAST_MAKUSHITA : LAST_SANDANME;
+  return { title, number, side: 1 };
 }
 
 /** The list with an extra place for each special entrant. Nobody else moves. */

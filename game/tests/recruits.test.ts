@@ -27,6 +27,21 @@ test("a recruit has a past", () => {
   assert.ok(new Set(recruits.map(({ route }) => route)).size === 5);
 });
 
+test("an amateur stage has only so many places", () => {
+  // One champion, one beaten finalist, two beaten semi-finalists, and so on.
+  for (const { world } of worlds) {
+    const taken = new Map<string, number>();
+    for (const { past } of world.wrestlers) {
+      for (const { event, year, best } of past) {
+        const stage = `${event} ${year}, last ${best}`;
+        taken.set(stage, (taken.get(stage) ?? 0) + 1);
+        assert.ok(taken.get(stage)! <= Math.max(1, best / 2), stage);
+      }
+    }
+    assert.ok(taken.size > 100, `${taken.size} stages`);
+  }
+});
+
 test("a recruit joins a stable that made an offer", () => {
   for (const { world } of worlds) {
     for (const who of world.wrestlers.slice(world.settings.start.wrestlers)) {
