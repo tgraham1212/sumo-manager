@@ -4,11 +4,11 @@ Each group is one ticket and one pull request. Every test is written first and s
 
 ## 1. A base that repeats exactly
 
-- [ ] 1.1 Add `package.json`, `tsconfig.json` and the `game/` folder, with type checking and tests on GitHub, and add the commands to `AGENTS.md`. Verify: a type error, an `any` and a failing test each turn the checks red in a trial branch.
-- [ ] 1.2 Write the luck streams and our own maths, with Calc entries. Verify: World.3's test, and our maths agrees with known values to 12 digits.
-- [ ] 1.3 Read the settings file, and refuse a missing or unknown setting. Verify: tests for both.
-- [ ] 1.4 Build the calendar. Verify: World.4's test, and the announced dates for 2027.
-- [ ] 1.5 Refuse screens, network, clock and built-in maths in `game/src/`. Verify: tests for World.5 and World.2 fail when one is added.
+- [x] 1.1 Add `package.json`, `tsconfig.json` and the `game/` folder, with type checking and tests on GitHub, and add the commands to `AGENTS.md`. Verify: a type error, an `any` and a failing test each turn the checks red in a trial branch.
+- [x] 1.2 Write the luck streams and our own maths, with Calc entries. Verify: World.3's test, and our maths agrees with known values to 12 digits.
+- [x] 1.3 Read the settings file, and refuse a missing or unknown setting. Verify: tests for both.
+- [x] 1.4 Build the calendar. Verify: World.4's test, and the announced dates for 2027.
+- [x] 1.5 Refuse screens, network, clock and built-in maths in `game/src/`. Verify: tests for World.5 and World.2 fail when one is added.
 
 ## 2. A tournament
 

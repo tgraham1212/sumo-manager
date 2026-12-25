@@ -59,6 +59,15 @@ jobs:
       - name: Tests
         run: uv run pytest
 
+      - name: Install the game's build tools
+        run: npm ci
+
+      - name: Game types
+        run: npm run types
+
+      - name: Game tests
+        run: npm test
+
       - name: Private information
         run: uv run python -m tools.checks.private_info
 

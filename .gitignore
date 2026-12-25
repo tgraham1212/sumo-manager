@@ -35,3 +35,6 @@ __pycache__/
 .idea/
 Thumbs.db
 Desktop.ini
+
+# --- Node ---------------------------------------------------------------------
+node_modules/

@@ -47,9 +47,11 @@ This repository holds code, tests, requirements, plans and the documents that ex
 
 | To | Run |
 |---|---|
-| Set up, and again when the hooks change | `uv sync`, `pre-commit install`, then `uv run python -m tools.graph hooks` |
-| Run the tests | `uv run pytest` |
-| Check code style | `uv run ruff check` |
+| Set up, and again when the hooks change | `uv sync`, `npm ci`, `pre-commit install`, then `uv run python -m tools.graph hooks` |
+| Run the tools' tests | `uv run pytest` |
+| Run the game's tests | `npm test` |
+| Check the tools' code style | `uv run ruff check` |
+| Check the game's types | `npm run types` |
 | Check for private information, past commits included | `uv run python -m tools.checks.private_info` |
 | Check the specs | `openspec validate --all --strict` |
 | Check the requirements | `uv run python -m tools.req check` |

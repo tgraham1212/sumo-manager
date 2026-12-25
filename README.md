@@ -1,7 +1,9 @@
 # Sumo Manager
 
-A sumo management game, in planning. No game code exists yet.
+A sumo management game. The first piece is being built: a simulated world of sumo that runs by itself.
 
+- `game/` holds the simulation, its tests and its settings. `npm test` runs the tests.
+- `docs/calculations.md` explains each formula in it.
 - `openspec/` holds the requirements and the plan for each change.
 - `docs/requirements.md` explains how requirements are written and followed.
 - `tools/checks/` holds the checks that every change must pass.

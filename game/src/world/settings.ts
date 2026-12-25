@@ -1,0 +1,42 @@
+// The settings file, game/settings.json. Every number we may tune is in it, and nowhere else.
+// docs/calculations.md says what each one does.
+
+/** What the file must hold. The numbers here only show where a number, or a list of them, goes. */
+const SHAPE = {
+  start: { year: 0, stables: 0, wrestlers: 0 },
+};
+
+export type Settings = typeof SHAPE;
+
+type Part = number | readonly Part[] | { readonly [name: string]: Part };
+
+/** Reads the settings file. It refuses a missing, unknown or unusable setting. */
+export const readSettings = (text: string): Settings => check(SHAPE, JSON.parse(text));
+
+/** Returns a value if it has exactly the parts of a shape. */
+export function check<Shape extends Part>(shape: Shape, value: unknown, name = ""): Shape {
+  const say = name || "the settings";
+  if (typeof shape === "number") {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new Error(`Setting ${say} is not a number`);
+    }
+  } else if (Array.isArray(shape)) {
+    if (!Array.isArray(value) || value.length !== shape.length) {
+      throw new Error(`Setting ${say} needs ${shape.length} values`);
+    }
+    shape.forEach((part: Part, index) => check(part, value[index], `${say}[${index}]`));
+  } else {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      throw new Error(`Setting ${say} is not a group of settings`);
+    }
+    const below = (key: string) => (name ? `${name}.${key}` : key);
+    for (const key of Object.keys(value)) {
+      if (!Object.hasOwn(shape, key)) throw new Error(`Setting unknown: ${below(key)}`);
+    }
+    for (const [key, part] of Object.entries(shape as { [name: string]: Part })) {
+      if (!Object.hasOwn(value, key)) throw new Error(`Setting missing: ${below(key)}`);
+      check(part, (value as { [name: string]: unknown })[key], below(key));
+    }
+  }
+  return value as Shape;
+}
