@@ -21,6 +21,8 @@ const HOUSE = `Aokusa Asamori Fukagawa Fujimi Hanazono Hatakeda Higurashi Hirose
 
 /** A ring name that is not among those in use. */
 export function ringName(inUse: ReadonlySet<string>, luck: Luck): string {
+  const most = FIRST.length * LAST.length;
+  if (inUse.size >= most) throw new Error(`All ${most} ring names are in use`);
   for (;;) {
     const name = FIRST[luck.below(FIRST.length)] + LAST[luck.below(LAST.length)];
     if (!inUse.has(name)) return name;
@@ -28,5 +30,7 @@ export function ringName(inUse: ReadonlySet<string>, luck: Luck): string {
 }
 
 /** Different names for a number of stables. */
-export const stableNames = (count: number, luck: Luck): string[] =>
-  luck.shuffled(HOUSE).slice(0, count);
+export function stableNames(count: number, luck: Luck): string[] {
+  if (count > HOUSE.length) throw new Error(`There are only ${HOUSE.length} names for stables`);
+  return luck.shuffled(HOUSE).slice(0, count);
+}

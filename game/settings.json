@@ -29,7 +29,7 @@
     "routes": [0.31, 0.45, 0.015, 0.16, 0.065],
     "ages": [15.5, 18.5, 20.7, 22.7, 19.5],
     "ageSpread": 0.4,
-    "levels": [28, 40, 73, 106, 78],
+    "levels": [26, 29, 70, 91, 72],
     "levelSpreads": [12.4, 20, 12, 15, 14],
     "adultBar": 120,
     "schoolBar": 90,
@@ -88,10 +88,11 @@
     ],
     "sevenAll": [60, 10],
     "contender": [
-      [44, 20],
-      [32, 30]
+      [60, 30],
+      [45, 42]
     ],
-    "crossing": { "place": 2, "win": 1 },
+    "contenderBelow": 0.85,
+    "crossing": { "place": 2, "win": 1, "again": 25, "notLosing": 25 },
     "chance": { "early": 0.6, "late": 13 },
     "tests": [0.21, 0.42, 0.71]
   },

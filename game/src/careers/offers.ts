@@ -104,8 +104,9 @@ function pick(
   const room = asked.map((id) => exp(-Math.max(0, crowd[id] - offers.comfortable) / offers.crowdAvoid));
   const chosen = luck.weighted(asked.map((id, index) => pull[id] * room[index]));
   const stable = asked[chosen];
-  if (pull[stable] === Math.max(...asked.map((id) => pull[id]))) return { stable, reason: "name" };
-  if (crowd[stable] === Math.min(...asked.map((id) => crowd[id]))) return { stable, reason: "room" };
+  const others = asked.filter((id) => id !== stable);
+  if (others.every((id) => pull[id] < pull[stable])) return { stable, reason: "name" };
+  if (others.every((id) => crowd[id] > crowd[stable])) return { stable, reason: "room" };
   return { stable, reason: "feeling" };
 }
 

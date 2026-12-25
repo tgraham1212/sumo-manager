@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Fighter } from "../src/opponents/fighter.ts";
 import { lowerCard } from "../src/opponents/lower.ts";
 import { pairUp } from "../src/opponents/matching.ts";
-import { topCard } from "../src/opponents/top.ts";
+import { knownDay, topCard } from "../src/opponents/top.ts";
 import { holdTournament, type Entrant, type Outcome } from "../src/opponents/tournament.ts";
 import { luck } from "../src/world/luck.ts";
 import { readSettings } from "../src/world/settings.ts";
@@ -106,7 +106,9 @@ test("everyone gets the right number of bouts", () => {
         assert.equal(tally.extra, "", say);
         continue;
       }
-      assert.deepEqual(counted.map(({ day }) => windowOf(day)), [1, 2, 3, 4, 5, 6, 7], say);
+      // One bout in each window. Someone who fights twice in one rests in the next.
+      const windows = counted.map(({ day }) => windowOf(day));
+      windows.forEach((window, index) => assert.ok(window === index + 1 || window === index, say));
       const eighth = own.filter(({ extraFor }) => extraFor === id);
       assert.ok(eighth.length <= 1, say);
       const result = eighth.length === 0 ? "" : eighth[0].winner === id ? "won" : "lost";
@@ -115,6 +117,68 @@ test("everyone gets the right number of bouts", () => {
     }
   });
   assert.ok(extras > 0);
+});
+
+test("an eighth bout is rare, and only in the last window", () => {
+  everyCase((list, { bouts }, name) => {
+    const eighths = bouts.filter(({ extraFor }) => extraFor >= 0);
+    for (const { day } of eighths) assert.ok(day >= 13, `${name}, day ${day}`);
+    if (list.length >= 400) assert.ok(eighths.length <= 2, `${name}: ${eighths.length}`);
+  });
+});
+
+test("the judges know the results of real cards", () => {
+  // The top division's card is made early on the day before. Juryo waits for that day's results.
+  assert.deepEqual([1, 2, 3, 13, 14, 15].map((day) => knownDay(day, 0)), [0, 0, 1, 11, 13, 14]);
+  assert.deepEqual([1, 2, 3, 13, 14, 15].map((day) => knownDay(day, 1)), [0, 1, 2, 12, 13, 14]);
+});
+
+test("near the end a visitor from makushita meets someone who is losing", () => {
+  let [losing, all] = [0, 0];
+  everyCase((list, { bouts }) => {
+    if (list.length < 400) return;
+    const rank = new Map(list.map((entrant) => [entrant.id, entrant.rank]));
+    for (const { day, east, west } of bouts) {
+      if (day < 13 || division(rank.get(east)!) !== 1 || division(rank.get(west)!) !== 2) continue;
+      const before = boutsOf(bouts, east).filter((bout) => bout.day < day);
+      const wins = before.filter(({ winner }) => winner === east).length;
+      all++;
+      if (2 * wins < before.length) losing++;
+    }
+  });
+  assert.ok(all > 50 && losing >= 0.85 * all, `${losing} of ${all}`); // 90% in real tournaments
+});
+
+test("a gap in the top division is not filled by the same wrestler every day", () => {
+  let odd = 0;
+  everyCase((list, { bouts }, name) => {
+    const rank = new Map(list.map((entrant) => [entrant.id, entrant.rank]));
+    if (list.length < 400 || list.filter((one) => division(one.rank) === 0).length % 2 === 0) return;
+    odd++;
+    const visits = new Map<number, number>();
+    for (const { east, west } of bouts) {
+      if (division(rank.get(east)!) !== 0 || division(rank.get(west)!) !== 1) continue;
+      visits.set(west, (visits.get(west) ?? 0) + 1);
+    }
+    assert.ok(Math.max(...visits.values()) <= 3, `${name}: ${[...visits.values()].join()}`);
+  });
+  assert.ok(odd > 0);
+});
+
+test("the highest ranks meet nearly every sekiwake", () => {
+  let [met, all] = [0, 0];
+  everyCase((list, { bouts }) => {
+    const high = list.filter(({ rank }) => rank.title <= TITLE.ozeki);
+    for (const one of high) {
+      const own = boutsOf(bouts, one.id).flatMap(({ east, west }) => [east, west]);
+      for (const other of list.filter(({ rank }) => rank.title === TITLE.sekiwake)) {
+        if (other.stable === one.stable) continue;
+        all++;
+        if (own.includes(other.id)) met++;
+      }
+    }
+  });
+  assert.ok(met >= 0.85 * all, `${met} of ${all}`); // 90% in real tournaments
 });
 
 test("divisions are crossed only when they should be", () => {
@@ -175,6 +239,13 @@ test("someone from lower down who leads near the end meets a yokozuna or ozeki",
   const leader = (wins: number) => salaried((place) => (place === 30 ? [wins, 11 - wins] : [6, 5]));
   assert.ok(opponentOf(topCard(12, leader(11), settings), 30) <= 2);
   assert.ok(opponentOf(topCard(12, leader(4), settings), 30) > 6);
+  // Once they have met the yokozuna and both ozeki, a sekiwake or komusubi comes next.
+  const list = leader(11).map((one, place) => {
+    const met = place === 30 ? [0, 1, 2] : place <= 2 ? [30] : [];
+    return { ...one, met: new Set(met.map((other) => 5000 - 7 * other)) };
+  });
+  const next = opponentOf(topCard(12, list, settings), 30);
+  assert.ok(next >= 3 && next <= 6, `place ${next}`);
 });
 
 test("on day 15 those with seven wins and seven losses meet each other", () => {

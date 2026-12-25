@@ -2,6 +2,7 @@
 // every comparison with real sumo, because careers need time to grow by themselves.
 
 import { bornGrowth, nextTraining } from "../careers/growth.ts";
+import { ABROAD } from "../careers/recruits.ts";
 import { luck, type Luck } from "./luck.ts";
 import { onLine, within } from "./maths.ts";
 import { ringName, stableNames } from "./names.ts";
@@ -24,28 +25,44 @@ export function newWorld(seed: number, settings: Settings): World {
     fame: 0,
     training: nextTraining(0, source, settings.growth),
   }));
-  const wrestlers = Array.from({ length: settings.start.wrestlers }, (_, id) =>
-    startingWrestler(id, newName(), settings, source),
-  );
+  const wrestlers: Wrestler[] = [];
+  let places = stables.length; // for wrestlers from abroad, one in each stable
+  for (let id = 0; id < settings.start.wrestlers; id++) {
+    const who = startingWrestler(id, newName(), places > 0, settings, source);
+    if (who.route === ABROAD) places--;
+    wrestlers.push(who);
+  }
   // Everyone gets a stable: first one wrestler for each, then by lot.
-  source.shuffled(wrestlers).forEach((wrestler, index) => {
-    wrestler.stable = index < stables.length ? index : source.below(stables.length);
+  const open = new Set(stables.map(({ id }) => id)); // stables without a wrestler from abroad
+  source.shuffled(wrestlers).forEach((who, index) => {
+    const options = who.route === ABROAD ? [...open] : stables.map(({ id }) => id);
+    who.stable = index < stables.length ? index : options[source.below(options.length)];
+    if (who.route === ABROAD) open.delete(who.stable);
   });
   const list = firstList(wrestlers);
   return { seed, settings, tournament: 0, wrestlers, stables, list, choices: [] };
 }
 
 /** Someone who has been in sumo for a while. The lower the id, the higher they start. */
-function startingWrestler(id: number, name: string, settings: Settings, source: Luck): Wrestler {
+function startingWrestler(
+  id: number,
+  name: string,
+  mayBeFromAbroad: boolean,
+  settings: Settings,
+  source: Luck,
+): Wrestler {
   const { start, bouts, recruits, growth } = settings;
   const level = within(
     LOWEST_LEVEL,
     onLine(start.places, start.levels, id) + start.levelSpread * source.normal(),
     HIGHEST_LEVEL,
   );
-  const age = within(15, onLine(start.places, start.ages, id) + start.ageSpread * source.normal(), 40);
+  // The youngest joined at 15, one tournament ago.
+  const age = within(15 + 2 / 12, onLine(start.places, start.ages, id) + start.ageSpread * source.normal(), 40);
   const born = 12 * start.year - Math.round(12 * age); // months since the year 0
-  const route = source.weighted(recruits.routes);
+  const route = source.weighted(
+    recruits.routes.map((weight, from) => (from === ABROAD && !mayBeFromAbroad ? 0 : weight)),
+  );
   const joined = Math.min(born + Math.round(12 * recruits.ages[route]), 12 * start.year - 2);
   return {
     id,

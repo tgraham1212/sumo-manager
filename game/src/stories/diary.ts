@@ -28,7 +28,7 @@ export type Cause =
   | { why: "offers"; stable: number; offers: number; reason: Signing["reason"] }
   | { why: "amateur result"; event: string; best: number }
   | { why: "voice"; who: string }
-  | { why: "pressure"; tournaments: number }
+  | { why: "pressure"; steps: number }
   | { why: "leaving"; reason: Reason; tournaments: number };
 
 export interface Entry {

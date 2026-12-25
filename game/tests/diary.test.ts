@@ -7,7 +7,7 @@ import type { Wrestler } from "../src/world/state.ts";
 import { compareRanks, division, isSalaried, rankText, TITLE } from "../src/world/types.ts";
 import { runYears } from "./help.ts";
 
-const { world, played } = runYears(11, 30);
+const { world, played } = runYears(14, 30);
 const all = world.wrestlers.flatMap((who) => who.diary.map((entry) => ({ who, entry })));
 
 /** The result of the tournament that an entry belongs to. */
@@ -65,7 +65,7 @@ test("a cause names something that happened", () => {
       case "voice":
         return /Council|master|press/.test(cause.who);
       case "pressure":
-        return result!.rank.title === TITLE.yokozuna && result!.wins < 10 && cause.tournaments >= 1;
+        return result!.rank.title === TITLE.yokozuna && result!.wins < 10 && cause.steps >= 1;
       case "leaving":
         return who.left?.reason === cause.reason && who.results.length === cause.tournaments;
     }

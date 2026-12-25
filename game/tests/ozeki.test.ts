@@ -5,6 +5,7 @@ import { makeList, type Candidate, type NewList } from "../src/ranking/list.ts";
 import { luck } from "../src/world/luck.ts";
 import { readSettings } from "../src/world/settings.ts";
 import { TITLE, type Result } from "../src/world/types.ts";
+import { runYears } from "./help.ts";
 
 const settings = readSettings(readFileSync("game/settings.json", "utf8")).ranking;
 const { yokozuna, ozeki, sekiwake, komusubi, maegashira } = TITLE;
@@ -82,4 +83,26 @@ test("the ozeki stand in order of their wins, and a new one comes last", () => {
   const old = [candidate(1, result(ozeki, 8)), candidate(2, result(ozeki, 11)), candidate(3, ...run)];
   const { places } = makeList([...old, ...others], [], luck(1, "ranking", 1), settings);
   assert.deepEqual(places.slice(0, 3).map((place) => place.id), [2, 1, 3]);
+});
+
+test("ozeki fall and return in a whole world too", () => {
+  let [fell, stayed, returned] = [0, 0, 0];
+  for (const { results } of runYears(3, 40).world.wrestlers) {
+    const titleAt = (index: number) => results[index]?.rank.title;
+    const isLosing = (index: number) => titleAt(index) === ozeki && results[index]!.wins < 8;
+    results.forEach(({ wins }, index) => {
+      if (titleAt(index) === undefined || index + 1 === results.length) return;
+      if (isLosing(index) && isLosing(index - 1)) {
+        assert.equal(titleAt(index + 1), sekiwake);
+        fell++;
+      } else if (isLosing(index)) {
+        assert.equal(titleAt(index + 1), ozeki);
+        stayed++;
+      } else if (titleAt(index - 1) === ozeki && titleAt(index) === sekiwake && wins >= 10) {
+        assert.equal(titleAt(index + 1), ozeki);
+        returned++;
+      }
+    });
+  }
+  assert.ok(fell > 5 && stayed > 20 && returned > 0, `${fell} fell, ${stayed} stayed, ${returned} returned`);
 });

@@ -11,18 +11,20 @@ import { TESTS_START } from "./top.ts";
 /** Each wrestler of the lower four divisions fights once in each window. */
 export const WINDOWS = [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14, 15]] as const;
 
+const LAST_DAY = 15;
 /** Makushita wrestlers down to this number are called up to juryo. */
 const CALLED_UP = 5;
 
 export interface LowerFighter extends Fighter {
   visits: number; // bouts in juryo so far
   eighth: boolean; // has fought, or will fight, an eighth bout
+  ahead: boolean; // has fought the bout of the next window already, and rests in it
 }
 
 export interface PlannedBout {
   day: number;
   pair: [LowerFighter, LowerFighter];
-  extraFor?: LowerFighter;
+  extraFor?: LowerFighter | undefined;
 }
 /** A makushita wrestler who fights in juryo, either as this window's bout or as an eighth. */
 export interface Visit {
@@ -35,7 +37,7 @@ export interface Plan {
   visitors: Visit[];
 }
 
-/** The wrestlers given are those who are fit. It marks the visits and eighth bouts it hands out. */
+/** The wrestlers given are those who are fit. It marks the visits, eighth bouts and rests it hands out. */
 export function planWindow(
   days: readonly number[],
   salaried: readonly Fighter[],
@@ -45,7 +47,9 @@ export function planWindow(
 ): Plan {
   const juryo = salaried.filter((one) => division(one.rank) === 1);
   const isShort = salaried.length % 2 === 1;
-  const pool = new Set(lower);
+  const isLast = days.at(-1) === LAST_DAY;
+  const pool = new Set(lower.filter((one) => !one.ahead));
+  for (const one of lower) one.ahead = false;
   const visitors: Visit[] = [];
   const call = (day: number, one: LowerFighter, eighth = false) => {
     one.visits++;
@@ -68,7 +72,7 @@ export function planWindow(
     if (free.length === 0) throw new Error(`Nobody can fill the gap in juryo on day ${day}`);
     // On the last day, an even number below juryo means that whoever fills in has a bout already.
     // It becomes an eighth one, for the wrestler near the top with the fewest wins.
-    if (day === 15 && pool.size % 2 === 0) {
+    if (day === LAST_DAY && pool.size % 2 === 0) {
       const near = free.filter((one) => !one.eighth).slice(0, 2 * CALLED_UP);
       filler = near.sort((a, b) => a.wins - b.wins || a.place - b.place).at(0);
     }
@@ -85,11 +89,15 @@ export function planWindow(
     if (bout.day === days.at(-1)) bout.day--;
   };
   for (const bout of bouts) if (filler && bout.pair.includes(filler)) early(bout);
+  // Someone left alone meets a wrestler who fights twice. In the last window that is an eighth bout.
+  // Before it, the second bout is the next window's, so it counts like any other.
   for (const one of alone) {
-    const other = eighthFor(one, pool);
+    const other = secondFor(one, pool);
     const usual = bouts.find(({ pair }) => pair.includes(other))!;
     early(usual);
-    bouts.push({ day: usual.day + 1, pair: [other, one], extraFor: other });
+    bouts.push({ day: usual.day + 1, pair: [other, one], extraFor: isLast ? other : undefined });
+    if (isLast) other.eighth = true;
+    else other.ahead = true;
   }
   return { bouts, visitors };
 }
@@ -117,13 +125,12 @@ function pickDay(
   return one.wins !== one.losses && luck.chance(0.5) ? days[2] : either;
 }
 
-/** Who fights an extra bout against someone left alone: the nearest, from the lowest division. */
-function eighthFor(alone: LowerFighter, pool: ReadonlySet<LowerFighter>): LowerFighter {
-  const able = [...pool].filter((one) => one !== alone && !one.eighth && mayMeet(one, alone));
-  if (able.length === 0) throw new Error("Nobody can fight an eighth bout");
+/** Who fights twice, to meet someone left alone: the nearest, from the lowest division. */
+function secondFor(alone: LowerFighter, pool: ReadonlySet<LowerFighter>): LowerFighter {
+  const able = [...pool].filter((one) => one !== alone && !one.eighth && !one.ahead && mayMeet(one, alone));
+  if (able.length === 0) throw new Error("Nobody can fight twice");
   const gap = (one: LowerFighter) => Math.abs(one.wins - alone.wins);
   const far = (one: LowerFighter) => Math.abs(one.place - alone.place);
   able.sort((a, b) => b.rank.title - a.rank.title || gap(a) - gap(b) || far(a) - far(b));
-  able[0].eighth = true;
   return able[0];
 }

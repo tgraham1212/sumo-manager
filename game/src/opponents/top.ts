@@ -14,21 +14,25 @@ type Tuning = Settings["opponents"];
 export const RECORDS_COUNT = 10;
 /** From this day, makushita wrestlers can be tested against juryo wrestlers who are losing. */
 export const TESTS_START = 13;
-/** From this day, someone from lower down who is close to the lead meets the highest ranks. */
+/** From this day, someone from lower down who is close to the lead meets those with a title. */
 const CHASE_STARTS = 12;
 /** Far more than any other cost, so that divisions meet only when they must. */
 const CROSSING = 1000;
 const LAST_DAY = 15;
 
-/** The last day whose results the judges know when they make a day's card. */
+/**
+ * The last day whose results the judges know when they make a day's card. The top division's card
+ * comes out before the bouts of the day before, except for the last two days (rule 18).
+ */
 export const knownDay = (day: number, level: number): number =>
-  Math.max(0, day - (day < (level === 0 ? 14 : 12) && day > 2 ? 2 : 1));
+  Math.max(0, day - (level === 0 && day < 14 ? 2 : 1));
 
 /** What the cost of a pair depends on, besides the two wrestlers. */
 interface Today {
   day: number;
   lead: number; // the most wins in the top division
-  toMeet: Map<Fighter, number>; // how many yokozuna and ozeki each of them still has to meet
+  toMeet: Map<Fighter, number>; // how many bouts among the highest ranks each of them still has to fight
+  top: ReadonlySet<number>; // everyone in the top division
   tuning: Tuning;
 }
 
@@ -43,13 +47,14 @@ export function topCard(
   const pairs = day === 1 ? openingPairs(order) : [];
   const set = new Set(pairs.flat());
   const rest = order.filter((one) => !set.has(one));
-  const highest = rest.filter(isHighest);
+  const top = rest.filter((one) => division(one.rank) === 0);
   const today: Today = {
     day,
-    lead: Math.max(...rest.filter((one) => division(one.rank) === 0).map((one) => one.wins)),
+    lead: Math.max(...top.map((one) => one.wins)),
     toMeet: new Map(
-      highest.map((one) => [one, highest.filter((x) => x !== one && mayMeet(one, x)).length]),
+      top.map((one) => [one, top.filter((x) => x !== one && mustMeet(one, x) && mayMeet(one, x)).length]),
     ),
+    top: new Set(top.map(({ id }) => id)),
     tuning,
   };
   const spread = day < RECORDS_COUNT ? tuning.chance.early : tuning.chance.late;
@@ -65,7 +70,9 @@ export function topCard(
   return pairs;
 }
 
-const isHighest = ({ rank }: Fighter): boolean => rank.title <= TITLE.ozeki;
+/** Yokozuna and ozeki should meet each other, and every sekiwake. */
+const mustMeet = ({ rank: a }: Fighter, { rank: b }: Fighter): boolean =>
+  Math.min(a.title, b.title) <= TITLE.ozeki && Math.max(a.title, b.title) <= TITLE.sekiwake;
 
 /**
  * Day 1 of the top ranks is nearly fixed. Each yokozuna, or the highest ozeki if there is none,
@@ -120,19 +127,19 @@ function highCost(
     const early = due - day;
     const wait = early > 0 ? tuning.due.early * early * sqrt(early) : tuning.due.late * early;
     const left = Math.max(toMeet.get(high) ?? 0, toMeet.get(low) ?? 0);
-    const now = isHighest(low) && left > LAST_DAY - day;
+    const now = mustMeet(high, low) && left > LAST_DAY - day;
     const both = low.rank.title === TITLE.yokozuna ? 2 : 1; // two yokozuna always meet
     return tuning.due.base + wait + record - (now ? both * tuning.due.lastChance : 0);
   }
   // Not a usual bout, unless someone from lower down is close to the lead near the end.
-  const chases = isHighest(high) && day >= CHASE_STARTS;
-  const chase = (chases && tuning.contender[day < 14 ? 0 : 1][lead - low.wins]) || 0;
+  const wanted = day < CHASE_STARTS ? 0 : (tuning.contender[day < 14 ? 0 : 1][lead - low.wins] ?? 0);
+  const chase = wanted * (high.rank.title <= TITLE.ozeki ? 1 : tuning.contenderBelow);
   return tuning.notDue.base + tuning.notDue.place * places + record - chase;
 }
 
 /** A bout between divisions, which mostly happens only to fix an odd number. */
 function crossingCost(
-  { day, tuning: { crossing } }: Today,
+  { day, top, tuning: { crossing } }: Today,
   high: Fighter,
   low: Fighter,
   levels: number,
@@ -141,5 +148,8 @@ function crossingCost(
   // Near the end, a visitor who is winning meets someone who is losing.
   const records = high.wins - high.losses - low.wins + low.losses;
   const test = day < RECORDS_COUNT ? 0 : crossing.win * records;
-  return CROSSING * levels * levels + crossing.place * places + test;
+  // Judges look for someone new each day, and test visitors from makushita only against losers.
+  const again = crossing.again * [...low.met].filter((id) => top.has(id)).length;
+  const isFair = division(high.rank) === 0 || day < TESTS_START || high.wins < high.losses;
+  return CROSSING * levels * levels + crossing.place * places + test + again + (isFair ? 0 : crossing.notLosing);
 }

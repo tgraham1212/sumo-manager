@@ -43,6 +43,10 @@ export function arranged(number: number, rules: Settings): World {
   arrangeTop(world, source);
   for (const stable of world.stables) stable.fame = 10 * source.below(10);
   const first = datesOf(world)[0]!;
+  if (number % 4 === 1) {
+    // Without one maegashira, someone from juryo must visit the top division every day.
+    world.wrestlers[world.list[30]!.id]!.left = { date: first, reason: "another path" };
+  }
   for (const { id, rank } of world.list) {
     const who = world.wrestlers[id]!;
     const months = 12 * (first.year - 15) - source.below(12 * 38); // aged 15 to 52
