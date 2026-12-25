@@ -2,6 +2,7 @@
 //
 // The owner agreed every range below. They are decided rules, so they are not in the settings file.
 
+import { TOURNAMENTS_A_YEAR } from "../world/calendar.ts";
 import { TITLE } from "../world/types.ts";
 import type { Note, Reign } from "./notes.ts";
 import { type Answer, judge, type Range } from "./verdict.ts";
@@ -29,7 +30,6 @@ export interface RunNotes {
 /** An invented start needs this long to turn into careers that grew by themselves (Realism.6). */
 export const START_UP_YEARS = 40;
 
-const TOURNAMENTS_A_YEAR = 6;
 const STRETCH = 10 * TOURNAMENTS_A_YEAR;
 
 // The strength of yokozuna, from ticket #25, rule 8.

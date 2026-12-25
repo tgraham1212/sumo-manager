@@ -1,6 +1,7 @@
 // What the report remembers of each tournament. One small, plain record is enough, so a long world
 // needs little memory, and a world can run in a process of its own and send back only its notes.
 
+import { CONTENDING } from "../careers/leaving.ts";
 import { isWinning } from "../ranking/promotion.ts";
 import type { World } from "../world/state.ts";
 import { division, isSalaried, type Rank, TITLE } from "../world/types.ts";
@@ -129,7 +130,7 @@ export function reigns(world: World, notes: readonly Note[]): Reign[] {
       wins: own.reduce((sum, { wins }) => sum + wins, 0),
       losses: own.reduce((sum, { losses }) => sum + losses, 0),
       ...(upsets.get(id) ?? { met: 0, lost: 0 }),
-      afterTen: results.length - 1 - results.findLastIndex(({ wins }) => wins >= 10),
+      afterTen: results.length - 1 - results.findLastIndex(({ wins }) => wins >= CONTENDING),
     }];
   });
 }
