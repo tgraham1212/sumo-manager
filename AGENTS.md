@@ -50,6 +50,8 @@ This repository holds code, tests, requirements, plans and the documents that ex
 | Set up, and again when the hooks change | `uv sync`, `npm ci`, `pre-commit install`, then `uv run python -m tools.graph hooks` |
 | Run the tools' tests | `uv run pytest` |
 | Run the game's tests | `npm test` |
+| Run worlds, and write the world report to `test-results/world/` | `node game/tools/run.ts --worlds 8 --years 140` |
+| Say that a feature document was read again after its code changed | `uv run python -m tools.checks.feature_docs --read docs/world.md` |
 | Check the tools' code style | `uv run ruff check` |
 | Check the game's types | `npm run types` |
 | Check for private information, past commits included | `uv run python -m tools.checks.private_info` |

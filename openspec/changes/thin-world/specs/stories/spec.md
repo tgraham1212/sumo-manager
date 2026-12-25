@@ -36,7 +36,7 @@ The world report SHALL tell the careers of 3 wrestlers in sentences.
 
 **Rationale:** The owner can judge the stories from the first piece on, long before there is a screen.
 **Traces to:** Stories@1; Realism.1@1
-**Verified by:** Planned: Test: `game/tests/report.test.ts::three careers are told`
+**Verified by:** Test: `game/tests/report.test.ts::three careers are told` @1
 **Criticality:** Medium
 **Revision:** 1
 

@@ -75,7 +75,7 @@ The simulation SHALL take 3 s or less for each simulated year on the owner's PC.
 
 **Rationale:** Tests need hundreds of long worlds. The owner's limit for play stays 30 s a year.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/speed.test.ts::ten years take thirty seconds at most`
+**Verified by:** Test: `game/tests/speed.test.ts::ten years take thirty seconds at most` @1
 **Criticality:** Medium
 **Revision:** 1
 

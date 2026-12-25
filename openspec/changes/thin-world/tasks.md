@@ -39,10 +39,10 @@ Each group is one ticket and one pull request. Every test is written first and s
 
 ## 6. The report and the century
 
-- [ ] 6.1 Work out the 17 facts and their answers, with Calc 10. Verify: tests for Realism.1, Realism.2 and Realism.6.
+- [x] 6.1 Work out the 17 facts and their answers, with Calc 10. Verify: tests for Realism.1, Realism.2 and Realism.6.
 - [ ] 6.2 Tell three careers. Verify: Stories.3's test, and the owner reads them.
-- [ ] 6.3 Add the five broken worlds. Verify: Realism.4's test.
-- [ ] 6.4 Run a 10-year world for each pull request. Verify: World.6's test, and Realism.7's inspection.
-- [ ] 6.5 Run eight worlds for 140 years on the owner's PC. Verify: Realism.3's limits, recorded in the inspection checklist.
-- [ ] 6.6 Write `docs/world.md` with its diagram, the register and its check. Verify: the check fails when a listed file changes alone.
+- [x] 6.3 Add the five broken worlds. Verify: Realism.4's test.
+- [x] 6.4 Run a 10-year world for each pull request. Verify: World.6's test, and Realism.7's inspection.
+- [x] 6.5 Run eight worlds for 140 years on the owner's PC. Verify: Realism.3's limits, recorded in the inspection checklist.
+- [x] 6.6 Write `docs/world.md` with its diagram, the register and its check. Verify: the check fails when a listed file changes alone.
 - [ ] 6.7 Show the owner the report, with what looks wrong and what piece 2 should tune first. Verify: the owner has read it.

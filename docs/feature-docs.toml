@@ -1,0 +1,7 @@
+# The documents that explain a feature, and the code files each one describes. A check fails when
+# one of those files changes and nobody has read the document again. "read" is written by:
+#     uv run python -m tools.checks.feature_docs --read docs/world.md
+
+["docs/world.md"]
+files = ["game/src/world/world.ts", "game/src/world/state.ts", "game/src/stories/diary.ts"]
+read = "85ac211aaab981e0"

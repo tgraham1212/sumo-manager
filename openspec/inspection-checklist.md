@@ -7,6 +7,7 @@ Some requirements are about settings, or about something a person watches happen
 | Row | Requirement | How to check | Last checked | Result |
 |---|---|---|---|---|
 | Outside contributors | Project.2.1@1 | `gh api repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval` gives `all_external_contributors` | 2026-12-22 | Passed: reads back `all_external_contributors` |
+| World on every change | Realism.7@1 | `.github/workflows/ci.yml` runs `node game/tools/run.ts --worlds 1 --years 10` in the job Checks, which must pass before a merge | 2026-12-25 | Passed: the step is there and runs for every pull request. The command ends with an error when a world stops |
 
 ## Demonstrations
 
@@ -20,3 +21,4 @@ Some requirements are about settings, or about something a person watches happen
 | Wiki is browsable | Project.6@1 | In Obsidian 1.15.1, on the owner's real wiki: open the home page, then follow its links to a note, the requirements table, a requirement, its child, its second parent and a project document | 2026-12-22 | Passed: each link opened its page, and the table listed all 41 requirements. None of the 287 links in the wiki was dead. The card has the rows and colors of the owner's reference image |
 | Pairing replay | Opponents.3@1 | On the owner's PC: `node game/tools/replay-pairing.ts FOLDER`, with the real results of the 24 tournaments held from January 2023 to November 2026 and luck switched off | 2026-12-25 | Passed: day 1 of the top 2 divisions 91.8% exactly right, opponents in the top 2 divisions 78.9% for days 1 to 9 and 56.8% for days 10 to 15, in any order within each block, and 96.2% of bouts in the lower 4 divisions. The settings were chosen mainly on 2023 and 2024, and 2025 and 2026 alone also pass |
 | Ranking replay | Ranking.2@1 | On the owner's PC: `node game/tools/replay-ranking.ts FOLDER`, with the same 24 tournaments, real promotions given and luck switched off | 2026-12-25 | Passed: every yokozuna and ozeki place right, 79.4% of sekiwake and komusubi, 54.0% of exact places in the top 2 divisions, and 92.5% within 1 rank. The close-call table was counted from the same years, so this is not a test on unseen lists |
+| Century run | Realism.3@1 | On the owner's PC: `node game/tools/run.ts --seed 1 --worlds 8 --years 140` | 2026-12-25 | Passed: the top division's average level changed by -1.4 points on average, between -5.7 and +3.0 in the 8 worlds, and 571 wrestlers were active on average. No world stopped. It took 38 s |

@@ -2,8 +2,6 @@
 
 Every formula in the game has a section here. A change to a formula changes its section in the same pull request. The tuned numbers are in [game/settings.json](../game/settings.json), and nowhere else.
 
-Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/thin-world/design.md), and each arrives with its code.
-
 ## Calc 1: Chance to Win
 
 - **Code:** `chanceToWin` in [game/src/bouts/odds.ts](../game/src/bouts/odds.ts)
@@ -25,7 +23,7 @@ Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/th
 ## Calc 3: Becoming Ozeki
 
 - **Code:** `ozekiChance` in [game/src/ranking/promotion.ts](../game/src/ranking/promotion.ts)
-- **Rule:** the wins of the last three tournaments, and the ozeki already in place, give a chance from a table. The tables are `ranking.ozekiOdds` and `ranking.ozekiLowerOdds`, shown in [the design](../openspec/changes/thin-world/design.md).
+- **Rule:** the wins of the last three tournaments, and the ozeki already in place, give a chance from a table. The table `ranking.ozekiOdds` has a row for 32, 33 and 34 wins, and `ranking.ozekiLowerOdds`, for a run that started lower, one for 33, 34 and 35. The columns are for up to 2, for 3, and for 4 or more ozeki. More wins than the last row always succeed.
 - **Needs:** a winning record at sekiwake or komusubi in the latest tournament. A run that started lower also needs a title, unless it has 36 wins or more.
 - **Source:** the owner's tables from the decision on version one. There is no official rule, only a custom of about 33 wins.
 - **Assumes:** tournaments as ozeki, and those before a drop from ozeki, do not count towards a new run.
@@ -33,7 +31,7 @@ Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/th
 ## Calc 4: Becoming Yokozuna
 
 - **Code:** `yokozunaChance` in [game/src/ranking/promotion.ts](../game/src/ranking/promotion.ts)
-- **Rule:** two titles in a row as ozeki always succeed. One title in two tournaments gives a chance by total wins, from `ranking.yokozunaOdds`, or `ranking.yokozunaOddsWhenNone` when there is no yokozuna. No title gives none.
+- **Rule:** two titles in a row as ozeki always succeed. One title in two tournaments gives a chance by total wins, from 24 wins up, in `ranking.yokozunaOdds`, or `ranking.yokozunaOddsWhenNone` when there is no yokozuna. No title gives none.
 - **Source:** the owner's table from the decision on version one. The council's published guideline is two titles in a row or a result as good.
 - **Assumes:** character is not judged yet.
 
@@ -90,6 +88,13 @@ Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/th
 - **Offers:** each master guesses a recruit's level, with an error of about 12 points, and asks for the best one. A fuller house asks for more. Recruits prefer famous stables with room.
 - **Source:** ticket #32, from the recruits of 2022 to 2026.
 - **Assumes:** one wrestler from abroad for each stable. None arrive when every place is taken.
+
+## Calc 10: Margin for Luck
+
+- **Code:** [game/src/realism/verdict.ts](../game/src/realism/verdict.ts)
+- **Formula:** margin = 2 × spread between worlds / √(number of worlds). One world alone is cut into ten-year stretches instead.
+- **Why:** two worlds with the same settings differ by luck. Twice the [standard error](https://en.wikipedia.org/wiki/Standard_error) covers about 95% of that.
+- **Assumes:** worlds, or ten-year stretches, are independent of each other. Stretches of one world are not quite, so its margin is a little too small.
 
 ## Calc 11: Our Own Maths
 
