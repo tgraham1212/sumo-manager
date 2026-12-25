@@ -22,6 +22,33 @@ Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/th
 - **Source:** ticket #28 limits form to 7 percentage points in an even bout, which is 5.6 points of level.
 - **Assumes:** form does not change within a tournament.
 
+## Calc 3: Becoming Ozeki
+
+- **Code:** `ozekiChance` in [game/src/ranking/promotion.ts](../game/src/ranking/promotion.ts)
+- **Rule:** the wins of the last three tournaments, and the ozeki already in place, give a chance from a table. The tables are `ranking.ozekiOdds` and `ranking.ozekiLowerOdds`, shown in [the design](../openspec/changes/thin-world/design.md).
+- **Needs:** a winning record at sekiwake or komusubi in the latest tournament. A run that started lower also needs a title, unless it has 36 wins or more.
+- **Source:** the owner's tables from the decision on version one. There is no official rule, only a custom of about 33 wins.
+- **Assumes:** tournaments as ozeki, and those before a drop from ozeki, do not count towards a new run.
+
+## Calc 4: Becoming Yokozuna
+
+- **Code:** `yokozunaChance` in [game/src/ranking/promotion.ts](../game/src/ranking/promotion.ts)
+- **Rule:** two titles in a row as ozeki always succeed. One title in two tournaments gives a chance by total wins, from `ranking.yokozunaOdds`, or `ranking.yokozunaOddsWhenNone` when there is no yokozuna. No title gives none.
+- **Source:** the owner's table from the decision on version one. The council's published guideline is two titles in a row or a result as good.
+- **Assumes:** character is not judged yet.
+
+## Calc 5: Moves on the Ranking List
+
+- **Code:** [game/src/ranking/](../game/src/ranking/), mainly `standings` in `points.ts` and `closeCall` in `close.ts`
+- **Top two divisions:** deserved place = old place − 4 × (wins − 7.5), where two places make one rank. Eight wins therefore gain one rank, and each further win gains two.
+- **Lower divisions:** the ranks gained or lost come from the table `ranking.lowerMoves`, by wins and by the place in the division, read on straight lines between its columns. A won eighth bout counts as 0.4 of a win.
+- **Order:** everyone is sorted by deserved place. A winning record never lowers a wrestler and a losing one never raises them, unless nobody else is left for a place.
+- **Close calls:** when someone with a better record would still stay just behind, the committee may let them pass. The chance comes from `ranking.closeCalls`, by both records, by which part of the list is involved, and by how far apart the two are.
+- **Titles:** at least two sekiwake and two komusubi. More are made only for records that demand it.
+- **Source:** ticket #26, and counts from real lists of 2015 to 2026. A few close calls that hardly ever happen were filled in by judgement.
+- **Checked against:** real lists of 2023 to 2026, by `game/tools/replay-ranking.ts` on the owner's PC.
+- **Assumes:** an absence counts as a loss for the ranking, though it is stored separately. Real lists drop a wrestler who missed everything about 5 to 10 ranks further than ours.
+
 ## Calc 11: Our Own Maths
 
 - **Code:** `exp`, `log` and `sqrt` in [game/src/world/maths.ts](../game/src/world/maths.ts)

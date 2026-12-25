@@ -20,9 +20,9 @@ Each group is one ticket and one pull request. Every test is written first and s
 
 ## 3. The ranking list
 
-- [ ] 3.1 Rank all six divisions, with Calc 5 and separate absences. Verify: tests for Ranking.1 and Ranking.7.
-- [ ] 3.2 Promote and drop at the top, with Calc 3 and 4. Verify: tests for Ranking.3 to Ranking.6.
-- [ ] 3.3 Replay the real lists on the owner's PC. Verify: Ranking.2's rates, recorded in the inspection checklist.
+- [x] 3.1 Rank all six divisions, with Calc 5 and separate absences. Verify: tests for Ranking.1 and Ranking.7.
+- [x] 3.2 Promote and drop at the top, with Calc 3 and 4. Verify: tests for Ranking.3 to Ranking.6.
+- [x] 3.3 Replay the real lists on the owner's PC. Verify: Ranking.2's rates, recorded in the inspection checklist.
 
 ## 4. Careers
 
