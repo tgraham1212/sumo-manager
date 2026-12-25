@@ -65,7 +65,7 @@ export function makeList(
   const ranks = titledRanks(titled.map((group) => group.length));
   const lower = lowerRanks(ranks.length, rest.length + newcomers.length, settings);
   const open = lower.slice(0, rest.length);
-  const filled = fill(open, rest, passes, settings.highestNewMaegashira);
+  const filled = fill(open, rest, passes, settings);
   const ids = [...titled.flat(), ...filled].map((one) => one.id).concat(newcomers);
   const places = [...ranks, ...lower].map((rank, i): Place => ({ id: ids[i], rank, special: false }));
   return { places, decisions: top.decisions };

@@ -84,6 +84,19 @@ test("the divisions have their sizes", () => {
   }
 });
 
+test("a perfect record earns a salary only from makushita 15 or higher", () => {
+  for (const seed of SEEDS) {
+    for (const [number, isEnough] of [[15, true], [16, false], [30, false], [55, false]] as const) {
+      const rank: Rank = { title: TITLE.makushita, number, side: 0 };
+      const id = idOf(rank.title, number);
+      const list = next(withResult(invented(seed), id, result(rank, 7, { champion: true })), [], seed);
+      const now = ranksOf(list).get(id)!;
+      assert.equal(isSalaried(now), isEnough, `from makushita ${number} to ${rankText(now)}`);
+      if (!isEnough) assert.ok(now.number <= 10 && now.title === TITLE.makushita, rankText(now));
+    }
+  }
+});
+
 test("a small world keeps its lowest division", () => {
   for (const count of [420, 480, 510, 560]) {
     const { places } = next(invented(1).slice(0, count - 10), Array.from({ length: 10 }, (_, i) => 1000 + i));

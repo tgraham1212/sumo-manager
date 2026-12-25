@@ -44,6 +44,7 @@ Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/th
 - **Lower divisions:** the ranks gained or lost come from the table `ranking.lowerMoves`, by wins and by the place in the division, read on straight lines between its columns. A won eighth bout counts as 0.4 of a win.
 - **Order:** everyone is sorted by deserved place. A winning record never lowers a wrestler and a losing one never raises them, unless nobody else is left for a place.
 - **Close calls:** when someone with a better record would still stay just behind, the committee may let them pass. The chance comes from `ranking.closeCalls`, by both records, by which part of the list is involved, and by how far apart the two are.
+- **Salaries:** nobody from below makushita 15 rises to juryo, however good the record. In 23 real lists from 2023 to 2026, nobody did.
 - **Titles:** at least two sekiwake and two komusubi. More are made only for records that demand it.
 - **Source:** ticket #26, and counts from real lists of 2015 to 2026. A few close calls that hardly ever happen were filled in by judgement.
 - **Checked against:** real lists of 2023 to 2026, by `game/tools/replay-ranking.ts` on the owner's PC.

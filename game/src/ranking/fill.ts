@@ -1,6 +1,7 @@
 // Fills the places of the next list from the top, one after another.
 
-import { compareRanks, TITLE, type Rank } from "../world/types.ts";
+import type { Settings } from "../world/settings.ts";
+import { compareRanks, isSalaried, TITLE, type Rank } from "../world/types.ts";
 import type { Standing } from "./points.ts";
 
 /** Whether the lower of two wrestlers passes the higher one. */
@@ -32,20 +33,26 @@ interface Waiting extends Standing {
 /**
  * Gives each rank to one of the standings, which are in the order of the old list.
  * A winning record never lowers a rank. A losing one never raises it while anyone else is left.
- * Nobody from below the top division goes above one maegashira rank.
+ * Nobody from below the top division goes above one maegashira rank, and nobody from below one
+ * makushita rank wins a salary, however good the record.
  */
 export function fill(
   ranks: readonly Rank[],
   some: readonly Standing[],
   passes: Passes,
-  highestNewMaegashira: number,
+  { highestNewMaegashira, lowestNewJuryo }: Settings["ranking"],
 ): Standing[] {
   const ceiling = ranks.findIndex((rank) => rank.number >= highestNewMaegashira);
+  const unpaid = Math.max(0, ranks.findIndex((rank) => !isSalaried(rank)));
+  const highest = ({ title, number }: Rank): number => {
+    if (title <= TITLE.maegashira) return 0;
+    return title <= TITLE.juryo || (title === TITLE.makushita && number <= lowestNewJuryo) ? ceiling : unpaid;
+  };
   let same = 0; // the first of these ranks that is not above the old one
   const waiting = some.map((one): Waiting => {
     while (same < ranks.length && compareRanks(ranks[same], one.old) < 0) same++;
     if (!one.winning) return { ...one, from: same, until: Infinity };
-    const from = one.old.title > TITLE.maegashira ? ceiling : 0;
+    const from = highest(one.old);
     const isOpen = same < ranks.length && compareRanks(ranks[same], one.old) === 0;
     return { ...one, from, until: isOpen ? same : same - 1 };
   });

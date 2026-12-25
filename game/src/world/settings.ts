@@ -55,6 +55,7 @@ const SHAPE = {
     jumpKomusubi: 0,
     extraKomusubi: 0,
     highestNewMaegashira: 0,
+    lowestNewJuryo: 0,
     graceRanks: 0,
     placesPerWin: 0,
     closeCalls: Array.from({ length: 9 }, () => list(17)),
