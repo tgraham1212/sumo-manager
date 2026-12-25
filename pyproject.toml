@@ -1,5 +1,5 @@
-# Development tools for the project: checks and their tests. The game's own language is
-# not decided yet, and nothing here depends on it.
+# Development tools for the project: checks and their tests. The game itself will be written
+# in TypeScript, and nothing here is part of it.
 
 [project]
 name = "sumo-manager-tools"
@@ -13,6 +13,8 @@ dev = [
     "graphifyy==0.9.132",
     "pytest>=8",
     "ruff>=0.8",
+    "tree-sitter>=0.25",
+    "tree-sitter-typescript>=0.23.2",
 ]
 
 [tool.uv]
