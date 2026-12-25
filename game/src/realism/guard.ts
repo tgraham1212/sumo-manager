@@ -21,9 +21,17 @@ export function guard(world: World, played: Played): void {
   checkRecords(played, stop);
   checkList(world, played, stop);
   for (const { id } of played.list) checkPerson(world.wrestlers[id], world, played, stop);
+  for (const stable of world.stables) checkNumbers(stable, stop);
 }
 
 type Stop = (fault: string, ids?: readonly number[]) => never;
+
+/** Hidden numbers too: one that is not finite would spread to everyone it touches. */
+function checkNumbers(part: object, stop: Stop, ids: readonly number[] = []): void {
+  for (const [name, value] of Object.entries(part)) {
+    if (typeof value === "number" && !Number.isFinite(value)) stop(`a ${name} of ${value}`, ids);
+  }
+}
 
 function checkBouts(world: World, { entrants, outcome }: Played, stop: Stop): void {
   const stable = new Map(entrants.map((entrant) => [entrant.id, entrant.stable]));
@@ -56,7 +64,7 @@ function checkRecords({ entrants, outcome }: Played, stop: Stop): void {
     won.set(winner, (won.get(winner) ?? 0) + 1);
     for (const id of [east, west]) fought.set(id, (fought.get(id) ?? 0) + 1);
   }
-  const champions = [0, 0, 0, 0, 0, 0];
+  const divisions = [0, 1, 2, 3, 4, 5].map((): { id: number; wins: number; champion: boolean }[] => []);
   for (const { id, rank } of entrants) {
     const tally = outcome.tallies.get(id);
     if (!tally) return stop("a record is missing", [id]);
@@ -68,9 +76,20 @@ function checkRecords({ entrants, outcome }: Played, stop: Stop): void {
     if (wins + losses + absences !== days) stop(`${wins}-${losses}-${absences} in ${days} bouts`, [id]);
     if (wins + (extra === "won" ? 1 : 0) !== (won.get(id) ?? 0)) stop("wins do not add up", [id]);
     if (wins + losses + (extra ? 1 : 0) !== (fought.get(id) ?? 0)) stop("bouts do not add up", [id]);
-    if (tally.champion) champions[division(rank)]++;
+    divisions[division(rank)].push({ id, wins, champion: tally.champion });
   }
+  const champions = divisions.map((people) => people.filter(({ champion }) => champion).length);
   if (champions.some((count) => count !== 1)) stop(`${champions.join(", ")} champions in the divisions`);
+  divisions.forEach((people, level) => {
+    const most = Math.max(...people.map(({ wins }) => wins));
+    const tied = people.filter(({ wins }) => wins === most).map(({ id }) => id);
+    const champion = people.filter((one) => one.champion).map(({ id }) => id);
+    if (!tied.includes(champion[0])) stop("the champion did not have the most wins", champion);
+    const playoff = outcome.playoffs.find((one) => one.division === level);
+    if (!playoff && tied.length > 1) stop("a tie was not settled", tied);
+    const isRight = playoff?.champion === champion[0] && playoff.tied.length === tied.length;
+    if (playoff && !(isRight && tied.every((id) => playoff.tied.includes(id)))) stop("a playoff went wrong", tied);
+  });
 }
 
 function checkList(world: World, { list, entrants, joined }: Played, stop: Stop): void {
@@ -102,6 +121,7 @@ function checkPerson(who: Wrestler, world: World, { date }: Played, stop: Stop):
   if (!(level >= LOWEST_LEVEL && level <= HIGHEST_LEVEL && best >= level)) stop(`a level of ${level}`, [id]);
   if (!(Math.abs(form) <= world.settings.bouts.formLimit)) stop(`a form of ${form}`, [id]);
   if (!world.stables[stable]) stop("a wrestler has no stable", [id]);
+  checkNumbers(who, stop, [id]);
   const age = ageAt(who.birth, date);
   if (!(age >= YOUNGEST && age <= OLDEST)) stop(`an age of ${age}`, [id]);
   for (let i = diary.length - 1; i >= 0; i--) {
