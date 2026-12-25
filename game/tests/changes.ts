@@ -2,6 +2,8 @@
 // Some settings are odds for rare situations, so the worlds here are arranged to be full of them.
 
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+import { specialRank } from "../src/careers/recruits.ts";
+import { makeList } from "../src/ranking/list.ts";
 import { mixer } from "../src/realism/fingerprint.ts";
 import { type Luck, luck } from "../src/world/luck.ts";
 import type { Settings } from "../src/world/settings.ts";
@@ -122,9 +124,41 @@ export function glance(world: World): string {
 const WORLDS = 400;
 const originals: string[] = [];
 
+/** What an arranged world gave the ranking, and the list that came of it. */
+interface Ranked {
+  makeAgain: (rules: Settings) => string;
+  original: string;
+}
+const ranked: Ranked[] = [];
+
+function ranking(number: number): Ranked {
+  const world = arranged(number, settings());
+  const committee = [world.seed, "committee", world.tournament] as const;
+  const before = world.wrestlers.map(({ danger, returning }) => ({ danger, returning }));
+  const { entrants, joined, list, decisions } = playTournament(world);
+  const people = entrants.map(({ id }) => ({ ...world.wrestlers[id]!, ...(before[id] ?? { danger: false, returning: false }) }));
+  const newcomers = joined.filter((id) => !specialRank(world.wrestlers[id]!));
+  const makeAgain = ({ ranking: rules }: Settings) => {
+    const made = makeList(people, newcomers, luck(...committee), rules);
+    return JSON.stringify([made.places, made.decisions]);
+  };
+  const original = JSON.stringify([list, decisions]);
+  if (makeAgain(settings()) !== original) throw new Error("The list made again is not the world's own");
+  return { makeAgain, original };
+}
+
 /** The first arranged world that a changed setting makes different, or -1 if none does. */
 export function firstDifference(path: string): number {
   const rules = changed(path);
+  // Most settings are odds of the ranking, which only the list depends on. Making just the list again
+  // is much quicker than playing on. The sizes of the divisions still go the long way.
+  if (path.startsWith("ranking.") && !path.startsWith("ranking.sizes")) {
+    for (let i = 0; i < WORLDS; i++) {
+      const { makeAgain, original } = (ranked[i] ??= ranking(i));
+      if (makeAgain(rules) !== original) return i;
+    }
+    return -1;
+  }
   for (let i = 0; i < WORLDS; i++) {
     originals[i] ??= glance(arranged(i, settings()));
     if (glance(arranged(i, rules)) !== originals[i]) return i;
