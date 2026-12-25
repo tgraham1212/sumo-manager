@@ -196,7 +196,7 @@ function origins(world: World, who: Wrestler, say: Voice): string[] {
     name: `${asked} they chose ${house}, ${isPair ? "the more famous of the two" : "the most famous of them"}.`,
     room: `${asked} they chose ${house}, ${isPair ? "the less crowded of the two" : "the least crowded of them"}.`,
     feeling: [
-      `${asked} they chose ${house} on a feeling: it was neither the most famous nor the least crowded.`,
+      `${asked} they chose ${house} on a feeling: it did not stand out for its fame or for its space.`,
       `${asked} it was not fame or space that decided it: they simply liked ${house}.`,
       `${asked} they went with their heart, to ${house}.`,
     ][who.id % 3],

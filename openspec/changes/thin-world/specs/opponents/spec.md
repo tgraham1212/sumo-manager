@@ -23,7 +23,7 @@ The judges SHALL give each fit wrestler 15 bouts in the top 2 divisions, and 7 o
 
 **Rationale:** An eighth bout fills a gap when a division has an odd number.
 **Traces to:** Opponents@1
-**Verified by:** Test: `game/tests/pairing.test.ts::everyone gets the right number of bouts`, `game/tests/pairing.test.ts::an eighth bout is rare, and only in the last window` @1
+**Verified by:** Test: `game/tests/pairing.test.ts::everyone gets the right number of bouts`, `::an eighth bout is rare, and only in the last window`, `game/tests/ranking.test.ts::an eighth bout helps a little when won, and never hurts` @1
 **Criticality:** Medium
 **Revision:** 1
 

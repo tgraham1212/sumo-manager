@@ -1,6 +1,6 @@
 # Calculations
 
-Every formula in the game has a section here. A change to a formula changes its section in the same pull request. Every number we tune is in [game/settings.json](../game/settings.json), and names such as `growth.points` below say where. The code itself holds only the rules of sumo, such as ten wins for a yokozuna, and choices of words, such as which reason a diary gives.
+Every formula in the game has a section here. A change to a formula changes its section in the same pull request. Every number we tune is in [game/settings.json](../game/settings.json), and names such as `growth.points` below say where. The code itself holds only the rules of sumo, such as ten wins for a yokozuna, choices of words, such as which reason a diary gives, and a few fixed numbers that set a scale. Their sections name them.
 
 ## Calc 1: Chance to Win
 
@@ -41,11 +41,11 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Top two divisions:** deserved place = old place − 4 × (wins − 7.5), where two places make one rank. Eight wins therefore gain one rank, and each further win gains two.
 - **Lower divisions:** the ranks gained or lost come from the table `ranking.lowerMoves`, by wins and by the place in the division, read on straight lines between its columns. A won eighth bout counts as 0.4 of a win.
 - **Order:** everyone is sorted by deserved place. A winning record never lowers a wrestler and a losing one never raises them, unless nobody else is left for a place.
-- **Playoffs:** the champion stands just above everyone tied with them.
+- **Playoffs:** the champion stands just above everyone tied with them, as ticket #27 says. Ticket #26 says that equal records keep their order. The owner has not chosen between the two yet.
 - **Close calls:** when two wrestlers of different records deserve nearly the same place, the committee may put either first. The chance that the lower one passes comes from `ranking.closeCalls`, by both records, by which part of the list is involved, and by how far apart the two are. It is below 100% for some who are just ahead.
-- **Limits, however good the record:** nobody from juryo rises above maegashira 13 (`highestNewMaegashira`), nobody from below makushita 15 rises to juryo (`lowestNewJuryo`), and nobody jumps over a whole division. In 23 real lists from 2023 to 2026, nobody passed the last two.
-- **Titles:** at least two sekiwake and two komusubi. A komusubi with `komusubiUp` wins, 11, always becomes sekiwake. When a sekiwake place is open, someone from lower down passes a winning komusubi only if their deserved place is above `jumpKomusubi`. A third komusubi is made only above `extraKomusubi`.
-- **Source:** ticket #26, and counts from real lists of 2015 to 2026. A few close calls that hardly ever happen were filled in by judgement.
+- **Limits, however good the record:** nobody from juryo rises above maegashira 13 (`highestNewMaegashira`), nobody from below makushita 15 rises to juryo (`lowestNewJuryo`), and nobody jumps over a whole division. In 23 real lists from 2023 to 2026, nobody passed the last two. As with the order, a limit gives way only when nobody else is left for a place.
+- **Titles:** at least two sekiwake and two komusubi. A komusubi with `komusubiUp` wins, 11, always becomes sekiwake. When a sekiwake place is open, someone from lower down passes a winning komusubi only if their deserved place is above `jumpKomusubi`. A winning komusubi, and a sekiwake with 7 wins, always get a place as komusubi. Anyone else becomes a third one only above `extraKomusubi`.
+- **Source:** ticket #26, and counts from real lists of 2015 to 2026. A few close calls that hardly ever happen were filled in by judgement, where ticket #26 lets the previous rank decide.
 - **Checked against:** real lists of 2023 to 2026, by `game/tools/replay-ranking.ts` on the owner's PC.
 - **Assumes:** an absence counts as a loss for the ranking, though it is stored separately. Real lists drop a wrestler who missed everything about 5 to 10 ranks further than ours.
 
@@ -55,9 +55,9 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Formula:** change in a tournament = (curve + catching up + training) / 6 + yearly luck × a bell-curve draw / √6
 - **Curve:** points a year by age, in `growth.points`: about 9 at 16, 3.4 at 23, 0 at 28, −1.6 at 30 and −3.4 from 36.
 - **Hidden differences:** timing moves the curve by about a year either way, and three times as far for 4% of wrestlers. Speed multiplies growth by about 0.9 to 1.1. Fading is the same for everyone.
-- **Catching up:** those who come later, from high school, university or abroad, gain `growth.catchUp` extra points a year, up to 12. They gain all of it in their first year. It then falls evenly, and is gone after four years.
+- **Catching up:** those who come later, from high school, a job, university or abroad, gain `growth.catchUp` extra points a year, up to 12. They gain all of it in their first year. It then falls evenly, and is gone after four years.
 - **Yearly luck:** `growth.luckPoints` by age, from 5.9 for the young down to 3.4.
-- **Training:** each stable adds or takes less than about 1.5 points a year. It drifts slowly, and is 0 on average.
+- **Training:** each stable adds or takes less than about 1.5 points a year. It drifts slowly, and is 0 on average: after each year, training = `trainingKept` × training + `trainingSpread` × √(1 − `trainingKept`²) × a bell-curve draw.
 - **Source:** ticket #30. The curve is a first guess to be tuned in piece 2.
 - **Assumes:** injuries do not slow growth yet.
 
@@ -70,6 +70,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Will:** the hidden will to continue, from −2 to 2. A strong one nearly halves the chance.
 - **First year:** `leaving.firstYear` takes the place of rate × fall. It is 13% for those who come from school and 2.5% for older recruits.
 - **After losing a salary:** `leaving.salaryAtOnce`, by age, is the chance to leave right after that tournament. For the rest of a year, `leaving.salaryLater` takes the place of rate × fall if it is larger. Will changes both.
+- **To check in piece 2:** nearly every rate in the table is a multiple of 0.8%. The real rates were probably lowered by a fifth, but that step was not written down.
 - **Source:** ticket #30, from real retirement ages. The limit that 65% to 85% of those aged 33 or more leave within a year of losing a salary was approved with the plan.
 - **Reason given:** whatever weighed most.
 - **Assumes:** nobody is made to leave, and nobody comes back.
@@ -102,6 +103,8 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Formula:** margin = 2 × spread between worlds / √(number of worlds). One world alone is cut into ten-year stretches instead.
 - **Shares:** some facts are a share, such as titles by yokozuna. A world where more happened then counts for more: its value = share over all worlds + (its count − that share × its cases) / average cases.
 - **Why:** two worlds with the same settings differ by luck. Twice the [standard error](https://en.wikipedia.org/wiki/Standard_error) covers about 95% of that.
+- **Answers:** a fact fails if its whole margin lies outside the wide range. If only part of the margin does, there is not enough evidence. Otherwise it passes when its average lies in the narrow range, and warns when not. With fewer than five values it always lacks evidence, because the margin itself would be mostly luck.
+- **Broken worlds:** a fact notices one if it moves the expected way by more than both margins together. A world without growth is noticed by the average level of the top division, which is not one of the 17 facts, because those take about 40 years to show it.
 - **Assumes:** worlds, or ten-year stretches, are independent of each other. Stretches of one world are not quite, so its margin is a little too small.
 
 ## Calc 11: Our Own Maths
@@ -128,13 +131,14 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Idea:** each day, every pair that may meet in the top two divisions gets a cost, and the card with the lowest total is chosen. A pair that may not meet has no price at all.
 - **Day 1:** fixed for the highest ranks. Each yokozuna meets a komusubi, the lowest first, and the others above maegashira meet the highest maegashira in order.
 - **Usual pairs:** (places apart)² / `near`, so neighbors are cheapest. From day 10, a difference in wins costs `winWeight` more, which grows each day. Two wrestlers with 7 wins and 7 losses are drawn together on the last day by `sevenAll`.
-- **Yokozuna to komusubi:** each of their meetings has a usual day, in `dueDays`. Being early or late costs. When a yokozuna or ozeki has as many meetings with each other and with sekiwake left as there are days, `lastChance` pushes one in.
+- **Yokozuna to komusubi:** each of their meetings has a usual day, in `dueDays`. A bout that is early by some days costs `due.early` × days^1.5, and a late one gets cheaper by `due.late` a day. When a yokozuna or ozeki has as many meetings with each other and with sekiwake left as there are days, `lastChance` pushes one in.
 - **The chase:** from day 12, someone from lower down who is level with the leader, or one win behind, is drawn to a yokozuna or ozeki by `contender`, and to a sekiwake or komusubi by `contenderBelow` × that.
-- **Divisions apart:** 1,000 more, so divisions meet only to fix an odd number, or to test promotions near the end. A visitor costs `crossing.again` more for each visit so far, so that judges look for someone new. From day 13, a juryo wrestler who is not losing costs `crossing.notLosing` more as the opponent of a visitor from makushita.
+- **Divisions apart:** 1,000 more, so divisions meet only to fix an odd number, or to test promotions near the end. A juryo wrestler costs `crossing.again` more for each earlier visit to the top division, so that judges look for someone new. From day 13, a juryo wrestler who is not losing costs `crossing.notLosing` more as the opponent of a visitor from makushita.
+- **Tests for promotion:** on days 13 to 15, `tests` gives the chance that two of makushita 1 to 5 without a losing record go up to juryo.
 - **Luck:** a small bell-curve draw on each cost, larger from day 10, so that no two years have the same cards. The replay switches it off.
-- **Lower divisions:** no costs. Wrestlers with the same wins meet, neighbors first. When the number is odd, someone fights twice in those two days and rests in the next two. In the last days that becomes an eighth bout.
+- **Lower divisions:** no costs. Wrestlers with the same wins meet, neighbors first. When the number is odd, someone fights twice in those two days and rests in the next two. In the last days that becomes an eighth bout. `lastDay` is the chance that a late bout waits for day 15.
 - **Source:** ticket #27. The numbers were chosen mainly on the tournaments of 2023 and 2024, and those for the chase and for visitors on 2023 to 2026.
-- **Assumes:** the judges know the results of the day before. Only the top division's cards for days 1 to 13 are made earlier, before the bouts of the day before.
+- **Assumes:** the judges know the results of the day before. Only the top division's cards for days 1 to 13 are made earlier, before the bouts of the day before. The lower four divisions, and their visits to juryo, are planned for two days at once, and for three at the end.
 
 ## Calc 14: Fame of a Stable
 
@@ -145,3 +149,13 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Used by:** the recruits' choice in Calc 9.
 - **Source:** ticket #33. The numbers are first guesses.
 - **Assumes:** fame comes only from results. A master's own career adds nothing yet.
+
+## Calc 15: The Invented Start
+
+- **Code:** [game/src/world/start.ts](../game/src/world/start.ts)
+- **Level:** read from `start.levels` by the place on the first list, on straight lines between `start.places`, plus `start.levelSpread` × a bell-curve draw.
+- **Age:** the same way from `start.ages` and `start.ageSpread`, between 15 and 40.
+- **First list:** the real sizes of the divisions, with one yokozuna and two of each rank down to komusubi.
+- **Public comments:** `diary.voices` weighs who speaks about a weak yokozuna: a member of the council, a stable master or the press.
+- **Source:** first guesses. Every comparison leaves out the first 40 years, so they need not be exact.
+- **Assumes:** nobody has a past in the diary from before the start.

@@ -49,6 +49,12 @@ test("a world that needs too many names stops with a reason", () => {
   assert.ok(used.size > 2000, `${used.size}`);
 });
 
+test("a world too small for its divisions is refused", () => {
+  const small = settings();
+  small.start.wrestlers = 400;
+  assert.throws(() => newWorld(1, small), /at least 402 wrestlers/);
+});
+
 test("names are all different", () => {
   const { wrestlers, stables } = newWorld(4, settings());
   assert.equal(new Set(wrestlers.map(({ name }) => name)).size, wrestlers.length);

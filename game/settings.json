@@ -94,7 +94,8 @@
     "contenderBelow": 0.85,
     "crossing": { "place": 2, "win": 1, "again": 25, "notLosing": 25 },
     "chance": { "early": 0.6, "late": 13 },
-    "tests": [0.21, 0.42, 0.71]
+    "tests": [0.21, 0.42, 0.71],
+    "lastDay": 0.5
   },
   "ranking": {
     "sizes": [42, 28, 120, 160],

@@ -82,7 +82,7 @@ export function planWindow(
 
   const { pairs, alone } = lowerCard([...pool]);
   const bouts: PlannedBout[] = pairs.map((pair, index) => ({
-    day: pickDay(days, pair, index, luck),
+    day: pickDay(days, pair, index, tuning.lastDay, luck),
     pair,
   }));
   const early = (bout: PlannedBout) => {
@@ -116,13 +116,14 @@ function pickDay(
   days: readonly number[],
   [one]: readonly LowerFighter[],
   index: number,
+  lastDay: number,
   luck: Luck,
 ): number {
   if (days[0] === 1) return days[index % 2];
   const either = days[luck.below(2)];
   if (days.length === 2) return either;
   if (one.wins === 0 || one.losses === 0) return days[0];
-  return one.wins !== one.losses && luck.chance(0.5) ? days[2] : either;
+  return one.wins !== one.losses && luck.chance(lastDay) ? days[2] : either;
 }
 
 /** Who fights twice, to meet someone left alone: the nearest, from the lowest division. */

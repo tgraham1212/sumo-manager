@@ -8,12 +8,16 @@ files = [
     "game/src/careers/*.ts",
     "game/src/opponents/*.ts",
     "game/src/ranking/*.ts",
+    "game/src/realism/broken.ts",
     "game/src/realism/facts.ts",
+    "game/src/realism/fingerprint.ts",
     "game/src/realism/guard.ts",
     "game/src/realism/verdict.ts",
-    "game/src/stories/diary.ts",
+    "game/src/stories/*.ts",
+    "game/src/world/luck.ts",
+    "game/src/world/start.ts",
     "game/src/world/state.ts",
     "game/src/world/world.ts",
     "game/tools/run.ts",
 ]
-read = "9ff772e19b005693"
+read = "32888a3ed1c01191"

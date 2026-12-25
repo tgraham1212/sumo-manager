@@ -90,6 +90,7 @@ function startingWrestler(
 
 /** One yokozuna and two of each rank below it, then everyone in the order they were made. */
 function firstList(wrestlers: readonly Wrestler[]): Place[] {
+  if (wrestlers.length < 402) throw new Error("A world starts with at least 402 wrestlers");
   const sizes: [title: number, size: number][] = [
     [TITLE.yokozuna, 1],
     [TITLE.ozeki, 2],

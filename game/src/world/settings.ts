@@ -89,6 +89,7 @@ const SHAPE = {
     crossing: { place: 0, win: 0, again: 0, notLosing: 0 },
     chance: { early: 0, late: 0 },
     tests: [0, 0, 0],
+    lastDay: 0,
   },
   ranking: {
     sizes: list(4),

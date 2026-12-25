@@ -108,6 +108,19 @@ test("nobody jumps over a whole division", () => {
   }
 });
 
+test("a list that shrinks still lifts nobody from the lowest division to a salary", () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    // Jonidan is empty, and many leave, so the next list ends higher up.
+    const chance = luck(seed, "leaving", 0);
+    const old = invented(seed).filter(({ id }) => RANKS[id].title !== TITLE.jonidan && !chance.chance(0.3));
+    const { places } = next(old, Array.from({ length: 10 }, (_, i) => 1000 + i), seed);
+    for (const { id, rank } of places) {
+      if (RANKS[id]?.title !== TITLE.jonokuchi) continue;
+      assert.ok(!isSalaried(rank), `seed ${seed}: ${rankText(RANKS[id])} to ${rankText(rank)}`);
+    }
+  }
+});
+
 test("a small world keeps its lowest division", () => {
   for (const count of [420, 480, 510, 560]) {
     const { places } = next(invented(1).slice(0, count - 10), Array.from({ length: 10 }, (_, i) => 1000 + i));
