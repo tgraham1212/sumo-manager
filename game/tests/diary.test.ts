@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { entryFor } from "../src/careers/recruits.ts";
 import type { Cause, Entry } from "../src/stories/diary.ts";
 import { dateText } from "../src/world/calendar.ts";
-import type { World, Wrestler } from "../src/world/state.ts";
+import type { Wrestler } from "../src/world/state.ts";
 import { compareRanks, division, isSalaried, rankText, TITLE } from "../src/world/types.ts";
 import { runYears } from "./help.ts";
 
@@ -105,9 +105,6 @@ test("no turn is left out", () => {
       const name = `${who.name} from ${rankText(old)} to ${rankText(now)} in ${dateText(result.date)}`;
       if (isSalaried(now) && !isSalaried(old)) assert.ok(has(who, result.date, "salary won"), name);
       if (!isSalaried(now) && isSalaried(old)) assert.ok(has(who, result.date, "salary lost"), name);
-      if (now.title === TITLE.yokozuna && old.title !== TITLE.yokozuna) {
-        assert.ok(has(who, result.date, "new top rank"), name);
-      }
       if (old.title === TITLE.ozeki && now.title > TITLE.ozeki) {
         assert.ok(has(who, result.date, "dropped"), name);
       }
@@ -115,20 +112,15 @@ test("no turn is left out", () => {
         const turns = ["new top rank", "restored"];
         assert.ok(turns.some((turn) => has(who, result.date, turn)), name);
       }
+      if (old.title === TITLE.ozeki && now.title === TITLE.ozeki && result.wins < 8) {
+        assert.ok(has(who, result.date, "danger"), name);
+      }
+      const titles = who.results.slice(0, index + 1).map(({ rank }) => rank.title);
+      if (now.title < TITLE.maegashira && now.title < Math.min(...titles)) {
+        assert.ok(has(who, result.date, "new top rank"), name);
+      }
       const highest = Math.min(...who.results.slice(0, index + 1).map(({ rank }) => division(rank)));
       if (division(now) < highest) assert.ok(has(who, result.date, "new division"), name);
     });
   }
-});
-
-test("an old career can still be read", () => {
-  const early = (state: World) =>
-    state.wrestlers.find((who) => who.id >= state.settings.start.wrestlers && who.left)!;
-  const who = early(world);
-  assert.ok(who.joined.year <= world.settings.start.year + 1);
-  const before = JSON.stringify(who);
-  const again = runYears(11, 40).world.wrestlers[who.id]!;
-  assert.equal(JSON.stringify(again), before);
-  assert.equal(again.diary[0]?.turn, "joined");
-  assert.equal(again.diary.at(-1)?.turn, "retired");
 });

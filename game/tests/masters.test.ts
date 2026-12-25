@@ -4,6 +4,7 @@ import { findStables, NOBODY } from "../src/careers/offers.ts";
 import { ABROAD, arrivals } from "../src/careers/recruits.ts";
 import { luck } from "../src/world/luck.ts";
 import { newWorld } from "../src/world/start.ts";
+import { playTournament } from "../src/world/world.ts";
 import { settings } from "./help.ts";
 
 /** A new world with this many recruits at the door. */
@@ -16,7 +17,7 @@ function recruiting(count: number) {
 }
 
 test("a choice is recorded with its options", () => {
-  const { world, people, choices } = recruiting(2);
+  const { world, people, choices, signings } = recruiting(2);
   const ids = people.map(({ id }) => id);
   const first = choices.slice(0, world.stables.length);
   assert.deepEqual(first.map(({ stable }) => stable), world.stables.map(({ id }) => id));
@@ -25,6 +26,17 @@ test("a choice is recorded with its options", () => {
     assert.ok(options.includes(chosen));
     assert.ok(options.includes(NOBODY));
   }
+  // Every offer that a recruit received is there, and no other.
+  for (const { recruit, offers } of signings) {
+    assert.deepEqual(choices.filter(({ chosen }) => chosen === recruit).map(({ stable }) => stable), offers);
+  }
+
+  // The world keeps them.
+  const before = world.choices.length;
+  const { joined, date } = playTournament(world);
+  const kept = world.choices.slice(before);
+  assert.ok(joined.length > 0 && joined.every((id) => kept.some(({ chosen }) => chosen === id)));
+  assert.ok(kept.every((choice) => choice.date === date));
 });
 
 test("each recruit signs once, with someone who asked", () => {

@@ -57,7 +57,8 @@ interface Surprise {
   size: number; // 1 is rare, even among those who reached the top division
 }
 
-function surprise(who: Wrestler): Surprise | null {
+/** What nobody expected of a career, or null if it went as most do. */
+export function surprise(who: Wrestler): Surprise | null {
   const { results } = who;
   const won = championships(who);
   if (results.length === 0 || won.length >= GREAT) return null;
@@ -237,7 +238,9 @@ function climb(who: Wrestler, say: Voice): string[] {
 
   const deed = (result: Result): string =>
     `${fought(result, say)}${result.champion ? " and the division's title" : ""} ${say.on(result.date)}`;
-  if (before.length <= 8) {
+  if (!last) {
+    told.push("They already had a salary when this world began.");
+  } else if (before.length <= 8) {
     told.push(`It took only ${plural(before.length, "tournament")} to win a salary: ${deed(last)} put ${who.name} in ${say.rank(TITLE.juryo)}.`);
   } else if (before.length <= 30) {
     told.push(`After ${count(before.length)} tournaments, ${deed(last)} earned ${who.name} a place in ${say.rank(TITLE.juryo)}.`);
@@ -251,6 +254,7 @@ function climb(who: Wrestler, say: Voice): string[] {
 
   const top = results.findIndex(({ rank }) => division(rank) === 0);
   if (top < 0) return [...told, ...nearly(who, say)];
+  if (top === 0) return told; // there when this world began
   const deciding = results[top - 1];
   const wait = top - paid;
   const lost = entries(who, "salary lost").filter(({ date }) => isBefore(date, deciding.date)).length;

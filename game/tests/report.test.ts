@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type FactRow, factRows } from "../src/realism/facts.ts";
+import { type FactRow, factRows, START_UP_YEARS } from "../src/realism/facts.ts";
 import { note, reigns } from "../src/realism/notes.ts";
 import { reportPage } from "../src/realism/page.ts";
-import { pickCareers, tellCareer } from "../src/stories/tell.ts";
+import { pickCareers, surprise, tellCareer } from "../src/stories/tell.ts";
 import { ageAt } from "../src/world/calendar.ts";
 import type { World } from "../src/world/state.ts";
 import { division } from "../src/world/types.ts";
@@ -11,10 +11,16 @@ import { newWorld } from "../src/world/start.ts";
 import { playTournament } from "../src/world/world.ts";
 import { settings } from "./help.ts";
 
-const START_UP = 40;
-const YEARS = START_UP + 50; // facts need five stretches of ten years
+const START_UP = START_UP_YEARS;
+const YEARS = START_UP + 60; // facts need five stretches of ten years, and a diary must last 100
 const world = newWorld(2, settings());
-const notes = Array.from({ length: 6 * YEARS }, () => note(world, playTournament(world)));
+/** Each career as it was when it ended. */
+const ended = new Map<number, string>();
+const notes = Array.from({ length: 6 * YEARS }, () => {
+  const played = playTournament(world);
+  for (const id of played.left) ended.set(id, career(world.wrestlers[id]!));
+  return note(world, played);
+});
 const run = { seed: world.seed, notes, yokozuna: reigns(world, notes) };
 const from = world.settings.start.year + START_UP;
 const rows = factRows([run], START_UP);
@@ -29,12 +35,24 @@ const page = (changes: Partial<FactRow> = {}): string =>
 const titles = ({ results }: World["wrestlers"][number]): number =>
   results.filter(({ champion, rank }) => champion && division(rank) === 0).length;
 
+function career({ results, diary }: World["wrestlers"][number]): string {
+  return JSON.stringify({ results, diary });
+}
+
+test("a career can still be read a century later", () => {
+  const old = world.wrestlers.filter(({ id, joined }) => id >= world.settings.start.wrestlers && joined.year === world.settings.start.year);
+  assert.ok(old.length > 40 && YEARS >= 100, `${old.length} joined in the first year`);
+  for (const { diary } of old) assert.deepEqual([diary[0]?.turn, diary.at(-1)?.turn], ["joined", "retired"]);
+  for (const who of world.wrestlers) if (who.left) assert.equal(career(who), ended.get(who.id), who.name);
+});
+
 test("three careers are told", () => {
   const picked = pickCareers(world, from);
   assert.equal(new Set(picked).size, 3);
   const others = world.wrestlers.filter(({ joined, left }) => left && joined.year >= from);
   assert.equal(titles(picked[0]), Math.max(...others.map(titles)), "the first won the most titles");
   assert.equal(titles(picked[1]), 0, "the second was no champion");
+  assert.ok(surprise(picked[2]!)!.size >= 1, "the third surprised");
 
   for (const who of picked) {
     const { title, sentences } = tellCareer(world, who);
@@ -61,6 +79,11 @@ test("every career told happened that way", () => {
     const [first, last] = [who.joined.year, who.left?.date.year ?? 0];
     for (const [, year] of text.matchAll(/[a-z] (\d{4})\b/g)) assert.ok(+year >= first && +year <= last, `${year}: ${text}`);
   }
+});
+
+test("a wrestler of the invented start can be told too", () => {
+  const starters = world.wrestlers.slice(0, world.settings.start.wrestlers);
+  for (const who of starters) assert.doesNotMatch(tellCareer(world, who).sentences.join(" "), /undefined|NaN|null|  | ,/);
 });
 
 test("all seventeen facts are listed", () => {
@@ -98,6 +121,7 @@ test("the page needs nothing from outside", () => {
 });
 
 test("the first forty years are left out", () => {
+  assert.equal(START_UP, 40);
   for (const who of pickCareers(world, from)) assert.ok(who.joined.year >= from);
   // Whatever happened in the start-up years changes no fact.
   const upset = structuredClone(run);
