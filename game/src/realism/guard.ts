@@ -1,6 +1,7 @@
 // Stops a world that has become impossible: a broken rule of sumo, an impossible number, or a turn
 // in a career without a cause. These are faults in the program, and never a matter of tuning.
 
+import { ABROAD } from "../careers/recruits.ts";
 import { ageAt, dateText, DAYS } from "../world/calendar.ts";
 import { HIGHEST_LEVEL, LOWEST_LEVEL, type World, type Wrestler } from "../world/state.ts";
 import { compareRanks, division, isSalaried, TITLE } from "../world/types.ts";
@@ -22,6 +23,7 @@ export function guard(world: World, played: Played): void {
   checkList(world, played, stop);
   for (const { id } of played.list) checkPerson(world.wrestlers[id], world, played, stop);
   for (const stable of world.stables) checkNumbers(stable, stop);
+  checkAbroad(world, played, stop);
 }
 
 type Stop = (fault: string, ids?: readonly number[]) => never;
@@ -114,6 +116,18 @@ function checkList(world: World, { list, entrants, joined }: Played, stop: Stop)
     }
   }
   for (const id of joined) if (!seen.has(id)) stop("a recruit is missing from the list", [id]);
+}
+
+/** Each stable has one place for a wrestler from abroad. */
+function checkAbroad({ wrestlers }: World, { list }: Played, stop: Stop): void {
+  const taken = new Map<number, number>();
+  for (const { id } of list) {
+    const { route, stable } = wrestlers[id];
+    if (route !== ABROAD) continue;
+    const other = taken.get(stable);
+    if (other !== undefined) stop("a stable has more than one wrestler from abroad", [other, id]);
+    taken.set(stable, id);
+  }
 }
 
 function checkPerson(who: Wrestler, world: World, { date }: Played, stop: Stop): void {

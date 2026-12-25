@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ABROAD } from "../src/careers/recruits.ts";
 import { IMPOSSIBLE } from "../src/realism/broken.ts";
 import { guard } from "../src/realism/guard.ts";
 import { newWorld } from "../src/world/start.ts";
@@ -77,6 +78,11 @@ test("each kind of fault is noticed", () => {
     [/a pressure of NaN/, (world) => (world.wrestlers[0]!.pressure = NaN)],
     [/a will of Infinity/, (world) => (world.wrestlers[0]!.will = Infinity)],
     [/a fame of NaN/, (world) => (world.stables[3]!.fame = NaN)],
+    [/more than one wrestler from abroad/, (world) => {
+      const [one, other] = world.list.map(({ id }) => world.wrestlers[id]!);
+      Object.assign(one!, { stable: 3, route: ABROAD });
+      Object.assign(other!, { stable: 3, route: ABROAD });
+    }],
     [/a form of 9/, (world) => (world.wrestlers[0]!.form = 9)],
     [/has no stable/, (world) => (world.wrestlers[0]!.stable = 45)],
     [/an age of/, (world) => (world.wrestlers[0]!.birth.year = 1900)],
