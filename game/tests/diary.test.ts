@@ -7,7 +7,7 @@ import type { World, Wrestler } from "../src/world/state.ts";
 import { compareRanks, division, isSalaried, rankText, TITLE } from "../src/world/types.ts";
 import { runYears } from "./help.ts";
 
-const { world, played } = runYears(11, 30);
+const { world, played } = runYears(14, 30);
 const all = world.wrestlers.flatMap((who) => who.diary.map((entry) => ({ who, entry })));
 
 /** The result of the tournament that an entry belongs to. */
@@ -65,7 +65,7 @@ test("a cause names something that happened", () => {
       case "voice":
         return /Council|master|press/.test(cause.who);
       case "pressure":
-        return result!.rank.title === TITLE.yokozuna && result!.wins < 10 && cause.tournaments >= 1;
+        return result!.rank.title === TITLE.yokozuna && result!.wins < 10 && cause.steps >= 1;
       case "leaving":
         return who.left?.reason === cause.reason && who.results.length === cause.tournaments;
     }
@@ -127,7 +127,7 @@ test("an old career can still be read", () => {
   const who = early(world);
   assert.ok(who.joined.year <= world.settings.start.year + 1);
   const before = JSON.stringify(who);
-  const again = runYears(11, 40).world.wrestlers[who.id]!;
+  const again = runYears(14, 40).world.wrestlers[who.id]!;
   assert.equal(JSON.stringify(again), before);
   assert.equal(again.diary[0]?.turn, "joined");
   assert.equal(again.diary.at(-1)?.turn, "retired");

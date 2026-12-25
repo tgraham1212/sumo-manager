@@ -47,7 +47,7 @@ export function holdTournament(
   settings: Settings["opponents"],
 ): Outcome {
   const everyone = entrants.map(({ id, stable, rank }, place): Contestant => ({
-    id, stable, rank, place, wins: 0, losses: 0, met: new Set(), visits: 0, eighth: false,
+    id, stable, rank, place, wins: 0, losses: 0, met: new Set(), visits: 0, eighth: false, ahead: false,
     after: [{ wins: 0, losses: 0 }], extra: "",
   }));
   const byId = new Map(everyone.map((one) => [one.id, one]));

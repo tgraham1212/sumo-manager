@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ABROAD } from "../src/careers/recruits.ts";
+import { luck } from "../src/world/luck.ts";
+import { ringName } from "../src/world/names.ts";
 import { newWorld } from "../src/world/start.ts";
 import { compareRanks, division } from "../src/world/types.ts";
 import { settings } from "./help.ts";
@@ -15,6 +18,35 @@ test("a new world has its stables and wrestlers", () => {
     }
     assert.deepEqual(world.wrestlers.map(({ id }) => id), world.wrestlers.map((_, index) => index));
   }
+});
+
+test("a stable starts with one wrestler from abroad at most", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const world = newWorld(seed, settings());
+    const homes = world.wrestlers.filter(({ route }) => route === ABROAD).map(({ stable }) => stable);
+    assert.equal(new Set(homes).size, homes.length, `seed ${seed}`);
+    assert.ok(homes.length > 20, `seed ${seed}: ${homes.length}`);
+  }
+});
+
+test("nobody joined before the age of 15", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    for (const { name, birth, joined } of newWorld(seed, settings()).wrestlers) {
+      const months = 12 * (joined.year - birth.year) + joined.month - birth.month;
+      assert.ok(months >= 180, `seed ${seed}: ${name} joined after ${months} months`);
+    }
+  }
+});
+
+test("a world that needs too many names stops with a reason", () => {
+  const few = settings();
+  few.start.stables = 60;
+  assert.throws(() => newWorld(1, few), /names/);
+  const used = new Set<string>();
+  assert.throws(() => {
+    for (let i = 0; i < 10_000; i++) used.add(ringName(used, luck(1, "names", i)));
+  }, /names/);
+  assert.ok(used.size > 2000, `${used.size}`);
 });
 
 test("names are all different", () => {

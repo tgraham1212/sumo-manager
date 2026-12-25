@@ -28,7 +28,7 @@ const three = (total: number): [number, number, number] => {
   const each = Math.floor(total / 3);
   return [each, total - 2 * each, each];
 };
-const { sekiwake, komusubi, maegashira, juryo, ozeki } = TITLE;
+const { sekiwake, komusubi, maegashira, juryo, ozeki, yokozuna } = TITLE;
 
 test("ozeki odds follow the table", () => {
   // Wins, then the chance with 0 to 2, 3, and 4 or more ozeki in place.
@@ -115,4 +115,10 @@ test("the list promotes as often as the table says", () => {
   const strong = candidate(1, run([ozeki, 12], [ozeki, 13, true]));
   count([hopeful, ...ordinary], 2, "ozeki", 0.8);
   count([strong, ...ordinary], 1, "yokozuna", 0.6);
+  // Those who hold the rank already make it harder.
+  const inPlace = (title: number, many: number) =>
+    Array.from({ length: many }, (_, i) => candidate(10 + i, run([title, 10])));
+  count([...inPlace(ozeki, 3), hopeful, ...ordinary], 2, "ozeki", 0.6);
+  count([...inPlace(ozeki, 4), hopeful, ...ordinary], 2, "ozeki", 0.35);
+  count([...inPlace(yokozuna, 1), strong, ...ordinary], 1, "yokozuna", 0.35);
 });

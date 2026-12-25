@@ -25,14 +25,14 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Code:** `ozekiChance` in [game/src/ranking/promotion.ts](../game/src/ranking/promotion.ts)
 - **Rule:** the wins of the last three tournaments, and the ozeki already in place, give a chance from a table. The table `ranking.ozekiOdds` has a row for 32, 33 and 34 wins, and `ranking.ozekiLowerOdds`, for a run that started lower, one for 33, 34 and 35. The columns are for up to 2, for 3, and for 4 or more ozeki. More wins than the last row always succeed.
 - **Needs:** a winning record at sekiwake or komusubi in the latest tournament. A run that started lower also needs a title, unless it has 36 wins or more.
-- **Source:** the owner's tables from the decision on version one. There is no official rule, only a custom of about 33 wins.
+- **Source:** the owner's tables in ticket #26. There is no official rule, only a custom of about 33 wins.
 - **Assumes:** tournaments as ozeki, and those before a drop from ozeki, do not count towards a new run.
 
 ## Calc 4: Becoming Yokozuna
 
 - **Code:** `yokozunaChance` in [game/src/ranking/promotion.ts](../game/src/ranking/promotion.ts)
 - **Rule:** two titles in a row as ozeki always succeed. One title in two tournaments gives a chance by total wins, from 24 wins up, in `ranking.yokozunaOdds`, or `ranking.yokozunaOddsWhenNone` when there is no yokozuna. No title gives none.
-- **Source:** the owner's table from the decision on version one. The council's published guideline is two titles in a row or a result as good.
+- **Source:** the owner's table in ticket #26. The council's published guideline is two titles in a row or a result as good.
 - **Assumes:** character is not judged yet.
 
 ## Calc 5: Moves on the Ranking List
@@ -41,9 +41,10 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Top two divisions:** deserved place = old place − 4 × (wins − 7.5), where two places make one rank. Eight wins therefore gain one rank, and each further win gains two.
 - **Lower divisions:** the ranks gained or lost come from the table `ranking.lowerMoves`, by wins and by the place in the division, read on straight lines between its columns. A won eighth bout counts as 0.4 of a win.
 - **Order:** everyone is sorted by deserved place. A winning record never lowers a wrestler and a losing one never raises them, unless nobody else is left for a place.
-- **Close calls:** when someone with a better record would still stay just behind, the committee may let them pass. The chance comes from `ranking.closeCalls`, by both records, by which part of the list is involved, and by how far apart the two are.
-- **Salaries:** nobody from below makushita 15 rises to juryo, however good the record. In 23 real lists from 2023 to 2026, nobody did.
-- **Titles:** at least two sekiwake and two komusubi. More are made only for records that demand it.
+- **Playoffs:** the champion stands just above everyone tied with them.
+- **Close calls:** when two wrestlers of different records deserve nearly the same place, the committee may put either first. The chance that the lower one passes comes from `ranking.closeCalls`, by both records, by which part of the list is involved, and by how far apart the two are. It is below 100% for some who are just ahead.
+- **Limits, however good the record:** nobody from juryo rises above maegashira 13 (`highestNewMaegashira`), nobody from below makushita 15 rises to juryo (`lowestNewJuryo`), and nobody jumps over a whole division. In 23 real lists from 2023 to 2026, nobody passed the last two.
+- **Titles:** at least two sekiwake and two komusubi. A komusubi with `komusubiUp` wins, 11, always becomes sekiwake. When a sekiwake place is open, someone from lower down passes a winning komusubi only if their deserved place is above `jumpKomusubi`. A third komusubi is made only above `extraKomusubi`.
 - **Source:** ticket #26, and counts from real lists of 2015 to 2026. A few close calls that hardly ever happen were filled in by judgement.
 - **Checked against:** real lists of 2023 to 2026, by `game/tools/replay-ranking.ts` on the owner's PC.
 - **Assumes:** an absence counts as a loss for the ranking, though it is stored separately. Real lists drop a wrestler who missed everything about 5 to 10 ranks further than ours.
@@ -124,14 +125,15 @@ Every formula in the game has a section here. A change to a formula changes its 
 
 - **Code:** [game/src/opponents/top.ts](../game/src/opponents/top.ts), and [matching.ts](../game/src/opponents/matching.ts), which finds the cheapest card
 - **Idea:** each day, every pair that may meet in the top two divisions gets a cost, and the card with the lowest total is chosen. A pair that may not meet has no price at all.
-- **Usual pairs:** (places apart)² / `near`, so neighbors are cheapest. From day 10, a difference in wins costs more each day, and two wrestlers with 7 wins and 7 losses are drawn together on the last day.
-- **Yokozuna to komusubi:** each of their meetings has a usual day, in `dueDays`. Being early or late costs, and a meeting of the highest ranks that would otherwise be lost is pushed in.
-- **The chase:** from day 12, someone from lower down who is level with the leader, or one win behind, is likely to meet a yokozuna or ozeki.
-- **Divisions apart:** 1,000 more, so divisions meet only to fix an odd number, or to test promotions near the end.
+- **Day 1:** fixed for the highest ranks. Each yokozuna meets a komusubi, the lowest first, and the others above maegashira meet the highest maegashira in order.
+- **Usual pairs:** (places apart)² / `near`, so neighbors are cheapest. From day 10, a difference in wins costs `winWeight` more, which grows each day. Two wrestlers with 7 wins and 7 losses are drawn together on the last day by `sevenAll`.
+- **Yokozuna to komusubi:** each of their meetings has a usual day, in `dueDays`. Being early or late costs. When a yokozuna or ozeki has as many meetings with each other and with sekiwake left as there are days, `lastChance` pushes one in.
+- **The chase:** from day 12, someone from lower down who is level with the leader, or one win behind, is drawn to a yokozuna or ozeki by `contender`, and to a sekiwake or komusubi by `contenderBelow` × that.
+- **Divisions apart:** 1,000 more, so divisions meet only to fix an odd number, or to test promotions near the end. A visitor costs `crossing.again` more for each visit so far, so that judges look for someone new. From day 13, a juryo wrestler who is not losing costs `crossing.notLosing` more as the opponent of a visitor from makushita.
 - **Luck:** a small bell-curve draw on each cost, larger from day 10, so that no two years have the same cards. The replay switches it off.
-- **Lower divisions:** no costs. Wrestlers with the same wins meet, neighbors first.
-- **Source:** ticket #27. The numbers were chosen mainly on the tournaments of 2023 and 2024.
-- **Assumes:** the judges know results up to two days earlier for most cards, and up to the day before near the end.
+- **Lower divisions:** no costs. Wrestlers with the same wins meet, neighbors first. When the number is odd, someone fights twice in those two days and rests in the next two. In the last days that becomes an eighth bout.
+- **Source:** ticket #27. The numbers were chosen mainly on the tournaments of 2023 and 2024, and those for the chase and for visitors on 2023 to 2026.
+- **Assumes:** the judges know the results of the day before. Only the top division's cards for days 1 to 13 are made earlier, before the bouts of the day before.
 
 ## Calc 14: Fame of a Stable
 

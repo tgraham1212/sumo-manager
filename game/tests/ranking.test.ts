@@ -97,6 +97,17 @@ test("a perfect record earns a salary only from makushita 15 or higher", () => {
   }
 });
 
+test("nobody jumps over a whole division", () => {
+  // In 23 real lists from 2023 to 2026, nobody did, whatever the record.
+  const everyone = invented(1);
+  for (const [title, number] of [[TITLE.jonokuchi, 1], [TITLE.jonokuchi, 20], [TITLE.jonidan, 1], [TITLE.jonidan, 60]]) {
+    const id = idOf(title, number);
+    const { places } = next(withResult(everyone, id, result(RANKS[id], 7, { champion: true, playoff: true })));
+    const rank = places.find((place) => place.id === id)!.rank;
+    assert.equal(rank.title, title - 1, `${rankText(RANKS[id])} to ${rankText(rank)}`);
+  }
+});
+
 test("a small world keeps its lowest division", () => {
   for (const count of [420, 480, 510, 560]) {
     const { places } = next(invented(1).slice(0, count - 10), Array.from({ length: 10 }, (_, i) => 1000 + i));

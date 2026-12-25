@@ -33,8 +33,8 @@ interface Waiting extends Standing {
 /**
  * Gives each rank to one of the standings, which are in the order of the old list.
  * A winning record never lowers a rank. A losing one never raises it while anyone else is left.
- * Nobody from below the top division goes above one maegashira rank, and nobody from below one
- * makushita rank wins a salary, however good the record.
+ * Nobody from below the top division goes above one maegashira rank, nobody from below one makushita
+ * rank wins a salary, and nobody jumps over a whole division, however good the record.
  */
 export function fill(
   ranks: readonly Rank[],
@@ -44,8 +44,10 @@ export function fill(
 ): Standing[] {
   const ceiling = ranks.findIndex((rank) => rank.number >= highestNewMaegashira);
   const unpaid = Math.max(0, ranks.findIndex((rank) => !isSalaried(rank)));
+  const firstOf = (title: number) => Math.max(0, ranks.findIndex((rank) => rank.title >= title));
   const highest = ({ title, number }: Rank): number => {
     if (title <= TITLE.maegashira) return 0;
+    if (title >= TITLE.jonidan) return firstOf(title - 1);
     return title <= TITLE.juryo || (title === TITLE.makushita && number <= lowestNewJuryo) ? ceiling : unpaid;
   };
   let same = 0; // the first of these ranks that is not above the old one

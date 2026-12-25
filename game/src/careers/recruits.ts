@@ -39,7 +39,8 @@ const STAGES = [1, 2, 4, 8, 16, 32];
 export function arrivals(world: World, date: DateOnly, luck: Luck): Wrestler[] {
   const { recruits } = world.settings;
   const share = recruits.months[(date.month - 1) / 2] / total(recruits.months);
-  const names = new Set(world.wrestlers.filter(({ left }) => !left).map(({ name }) => name));
+  const active = world.wrestlers.filter(({ left }) => !left);
+  const names = new Set([...active.map(({ name }) => name), ...world.stables.map(({ master }) => master)]);
   const people: Wrestler[] = [];
   const takePlace = placesLeft(world, date.year);
   recruits.routes.forEach((weight, route) => {

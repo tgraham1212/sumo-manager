@@ -64,14 +64,31 @@ test("stables with a better name attract more", () => {
   assert.ok(byName.length > 1.15 * expected, `${byName.length}, and ${expected} by luck alone`);
 });
 
+test("a name counts as the reason only when it is better than the others", () => {
+  for (const { world } of worlds) {
+    // In the first tournament no stable has any fame yet.
+    const first = world.wrestlers.filter(({ id, joined }) => id >= world.settings.start.wrestlers &&
+      joined.year === world.settings.start.year && joined.month === 1);
+    assert.ok(first.length > 0);
+    for (const { name, diary } of first) {
+      const cause = diary[0]?.causes.find(({ why }) => why === "offers");
+      assert.ok(cause?.why === "offers" && cause.reason !== "name", name);
+    }
+  }
+});
+
+test("a recruit never takes the name of a stable master", () => {
+  for (const { world } of worlds) {
+    const masters = new Set(world.stables.map(({ master }) => master));
+    for (const { name } of world.wrestlers) assert.ok(!masters.has(name), name);
+  }
+});
+
 test("a stable has one place for a wrestler from abroad", () => {
   for (const { world } of worlds) {
     for (const stable of world.stables) {
-      const foreign = world.wrestlers.filter(
-        (who) => who.stable === stable.id && who.route === ABROAD && !who.left && who.results.length < 100,
-      );
-      const recruited = foreign.filter(({ id }) => id >= world.settings.start.wrestlers);
-      assert.ok(recruited.length <= 1, `${stable.name}: ${recruited.length}`);
+      const foreign = world.wrestlers.filter((who) => who.stable === stable.id && who.route === ABROAD && !who.left);
+      assert.ok(foreign.length <= 1, `${stable.name}: ${foreign.length}`);
     }
   }
 });

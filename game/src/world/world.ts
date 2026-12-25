@@ -143,7 +143,7 @@ function record(
         write(who, last, "comment", rank, [
           byRecord(result),
           { why: "voice", who: voice },
-          { why: "pressure", tournaments: who.pressure },
+          { why: "pressure", steps: who.pressure },
         ]);
       }
     }
