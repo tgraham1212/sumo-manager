@@ -3,16 +3,18 @@ import { test } from "node:test";
 import { NOBODY } from "../src/careers/offers.ts";
 import { ABROAD, entryFor, specialRank } from "../src/careers/recruits.ts";
 import { rankText } from "../src/world/types.ts";
-import { runYears } from "./help.ts";
+import { newWorld } from "../src/world/start.ts";
+import { type Played, playTournament } from "../src/world/world.ts";
+import { mean, runYears, settings } from "./help.ts";
 
 const worlds = [1, 2].map((seed) => runYears(seed, 20));
 const recruits = worlds.flatMap(({ world }) => world.wrestlers.slice(world.settings.start.wrestlers));
 
 test("about sixty-one join each year", () => {
-  for (const { played } of worlds) {
-    const joined = played.reduce((sum, { joined }) => sum + joined.length, 0);
-    assert.ok(joined >= 1160 && joined <= 1280, `${joined} in 20 years`);
-  }
+  const yearly = worlds.map(({ played }) => played.reduce((sum, { joined }) => sum + joined.length, 0) / 20);
+  assert.ok(mean(yearly) >= 58 && mean(yearly) <= 64, yearly.join());
+  // One world of 20 years moves by about 1.7 a year through luck alone.
+  for (const one of yearly) assert.ok(one > 55 && one < 67, yearly.join());
 });
 
 test("a recruit has a past", () => {
@@ -25,6 +27,25 @@ test("a recruit has a past", () => {
   }
   assert.ok(recruits.some(({ past }) => past.length > 0));
   assert.ok(new Set(recruits.map(({ route }) => route)).size === 5);
+});
+
+test("after a year a recruit stands where the rating scale says", () => {
+  // The scale has 30 to 40 for a typical teenager and 100 for a typical university recruit.
+  const [teenagers, graduates]: number[][] = [[], []];
+  const world = newWorld(3, settings());
+  const played: Played[] = [];
+  for (let i = 0; i < 6 * 20; i++) {
+    played.push(playTournament(world));
+    for (const id of played.at(-6)?.joined ?? []) {
+      const { left, route, level } = world.wrestlers[id]!;
+      if (!left && route <= 1) teenagers!.push(level);
+      if (!left && route === 3) graduates!.push(level);
+    }
+  }
+  const middle = (levels: number[]) => levels.sort((a, b) => a - b)[Math.floor(levels.length / 2)]!;
+  assert.ok(teenagers!.length > 500 && graduates!.length > 100);
+  assert.ok(middle(teenagers!) >= 30 && middle(teenagers!) <= 40, `teenagers: ${middle(teenagers!)}`);
+  assert.ok(Math.abs(middle(graduates!) - 100) <= 5, `graduates: ${middle(graduates!)}`);
 });
 
 test("an amateur stage has only so many places", () => {

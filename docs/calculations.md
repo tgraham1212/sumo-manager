@@ -92,7 +92,8 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Special entry:** for those under 25. The last eight of three adult events start at the bottom of makushita, the last sixteen at the bottom of sandanme, and so do the last four of the high-school championships.
 - **Offers:** a master's guess = level + `offers.guessSpread` × a bell-curve draw. In each round, each master asks the recruit with the highest guess, if it is above `crowdWeight` × (people in the stable − `comfortable`) − `patience` × rounds so far. A fuller house therefore asks for more.
 - **Choice:** a recruit with several offers draws one, weighted by name × room. Name = e^(`nameWeight` × how far ln(1 + fame) is above the average stable, in spreads). Room = e^(−(people above `comfortable`) / `crowdAvoid`). Calc 14 explains fame.
-- **Source:** ticket #32, from the recruits of 2022 to 2026.
+- **Levels:** `recruits.levels` are set so that after a year a typical teenager stands at 30 to 40 and a typical university recruit at 100, as the rating scale says.
+- **Source:** ticket #32, from the recruits of 2022 to 2026, and the rating scale of ticket #40.
 - **Assumes:** one wrestler from abroad for each stable. None arrive when every place is taken.
 
 ## Calc 10: Margin for Luck
