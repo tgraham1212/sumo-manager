@@ -1,5 +1,5 @@
-# Development tools for the project: checks and their tests. The game itself will be written
-# in TypeScript, and nothing here is part of it.
+# Development tools for the project: checks and their tests. The game itself is written in
+# TypeScript, in game/, and nothing here is part of it.
 
 [project]
 name = "sumo-manager-tools"
