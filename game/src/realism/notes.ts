@@ -16,6 +16,7 @@ export interface Note {
   onList: { yokozuna: number; ozeki: number };
   salaried: number;
   inTopFive: number; // salaried wrestlers in the five stables that have the most
+  stables: number;
   // What happened in the tournament.
   champion: { id: number; wins: number; title: number }; // of the top division
   /** For each yokozuna, bouts against maegashira and how many were lost. */
@@ -65,6 +66,7 @@ export function note(world: World, played: Played): Note {
     onList: { yokozuna: ranked(TITLE.yokozuna), ozeki: ranked(TITLE.ozeki) },
     salaried: salaried.length,
     inTopFive: inTopFive(salaried.map(({ id }) => world.wrestlers[id].stable)),
+    stables: world.stables.length,
     champion: { id: champion.id, wins: tally(champion.id).wins, title: champion.rank.title },
     yokozuna: holding(TITLE.yokozuna).map(({ id }) => ({ id, ...againstMaegashira(id, played) })),
     losingYokozuna: holding(TITLE.yokozuna).filter(({ id }) => tally(id).losses >= 8).length,

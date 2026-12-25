@@ -45,7 +45,7 @@ const ANSWERS: { answer: Answer; mark: string; word: string; meaning: string }[]
     answer: "not simulated yet",
     mark: "none",
     word: "Not simulated yet",
-    meaning: "The game does not do this yet, so there is nothing to compare.",
+    meaning: "The game does not do this yet, or its number never changes.",
   },
   { answer: "pass", mark: "white", word: "Pass", meaning: "Where real sumo most likely lies." },
 ];
@@ -137,7 +137,7 @@ function factRow(row: FactRow, above: Answer | undefined, hasLimits: boolean): s
   const cell = (label: string, text: string) => `<td data-label="${label}">${text}</td>`;
   const simulated =
     row.answer === "not simulated yet"
-      ? "–"
+      ? safe(row.simulated)
       : `<b>${safe(row.simulated)}</b> <span class="margin">${safe(row.margin)}</span>`;
   return `<tr class="fact ${mark}${isFirst ? " tier" : ""}">
 <td class="answer">${star(row.answer)}${word}</td>

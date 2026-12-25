@@ -30,6 +30,7 @@ const usual: Note = {
   firstSalaries: 0,
   salaried: 70,
   inTopFive: 21,
+  stables: 45,
 };
 
 /** Notes for whole years from the year 2000. Each year repeats the six tournaments given. */
@@ -82,6 +83,31 @@ test("the must-pass facts come first, in the order of the table, then the five c
     "Ozeki in danger who save the rank",
     "Dropped ozeki who win it straight back",
   ]);
+  // The real numbers and ranges the owner decided, in tickets #25 and #36.
+  assert.deepEqual(rows.map(({ today, narrow, wide }) => [today, narrow, wide]), [
+    ["12.7", "13.3 to 13.8", "12.6 to 14"],
+    ["5%", "11 to 22%", "4 to 31%"],
+    ["4.2", "3.2 to 3.8", "2.4 to 4.4"],
+    ["49%", "8 to 26%", "0 to 50%"],
+    ["1.4", "1.9 to 2.5", "1.4 to 2.8"],
+    ["2.4", "3 to 3.7", "2.4 to 4.3"],
+    ["4.3", "3.4 to 5.4", "2 to 7"],
+    ["11", "9 to 11", "6 to 12"],
+    ["24%", "12 to 17%", "6 to 24%"],
+    ["–", "10 to 40%", "0 to 50%"],
+    ["3.6", "3.5 to 3.8", "3.25 to 4"],
+    ["10.4", "10.7 to 12.2", "9.5 to 12.9"],
+    ["11%", "7 to 11%", "6 to 13%"],
+    ["632, now 594", "–", "500 to 800"],
+    ["61", "53 to 70", "judged by all wrestlers"],
+    ["44, now 45", "40 to 50", "35 to 55"],
+    ["37%", "32 to 38%", "31 to 39%"],
+    ["0.4%", "0 to 2%", "only warns"],
+    ["3", "2 to 4", "only warns"],
+    ["20%", "15 to 25%", "only warns"],
+    ["75%", "65 to 85%", "only warns"],
+    ["27%", "15 to 45%", "only warns"],
+  ]);
   for (const { name, answer } of rows) {
     const missing = name.includes("missing") || name === "Number of stables";
     assert.equal(answer, missing ? "not simulated yet" : "not enough evidence", name);
@@ -119,6 +145,8 @@ test("each fact is measured as the real ones were counted", () => {
 });
 
 test("a fact far out fails, but the five checks and the number of recruits only warn", () => {
+  const stables = shown("Number of stables", () => ({}));
+  assert.deepEqual([stables.simulated, stables.answer], ["45", "not simulated yet"]); // it never changes
   assert.equal(shown("All wrestlers", () => ({ wrestlers: 900 })).answer, "fail");
   assert.equal(shown("All wrestlers", () => ({ wrestlers: 799 })).answer, "pass");
   assert.equal(shown("Recruits a year", () => ({ recruits: 40 })).answer, "warning");
@@ -201,7 +229,7 @@ test("a note counts what happened in one tournament", () => {
     { results: [result(juryo, 3, 12)], next: makushita, level: 80, stable: 6 },
   ];
   const wrestlers = people.map(({ results, level, stable }, id) => ({ id, results, level, stable }));
-  const world = { wrestlers } as unknown as World;
+  const world = { wrestlers, stables: people.slice(0, 7) } as unknown as World;
   const bout = (east: number, west: number, winner: number, day = 1) => ({ day, east, west, winner, extraFor: -1 });
   const played = {
     date: { year: 2001, month: 1, day: 14 },
@@ -229,6 +257,7 @@ test("a note counts what happened in one tournament", () => {
     onList: { yokozuna: 2, ozeki: 2 },
     salaried: 8, // all but the last
     inTopFive: 6, // two from the first stable
+    stables: 7,
     champion: { id: 0, wins: 14, title: yokozuna },
     yokozuna: [{ id: 0, met: 1, lost: 0 }, { id: 1, met: 1, lost: 1 }],
     losingYokozuna: 1,

@@ -70,7 +70,19 @@ test("all seventeen facts are listed", () => {
   assert.ok(html.includes("Bouts &lt;b&gt; &amp; more"), "every text is escaped");
   const count = (text: string): number => html.split(text).length - 1;
   assert.equal(count('<tr class="fact'), rows.length, "each fact has one row");
-  for (const { name } of rows.slice(1)) assert.ok(html.includes(name.replaceAll("&", "&amp;")), name);
+  // Each row shows its own simulated number, margin, real number and ranges.
+  const cells = html.split('<tr class="fact').slice(1);
+  for (const { name, simulated, margin, today, narrow, wide, answer, mustPass } of rows.slice(1)) {
+    const found = cells.find((cell) => cell.includes(`<span class="name">${name}</span>`));
+    assert.ok(found, name);
+    const text = (label: string) =>
+      found.split(`data-label="${label}">`)[1]?.split("</td>")[0]?.replace(/<[^>]+>/g, "");
+    const measured = answer === "not simulated yet" ? simulated : `${simulated} ${margin}`;
+    assert.ok(text("Simulated")?.startsWith(`${measured} `), `${name}: ${text("Simulated")}`);
+    assert.equal(text("Real sumo"), today, name);
+    assert.equal(text("Passes within"), narrow, name);
+    assert.equal(text("Fails outside"), mustPass ? wide : undefined, name);
+  }
 });
 
 test("a fact that is not simulated says so", () => {

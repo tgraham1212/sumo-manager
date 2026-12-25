@@ -61,6 +61,7 @@ interface Fact {
   isShare?: boolean; // shown as a percentage
   measures: { label: string; measure: Measure }[]; // none if it is not simulated yet
   isOdd?: (stretches: readonly Stretch[]) => boolean; // something else is wrong, which warns
+  isFixed?: boolean; // a number the game cannot change yet, so it proves nothing
 }
 
 const total = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0);
@@ -230,7 +231,8 @@ const MUST_PASS: Fact[] = [
     today: "44, now 45",
     narrow: { low: 40, high: 50 },
     wide: { low: 35, high: 55 },
-    measures: [],
+    measures: eachTournament(({ stables }) => stables),
+    isFixed: true,
   },
   {
     name: "Salaried wrestlers in the top five stables",
@@ -371,6 +373,11 @@ function rowFor(fact: Fact, stretches: readonly Stretch[]): Omit<FactRow, "mustP
     wide: text(wide, "judged by all wrestlers"),
   };
   if (measures.length === 0) return { ...shown, simulated: "–", margin: "–", answer: "not simulated yet" };
+
+  if (fact.isFixed) {
+    const [number] = valuesOf(stretches, measures[0].measure);
+    return { ...shown, simulated: `${number ?? "–"}`, margin: "–", answer: "not simulated yet" };
+  }
 
   const limits = wide ?? { low: -Infinity, high: Infinity };
   const verdicts = measures.map(({ label, measure }) => ({
