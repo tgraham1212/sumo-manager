@@ -63,7 +63,7 @@ The simulation SHALL stop at the first broken rule of sumo, impossible number or
 
 **Rationale:** These are faults, and never a matter of tuning.
 **Traces to:** Realism@1; Stories.1@1
-**Verified by:** Planned: Test: `game/tests/guard.test.ts::an impossible world stops with its seed and date`
+**Verified by:** Test: `game/tests/guard.test.ts::an impossible world stops with its seed and date` @1
 **Criticality:** Medium
 **Revision:** 1
 

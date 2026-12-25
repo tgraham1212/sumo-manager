@@ -33,9 +33,9 @@ Each group is one ticket and one pull request. Every test is written first and s
 
 ## 5. The diary
 
-- [ ] 5.1 Record each turn with its causes, for good, and public comments about a yokozuna who is not contending. Verify: tests for Stories.1 and Stories.2.
-- [ ] 5.2 Stop at an impossible world. Verify: Realism.5's test covers a broken rule, an impossible number and a missing cause.
-- [ ] 5.3 Record the fingerprint, and test that every setting matters. Verify: tests for World.1, World.2 and World.8, on the owner's PC and on GitHub.
+- [x] 5.1 Record each turn with its causes, for good, and public comments about a yokozuna who is not contending. Verify: tests for Stories.1 and Stories.2.
+- [x] 5.2 Stop at an impossible world. Verify: Realism.5's test covers a broken rule, an impossible number and a missing cause.
+- [x] 5.3 Record the fingerprint, and test that every setting matters. Verify: tests for World.1, World.2 and World.8, on the owner's PC and on GitHub.
 
 ## 6. The report and the century
 

@@ -11,7 +11,7 @@ The simulation SHALL produce an identical world each time it runs with the same 
 
 **Rationale:** A problem can be replayed exactly, and a change can be compared with the version before it.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/repeat.test.ts::the same seed gives the same world`, `::another seed gives another world`
+**Verified by:** Test: `game/tests/repeat.test.ts::the same seed gives the same world`, `::another seed gives another world` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -24,7 +24,7 @@ The simulation SHALL give the same world on Windows and on Linux.
 
 **Rationale:** The owner's PC runs Windows, and GitHub's checks run Linux. Computers may differ in the last digit of some built-in maths.
 **Traces to:** World@1; World.1@1
-**Verified by:** Planned: Test: `game/tests/repeat.test.ts::a world matches its recorded fingerprint`, `::only our own maths is used`
+**Verified by:** Test: `game/tests/repeat.test.ts::a world matches its recorded fingerprint`, `::only our own maths is used` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -101,7 +101,7 @@ The simulation SHALL read every tuned number from 1 settings file.
 
 **Rationale:** Tuning then changes numbers in one place, and the owner can see each change.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/settings.test.ts::changing any setting changes the world`
+**Verified by:** Test: `game/tests/settings.test.ts::changing any setting changes the world` @1
 **Criticality:** Medium
 **Revision:** 1
 

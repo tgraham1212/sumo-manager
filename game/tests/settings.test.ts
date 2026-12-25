@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { test } from "node:test";
 import { check, readSettings } from "../src/world/settings.ts";
+import { paths, withoutEffect } from "./changes.ts";
 
 const file = readFileSync("game/settings.json", "utf8");
 const shape = { bouts: { weight: 0, odds: [0, 0] } };
@@ -26,4 +28,10 @@ test("a setting that is not a number is refused", () => {
     assert.throws(() => check(shape, { bouts: { weight: wrong, odds: [1, 2] } }), /bouts\.weight/);
   }
   assert.throws(() => check(shape, { bouts: { weight: 1, odds: { a: 1 } } }), /bouts\.odds/);
+});
+
+test("changing any setting changes the world", async () => {
+  const all = paths();
+  assert.ok(all.length > 500);
+  assert.deepEqual(await withoutEffect(all, Math.min(4, availableParallelism())), []);
 });

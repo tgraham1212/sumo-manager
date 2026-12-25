@@ -11,7 +11,7 @@ The world SHALL record each turn in a wrestler's career with 1 or more causes.
 
 **Rationale:** A turn is joining, a new division, a salary won or lost, a new top rank, a title, danger, a drop or retirement.
 **Traces to:** Stories@1
-**Verified by:** Planned: Test: `game/tests/diary.test.ts::every turn has a cause`, `::a cause names something that happened`
+**Verified by:** Test: `game/tests/diary.test.ts::every turn has a cause`, `::a cause names something that happened` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -23,7 +23,7 @@ The world SHALL record each turn in a wrestler's career with 1 or more causes.
 The world SHALL keep each diary entry for as long as the world exists.
 
 **Traces to:** Stories@1
-**Verified by:** Planned: Test: `game/tests/diary.test.ts::an old career can still be read`
+**Verified by:** Test: `game/tests/diary.test.ts::an old career can still be read` @1
 **Criticality:** Medium
 **Revision:** 1
 
