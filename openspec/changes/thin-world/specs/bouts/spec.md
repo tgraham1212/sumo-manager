@@ -11,7 +11,7 @@ The bout odds SHALL give a wrestler whose level is 20 points higher a chance of 
 
 **Rationale:** This fixes the meaning of the hidden scale from 1 to 250, so that eras and divisions can be compared.
 **Traces to:** Bouts@1
-**Verified by:** Planned: Test: `game/tests/bout.test.ts::twenty points win 73 percent at every level`
+**Verified by:** Test: `game/tests/bout.test.ts::twenty points win 73 percent at every level` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -24,7 +24,7 @@ The bout odds SHALL limit the effect of a wrestler's form to 7 percentage points
 
 **Rationale:** Form takes the place of luck, and does not add to it.
 **Traces to:** Bouts@1
-**Verified by:** Planned: Test: `game/tests/bout.test.ts::form moves a bout by seven points at most`
+**Verified by:** Test: `game/tests/bout.test.ts::form moves a bout by seven points at most` @1
 **Criticality:** Medium
 **Revision:** 1
 

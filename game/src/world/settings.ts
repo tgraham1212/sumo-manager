@@ -1,9 +1,44 @@
 // The settings file, game/settings.json. Every number we may tune is in it, and nowhere else.
 // docs/calculations.md says what each one does.
 
+const list = (length: number): number[] => Array.from({ length }, () => 0);
+
 /** What the file must hold. The numbers here only show where a number, or a list of them, goes. */
 const SHAPE = {
-  start: { year: 0, stables: 0, wrestlers: 0 },
+  start: {
+    year: 0,
+    stables: 0,
+    wrestlers: 0,
+    places: list(8),
+    levels: list(8),
+    levelSpread: 0,
+    ages: list(8),
+    ageSpread: 0,
+  },
+  bouts: { pointWeight: 0, formSpread: 0, formLimit: 0, formKept: 0, steadinessWeight: 0 },
+  opponents: {
+    dueDays: [
+      [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0],
+    ],
+    due: { base: 0, early: 0, late: 0, lastChance: 0 },
+    notDue: { base: 0, place: 0 },
+    near: { early: 0, late: 0 },
+    winWeight: [
+      [0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0],
+    ],
+    sevenAll: [0, 0],
+    contender: [
+      [0, 0],
+      [0, 0],
+    ],
+    crossing: { place: 0, win: 0 },
+    chance: { early: 0, late: 0 },
+    tests: [0, 0, 0],
+  },
 };
 
 export type Settings = typeof SHAPE;

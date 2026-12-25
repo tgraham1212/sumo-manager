@@ -4,6 +4,24 @@ Every formula in the game has a section here. A change to a formula changes its 
 
 Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/thin-world/design.md), and each arrives with its code.
 
+## Calc 1: Chance to Win
+
+- **Code:** `chanceToWin` in [game/src/bouts/odds.ts](../game/src/bouts/odds.ts)
+- **Formula:** chance = 1 / (1 + e^(−0.0497 × gap)), where gap = (level + form) − (the opponent's level + form)
+- **Inputs:** each wrestler's hidden level, 1 to 250, and form (Calc 2). The setting is `bouts.pointWeight`.
+- **Why:** it is the [logistic curve](https://en.wikipedia.org/wiki/Elo_rating_system) that chess ratings use. Equal wrestlers have 50% each, a gap of 20 gives 73%, and a gap of 60 gives 95%. Nobody is ever certain to win.
+- **Source:** the scale was decided in ticket #40, and 0.0497 makes a gap of 20 give 73%.
+- **Assumes:** only the gap matters. Styles, size and history between two wrestlers come with move-by-move bouts.
+
+## Calc 2: Form
+
+- **Code:** `nextForm` in [game/src/bouts/odds.ts](../game/src/bouts/odds.ts)
+- **Formula:** new form = 0.67 × old form + spread × √(1 − 0.67²) × a bell-curve draw, kept between −5.6 and 5.6. Spread = 3 × (1 − 0.25 × steadiness).
+- **Inputs:** the last form, and the hidden trait steadiness, from −2 to 2. The settings are the others in `bouts`.
+- **Why:** good and bad spells last a few tournaments and then pass. The square root keeps the usual spread at 3 points however much is kept.
+- **Source:** ticket #28 limits form to 7 percentage points in an even bout, which is 5.6 points of level.
+- **Assumes:** form does not change within a tournament.
+
 ## Calc 11: Our Own Maths
 
 - **Code:** `exp`, `log` and `sqrt` in [game/src/world/maths.ts](../game/src/world/maths.ts)
@@ -21,3 +39,16 @@ Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/th
 - **Separate sources:** the text "seed/system/tournament" is mixed into three starting numbers. A system therefore has its own luck in each tournament, and an extra draw never reaches another one.
 - **Bell curve:** an even draw is turned into a value with average 0 and spread 1 by [Peter Acklam's approximation](https://web.archive.org/web/20151110174102/http://home.online.no/~pjacklam/notes/invnorm/), which is right to about one part in a billion. It uses exactly one draw.
 - **Assumes:** a chance is only as fine as one part in 4.3 billion.
+
+## Calc 13: The Cost of a Pair
+
+- **Code:** [game/src/opponents/top.ts](../game/src/opponents/top.ts), and [matching.ts](../game/src/opponents/matching.ts), which finds the cheapest card
+- **Idea:** each day, every pair that may meet in the top two divisions gets a cost, and the card with the lowest total is chosen. A pair that may not meet has no price at all.
+- **Usual pairs:** (places apart)² / `near`, so neighbors are cheapest. From day 10, a difference in wins costs more each day, and two wrestlers with 7 wins and 7 losses are drawn together on the last day.
+- **Yokozuna to komusubi:** each of their meetings has a usual day, in `dueDays`. Being early or late costs, and a meeting of the highest ranks that would otherwise be lost is pushed in.
+- **The chase:** from day 12, someone from lower down who is level with the leader, or one win behind, is likely to meet a yokozuna or ozeki.
+- **Divisions apart:** 1,000 more, so divisions meet only to fix an odd number, or to test promotions near the end.
+- **Luck:** a small bell-curve draw on each cost, larger from day 10, so that no two years have the same cards. The replay switches it off.
+- **Lower divisions:** no costs. Wrestlers with the same wins meet, neighbors first.
+- **Source:** ticket #27. The numbers were chosen mainly on the tournaments of 2023 and 2024.
+- **Assumes:** the judges know results up to two days earlier for most cards, and up to the day before near the end.

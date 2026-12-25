@@ -12,11 +12,11 @@ Each group is one ticket and one pull request. Every test is written first and s
 
 ## 2. A tournament
 
-- [ ] 2.1 Make 45 stables and their invented wrestlers. Verify: World.7's test.
-- [ ] 2.2 Decide bouts, with Calc 1 and 2. Verify: tests for Bouts.1 and Bouts.2.
-- [ ] 2.3 Pair each day in all six divisions, as in #27. Verify: tests for Opponents.1 and Opponents.2.
-- [ ] 2.4 Hold playoffs. Verify: Opponents.4's test covers each number tied from 2 to 9.
-- [ ] 2.5 Replay real tournaments on the owner's PC. Verify: Opponents.3's rates, recorded in the inspection checklist.
+- [x] 2.1 Make 45 stables and their invented wrestlers. Verify: World.7's test.
+- [x] 2.2 Decide bouts, with Calc 1 and 2. Verify: tests for Bouts.1 and Bouts.2.
+- [x] 2.3 Pair each day in all six divisions, as in #27. Verify: tests for Opponents.1 and Opponents.2.
+- [x] 2.4 Hold playoffs. Verify: Opponents.4's test covers each number tied from 2 to 9.
+- [x] 2.5 Replay real tournaments on the owner's PC. Verify: Opponents.3's rates, recorded in the inspection checklist.
 
 ## 3. The ranking list
 

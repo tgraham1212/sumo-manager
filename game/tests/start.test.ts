@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { newWorld } from "../src/world/start.ts";
+import { compareRanks, division } from "../src/world/types.ts";
+import { settings } from "./help.ts";
+
+test("a new world has its stables and wrestlers", () => {
+  for (const seed of [1, 2, 3]) {
+    const world = newWorld(seed, settings());
+    assert.equal(world.stables.length, 45);
+    assert.ok(world.wrestlers.length >= 560 && world.wrestlers.length <= 640);
+    for (const stable of world.stables) {
+      assert.ok(stable.master !== "");
+      assert.ok(world.wrestlers.some((wrestler) => wrestler.stable === stable.id), stable.name);
+    }
+    assert.deepEqual(world.wrestlers.map(({ id }) => id), world.wrestlers.map((_, index) => index));
+  }
+});
+
+test("names are all different", () => {
+  const { wrestlers, stables } = newWorld(4, settings());
+  assert.equal(new Set(wrestlers.map(({ name }) => name)).size, wrestlers.length);
+  assert.equal(new Set(stables.map(({ name }) => name)).size, stables.length);
+  assert.equal(new Set(stables.map(({ master }) => master)).size, stables.length);
+});
+
+test("the first ranking list has everyone once, the strong ones mostly on top", () => {
+  const { list, wrestlers } = newWorld(5, settings());
+  assert.deepEqual(list.map(({ id }) => id).sort((a, b) => a - b), wrestlers.map(({ id }) => id));
+  for (let i = 1; i < list.length; i++) {
+    assert.ok(compareRanks(list[i - 1]!.rank, list[i]!.rank) < 0);
+  }
+  const sizes = [0, 0, 0, 0, 0, 0];
+  for (const { rank } of list) sizes[division(rank)]! += 1;
+  assert.deepEqual(sizes.slice(0, 4), [42, 28, 120, 160]);
+  const mean = (from: number, to: number) =>
+    list.slice(from, to).reduce((sum, { id }) => sum + wrestlers[id]!.level, 0) / (to - from);
+  assert.ok(mean(0, 42) > mean(42, 70) && mean(42, 70) > mean(70, 190));
+  assert.ok(mean(70, 190) > mean(190, 350) && mean(190, 350) > mean(350, list.length));
+});
+
+test("everyone is of an age to fight", () => {
+  const world = newWorld(6, settings());
+  for (const { birth } of world.wrestlers) {
+    const age = world.settings.start.year - birth.year + (1 - birth.month) / 12;
+    assert.ok(age >= 15 && age < 42, `${age}`);
+  }
+});

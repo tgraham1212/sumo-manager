@@ -10,7 +10,7 @@ Chooses who meets whom on each day of a tournament, and settles ties for a title
 The judges SHALL pair only wrestlers of different stables who have not yet met in that tournament, except in a playoff.
 
 **Traces to:** Opponents@1
-**Verified by:** Planned: Test: `game/tests/pairing.test.ts::stablemates and repeats are never paired`, `::a playoff may pair stablemates`
+**Verified by:** Test: `game/tests/pairing.test.ts::stablemates and repeats are never paired`, `game/tests/playoff.test.ts::a playoff may pair stablemates` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -23,7 +23,7 @@ The judges SHALL give each fit wrestler 15 bouts in the top 2 divisions, and 7 o
 
 **Rationale:** An eighth bout fills a gap when a division has an odd number.
 **Traces to:** Opponents@1
-**Verified by:** Planned: Test: `game/tests/pairing.test.ts::everyone gets the right number of bouts`
+**Verified by:** Test: `game/tests/pairing.test.ts::everyone gets the right number of bouts` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -36,7 +36,7 @@ The pairing rules SHALL find the real opponents of a replayed tournament at the 
 
 **Rationale:** The rates were reached in the research for ticket #27.
 **Traces to:** Opponents@1
-**Verified by:** Planned: Demonstration: "Pairing replay"
+**Verified by:** Demonstration: "Pairing replay" @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -49,7 +49,7 @@ The judges SHALL settle each tie for the most wins in a division with a playoff.
 
 **Rationale:** The format depends on how many are tied, as in real sumo.
 **Traces to:** Opponents@1
-**Verified by:** Planned: Test: `game/tests/playoff.test.ts::each number tied has its format`, `::a playoff bout is not in the record`
+**Verified by:** Test: `game/tests/playoff.test.ts::each number tied has its format`, `::a playoff bout is not in the record` @1
 **Criticality:** Medium
 **Revision:** 1
 

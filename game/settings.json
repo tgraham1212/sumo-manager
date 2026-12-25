@@ -1,3 +1,42 @@
 {
-  "start": { "year": 1987, "stables": 45, "wrestlers": 600 }
+  "start": {
+    "year": 1987,
+    "stables": 45,
+    "wrestlers": 600,
+    "places": [0, 10, 41, 69, 189, 349, 480, 600],
+    "levels": [178, 153, 134, 123, 94, 68, 45, 22],
+    "levelSpread": 5,
+    "ages": [28, 28, 28, 27, 25, 23, 21, 19],
+    "ageSpread": 3.5
+  },
+  "bouts": {
+    "pointWeight": 0.0497,
+    "formSpread": 3,
+    "formLimit": 5.6,
+    "formKept": 0.67,
+    "steadinessWeight": 0.25
+  },
+  "opponents": {
+    "dueDays": [
+      [15, 14, 12, 5, 2, 5, 6, 8, 10],
+      [14, 12, 6, 3, 4, 6, 8, 11],
+      [10, 7, 5, 4, 5, 9, 11],
+      [7, 8, 8, 6, 11]
+    ],
+    "due": { "base": -2, "early": 1.5, "late": 0.7, "lastChance": 40 },
+    "notDue": { "base": 4, "place": 1 },
+    "near": { "early": 4, "late": 12 },
+    "winWeight": [
+      [1, 3, 3, 4, 5, 5],
+      [2, 4, 5, 6, 8, 8]
+    ],
+    "sevenAll": [60, 10],
+    "contender": [
+      [44, 20],
+      [32, 30]
+    ],
+    "crossing": { "place": 2, "win": 1 },
+    "chance": { "early": 0.6, "late": 13 },
+    "tests": [0.21, 0.42, 0.71]
+  }
 }

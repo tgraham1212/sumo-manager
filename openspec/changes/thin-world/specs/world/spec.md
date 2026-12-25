@@ -37,7 +37,7 @@ The simulation SHALL give each system its own source of luck.
 
 **Rationale:** With shared luck, adding one news item would change every later bout.
 **Traces to:** World@1; World.1@1
-**Verified by:** Planned: Test: `game/tests/luck.test.ts::an extra draw in one system leaves the others alone`
+**Verified by:** Test: `game/tests/luck.test.ts::an extra draw in one system leaves the others alone` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -49,7 +49,7 @@ The simulation SHALL give each system its own source of luck.
 The simulation SHALL hold 6 tournaments of 15 days in each year, starting on the second Sunday of each odd month.
 
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/calendar.test.ts::six tournaments start on second Sundays`
+**Verified by:** Test: `game/tests/calendar.test.ts::six tournaments start on second Sundays` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -62,7 +62,7 @@ The simulation SHALL run from start to finish without a screen, a network connec
 
 **Rationale:** The screens can then be replaced without touching the simulation.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/separate.test.ts::the simulation uses nothing outside itself`
+**Verified by:** Test: `game/tests/separate.test.ts::the simulation uses nothing outside itself` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -88,7 +88,7 @@ The simulation SHALL start each world with 45 stables and 560 to 640 generated w
 
 **Rationale:** No real names or data are needed yet, so none can reach this public repository.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/start.test.ts::a new world has its stables and wrestlers`
+**Verified by:** Test: `game/tests/start.test.ts::a new world has its stables and wrestlers` @1
 **Criticality:** Medium
 **Revision:** 1
 
