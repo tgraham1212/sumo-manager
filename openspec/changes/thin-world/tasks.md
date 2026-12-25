@@ -26,10 +26,10 @@ Each group is one ticket and one pull request. Every test is written first and s
 
 ## 4. Careers
 
-- [ ] 4.1 Grow and fade wrestlers, with Calc 6. Verify: Careers.3's tests.
-- [ ] 4.2 Bring in recruits, special entry included, with Calc 9. Verify: tests for Careers.1 and Careers.7.
-- [ ] 4.3 Let masters make offers from one list of options, and recruits choose. Verify: tests for World.9 and Careers.2.
-- [ ] 4.4 Let wrestlers retire, with Calc 7 and 8. Verify: tests for Careers.4 to Careers.6.
+- [x] 4.1 Grow and fade wrestlers, with Calc 6. Verify: Careers.3's tests.
+- [x] 4.2 Bring in recruits, special entry included, with Calc 9. Verify: tests for Careers.1 and Careers.7.
+- [x] 4.3 Let masters make offers from one list of options, and recruits choose. Verify: tests for World.9 and Careers.2.
+- [x] 4.4 Let wrestlers retire, with Calc 7 and 8. Verify: tests for Careers.4 to Careers.6.
 
 ## 5. The diary
 

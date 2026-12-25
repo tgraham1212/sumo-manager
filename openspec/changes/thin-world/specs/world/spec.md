@@ -114,7 +114,7 @@ The simulation SHALL record each choice a master makes, with the options that we
 
 **Rationale:** A player will later choose from the same list, and a world can be repeated from its choices.
 **Traces to:** World@1; Stories@1
-**Verified by:** Planned: Test: `game/tests/masters.test.ts::a choice is recorded with its options`
+**Verified by:** Test: `game/tests/masters.test.ts::a choice is recorded with its options` @1
 **Criticality:** Medium
 **Revision:** 1
 

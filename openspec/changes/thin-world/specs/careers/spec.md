@@ -11,7 +11,7 @@ The world SHALL gain 58 to 64 recruits a year on average.
 
 **Rationale:** About 61 a year join today. They arrive ready-made, with an age, a level and a short invented past, until amateurs are simulated.
 **Traces to:** Careers@1; Realism@1
-**Verified by:** Planned: Test: `game/tests/recruits.test.ts::about sixty-one join each year`, `::a recruit has a past`
+**Verified by:** Test: `game/tests/recruits.test.ts::about sixty-one join each year`, `::a recruit has a past` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -24,7 +24,7 @@ Each recruit SHALL join 1 of the stables that made an offer.
 
 **Rationale:** Masters choose whom to pursue, and recruits choose among them. Stables with a better name attract more.
 **Traces to:** Careers@1; World.9@1
-**Verified by:** Planned: Test: `game/tests/recruits.test.ts::a recruit joins a stable that made an offer`
+**Verified by:** Test: `game/tests/recruits.test.ts::a recruit joins a stable that made an offer` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -37,7 +37,7 @@ The level of an average wrestler SHALL rise by 7-10 points a year at the age of 
 
 **Rationale:** Counted from real results. Wrestlers level off at 25 to 28 years and slip from 29.
 **Traces to:** Careers@1
-**Verified by:** Planned: Test: `game/tests/growth.test.ts::average growth follows age`, `::timing differs between wrestlers`
+**Verified by:** Test: `game/tests/growth.test.ts::average growth follows age`, `::timing differs between wrestlers` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -54,7 +54,7 @@ The share of wrestlers who leave in a year SHALL be 10% to 13% on average.
 
 **Rationale:** It was 10.5% to 12.6% in real sumo from 2004 to 2026.
 **Traces to:** Careers@1; Realism@1
-**Verified by:** Planned: Test: `game/tests/leaving.test.ts::about one in nine leaves each year`
+**Verified by:** Test: `game/tests/leaving.test.ts::about one in nine leaves each year` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -67,7 +67,7 @@ The share of wrestlers aged 33 years or older who retire within a year of losing
 
 **Rationale:** About 75% did in real sumo, against about 10% of those under 25 years.
 **Traces to:** Careers@1; Careers.4@1
-**Verified by:** Planned: Test: `game/tests/leaving.test.ts::older wrestlers rarely stay after losing a salary`
+**Verified by:** Test: `game/tests/leaving.test.ts::older wrestlers rarely stay after losing a salary` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -80,7 +80,7 @@ The pressure on a yokozuna to retire SHALL rise after each tournament with fewer
 
 **Rationale:** It takes the place of demotion. It has no upper limit, and personality decides how long a yokozuna holds out.
 **Traces to:** Careers@1; Careers.4@1; Ranking.6@1
-**Verified by:** Planned: Test: `game/tests/yokozuna.test.ts::pressure rises until the yokozuna retires`, `::ten wins ease it and a title clears it`
+**Verified by:** Test: `game/tests/yokozuna.test.ts::pressure rises until the yokozuna retires`, `::ten wins ease it and a title clears it` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -97,7 +97,7 @@ A recruit who qualifies for special entry SHALL start in an extra place at the b
 
 **Rationale:** It lets the best amateurs reach a salary within a year or two, as they do in real sumo.
 **Traces to:** Careers@1; Careers.1@1; Ranking@1
-**Verified by:** Planned: Test: `game/tests/recruits.test.ts::a qualified recruit starts higher`
+**Verified by:** Test: `game/tests/recruits.test.ts::a qualified recruit starts higher` @1
 **Criticality:** Medium
 **Revision:** 1
 

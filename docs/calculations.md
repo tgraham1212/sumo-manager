@@ -50,6 +50,47 @@ Numbers 1 to 10 are the ones planned for [the thin world](../openspec/changes/th
 - **Checked against:** real lists of 2023 to 2026, by `game/tools/replay-ranking.ts` on the owner's PC.
 - **Assumes:** an absence counts as a loss for the ranking, though it is stored separately. Real lists drop a wrestler who missed everything about 5 to 10 ranks further than ours.
 
+## Calc 6: Growth
+
+- **Code:** [game/src/careers/growth.ts](../game/src/careers/growth.ts)
+- **Formula:** change in a tournament = (curve + catching up + training) / 6 + yearly luck × a bell-curve draw / √6
+- **Curve:** points a year by age, in `growth.points`: about 9 at 16, 3.4 at 23, 0 at 28, −1.6 at 30 and −3.4 from 36.
+- **Hidden differences:** timing moves the curve by about a year either way, and three times as far for 4% of wrestlers. Speed multiplies growth by about 0.9 to 1.1. Fading is the same for everyone.
+- **Catching up:** those who come later, from high school, university or abroad, gain up to 12 extra points a year at first, which fades over three years.
+- **Training:** each stable adds or takes less than about 1.5 points a year. It drifts slowly, and is 0 on average.
+- **Source:** ticket #30. The curve is a first guess to be tuned in piece 2.
+- **Assumes:** injuries do not slow growth yet.
+
+## Calc 7: Leaving
+
+- **Code:** `chanceToLeave` in [game/src/careers/leaving.ts](../game/src/careers/leaving.ts)
+- **Formula:** yearly chance = rate × fall × e^(−0.3 × will). The chance after each tournament is the one that adds up to it over six.
+- **Rate:** by age and division, in `leaving.byDivision`. From 50 it is 95% a year, because almost nobody in modern sumo has gone on longer.
+- **Fall:** a wrestler far below their best level is up to twice as likely to leave, and one at their best is less likely.
+- **Will:** the hidden will to continue, from −2 to 2. A strong one nearly halves the chance.
+- **Special times:** the first year has its own rate for each route, and the largest rate counts. After losing a salary, older wrestlers are much likelier to leave, at once or within a year.
+- **Source:** ticket #30, from real retirement ages. The limit that 65% to 85% of those aged 33 or more leave within a year of losing a salary was approved with the plan.
+- **Reason given:** whatever weighed most.
+- **Assumes:** nobody is made to leave, and nobody comes back.
+
+## Calc 8: Pressure on a Yokozuna
+
+- **Code:** `nextPressure` and `pressureChance` in [game/src/careers/leaving.ts](../game/src/careers/leaving.ts)
+- **Steps:** each tournament with fewer than ten wins adds one step. Ten wins take back three, and a title takes back all.
+- **Chance to retire after a tournament:** 5%, 8%, 16%, 20% and 25% for one to five steps, then 5 percentage points more for each further step. Will changes it as in Calc 7. The usual chance by age from Calc 7 applies as well, so a yokozuna who keeps winning still grows old.
+- **Source:** the owner's rule from the decision on version one. A yokozuna cannot be demoted, so retiring is the only way down.
+- **Assumes:** no difference between losing and being absent, until absences arrive in piece 2.
+
+## Calc 9: Recruits
+
+- **Code:** [game/src/careers/recruits.ts](../game/src/careers/recruits.ts) and [offers.ts](../game/src/careers/offers.ts)
+- **How many:** about 61 a year, by [Knuth's method](https://en.wikipedia.org/wiki/Poisson_distribution#Random_variate_generation) for random counts. Half come in March, when schools finish.
+- **Who:** five routes, each with its share, age and level: junior high school, high school, a job or some college, university, and abroad.
+- **Special entry:** a chance to reach each stage of an amateur event rises with level. The last eight of three adult events start at the bottom of makushita, the last sixteen at the bottom of sandanme, and so do the last four of the high-school championships.
+- **Offers:** each master guesses a recruit's level, with an error of about 12 points, and asks for the best one. A fuller house asks for more. Recruits prefer famous stables with room.
+- **Source:** ticket #32, from the recruits of 2022 to 2026.
+- **Assumes:** one wrestler from abroad for each stable. None arrive when every place is taken.
+
 ## Calc 11: Our Own Maths
 
 - **Code:** `exp`, `log` and `sqrt` in [game/src/world/maths.ts](../game/src/world/maths.ts)
