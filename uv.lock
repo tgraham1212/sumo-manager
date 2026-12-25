@@ -347,6 +347,8 @@ dev = [
     { name = "graphifyy" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "tree-sitter" },
+    { name = "tree-sitter-typescript" },
 ]
 
 [package.metadata]
@@ -356,6 +358,8 @@ dev = [
     { name = "graphifyy", specifier = "==0.9.132" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.8" },
+    { name = "tree-sitter", specifier = ">=0.25" },
+    { name = "tree-sitter-typescript", specifier = ">=0.23.2" },
 ]
 
 [[package]]

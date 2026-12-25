@@ -78,6 +78,31 @@ Every number needs its unit or noun: `5 s`, `3-5 bouts`, `10 × 10 m`, `1 in 10 
 | Gap | `Gap: what would verify it`, with a TBR line |
 | Children | For needs only |
 
+### TypeScript Tests
+
+A TypeScript or JavaScript test is named by its file and the name it is given. The groups around it come first:
+
+``Test: `game/clock.test.ts::clock::counts down` @1``
+
+```ts
+describe("clock", () => {
+  test("counts down", () => { /* ... */ });
+});
+```
+
+The check reads these files with a parser, and accepts a test only when it can see that the test would run:
+
+- It is a plain `test` or `it` call with a fixed name and a function written in place. It sits at the top of the file or directly inside `describe` or `suite`.
+- Neither it nor a group around it uses `skip` or `todo`, or has options the check cannot read.
+
+Tests in a language other than Python, TypeScript and JavaScript are refused until the check can read them.
+
+To show results on a requirement's card, run the tests with our report. The folder `test-results/` must exist, and `uv run pytest` makes it. Node's own report leaves out each test's file:
+
+```
+node --test --test-reporter=./tools/req/node-report.mjs --test-reporter-destination=test-results/node.xml "game/**/*.test.ts"
+```
+
 In a change that is not built yet, evidence can start with `Planned:` and needs no `@` number.
 
 ## States
