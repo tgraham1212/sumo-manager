@@ -88,6 +88,15 @@ export const BROKEN: readonly Broken[] = [
   },
 ];
 
+/** A world that must stop at its second tournament, to show that a run checks every one (Realism.5). */
+export const IMPOSSIBLE: Pick<Broken, "name" | "change" | "after"> = {
+  name: "an impossible age",
+  change: () => {},
+  after: ({ wrestlers }) => {
+    wrestlers[0].birth = { year: 1900, month: 1 };
+  },
+};
+
 const ANY = { low: -Infinity, high: Infinity };
 
 /**

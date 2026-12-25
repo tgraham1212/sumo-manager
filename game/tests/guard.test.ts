@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ABROAD } from "../src/careers/recruits.ts";
+import { IMPOSSIBLE } from "../src/realism/broken.ts";
 import { guard } from "../src/realism/guard.ts";
 import { newWorld } from "../src/world/start.ts";
 import type { World } from "../src/world/state.ts";
 import { TITLE } from "../src/world/types.ts";
 import { type Played, playTournament } from "../src/world/world.ts";
+import { runWorlds } from "../tools/worker.ts";
 import { settings } from "./help.ts";
 
 /** One tournament with a fault put into it afterwards. */
@@ -65,9 +68,31 @@ test("each kind of fault is noticed", () => {
         side: 0,
       };
     }],
+    [/champion did not have the most wins/, (_, { entrants, outcome }) => {
+      const top = entrants.filter(({ rank }) => rank.title === TITLE.maegashira).map(({ id }) => outcome.tallies.get(id)!);
+      for (const { rank, id } of entrants) if (rank.title <= TITLE.maegashira) outcome.tallies.get(id)!.champion = false;
+      top.find(({ wins }) => wins < 8)!.champion = true;
+    }],
+    [/a tie was not settled/, (_, { outcome }) => outcome.playoffs.pop()],
+    [/a playoff went wrong/, (_, { outcome }) => outcome.playoffs[0]!.tied.pop()],
+    [/a pressure of NaN/, (world) => (world.wrestlers[0]!.pressure = NaN)],
+    [/a will of Infinity/, (world) => (world.wrestlers[0]!.will = Infinity)],
+    [/a fame of NaN/, (world) => (world.stables[3]!.fame = NaN)],
+    [/more than one wrestler from abroad/, (world) => {
+      const [one, other] = world.list.map(({ id }) => world.wrestlers[id]!);
+      Object.assign(one!, { stable: 3, route: ABROAD });
+      Object.assign(other!, { stable: 3, route: ABROAD });
+    }],
     [/a form of 9/, (world) => (world.wrestlers[0]!.form = 9)],
     [/has no stable/, (world) => (world.wrestlers[0]!.stable = 45)],
     [/an age of/, (world) => (world.wrestlers[0]!.birth.year = 1900)],
   ];
   for (const [message, fault] of faults) assert.throws(withFault(fault), message);
+});
+
+test("a run stops at an impossible world, and says where", async () => {
+  const [stopped, fine] = await runWorlds([{ seed: 3, years: 1, broken: IMPOSSIBLE.name }, { seed: 3, years: 1 }]);
+  assert.ok(stopped instanceof Error);
+  assert.match(stopped.message, /an age of 87.*\(0\) \[seed 3, 1987-03-08\]$/);
+  assert.ok(fine && !(fine instanceof Error), "the other worlds go on");
 });

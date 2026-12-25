@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { luck } from "../src/world/luck.ts";
+import { newWorld } from "../src/world/start.ts";
+import type { World } from "../src/world/state.ts";
+import { TITLE } from "../src/world/types.ts";
+import { playTournament } from "../src/world/world.ts";
+import { settings } from "./help.ts";
 
 const draws = (source: { next(): number }, count = 1000) =>
   Array.from({ length: count }, () => source.next());
@@ -10,9 +15,25 @@ test("an extra draw in one system leaves the others alone", () => {
   const diary = luck(7, "diary", 1);
   diary.next();
   assert.deepEqual(draws(luck(7, "bouts", 1)), plain);
-  const early = luck(7, "bouts", 1);
-  draws(early, 5000);
-  assert.deepEqual(draws(luck(7, "bouts", 2)), draws(luck(7, "bouts", 2)));
+
+  // The same in a whole world: one public comment less, and nothing else is different.
+  const world = newWorld(7, settings());
+  let quiet = structuredClone(world);
+  let isWeak = false;
+  while (!isWeak) {
+    quiet = structuredClone(world);
+    const { entrants, outcome } = playTournament(world);
+    isWeak = entrants.some(({ id, rank }) => rank.title === TITLE.yokozuna && outcome.tallies.get(id)!.wins < 10);
+  }
+  for (const who of quiet.wrestlers) who.pressure = -5; // so nobody comments, and nobody retires over it
+  playTournament(quiet);
+  const comments = ({ wrestlers }: World) =>
+    wrestlers.flatMap(({ diary }) => diary.filter(({ turn }) => turn === "comment")).length;
+  assert.ok(comments(quiet) < comments(world));
+  const without = ({ wrestlers }: World) =>
+    wrestlers.map(({ pressure: _, diary: __, ...who }) => (who.left?.reason === "pressure" ? { ...who, left: null } : who));
+  assert.deepEqual(quiet.list, world.list);
+  assert.deepEqual(without(quiet), without(world));
 });
 
 test("another seed, system or tournament gives other luck", () => {

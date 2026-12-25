@@ -23,7 +23,7 @@ export function mixer() {
   };
   const view = new DataView(new ArrayBuffer(8));
   const number = (value: number) => {
-    view.setFloat64(0, value);
+    view.setFloat64(0, value + 0); // makes 0 of −0, as saving a world does
     word(view.getUint32(0));
     word(view.getUint32(4));
   };

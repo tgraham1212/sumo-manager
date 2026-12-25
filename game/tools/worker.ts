@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
-import { BROKEN } from "../src/realism/broken.ts";
+import { BROKEN, IMPOSSIBLE } from "../src/realism/broken.ts";
 import type { RunNotes } from "../src/realism/facts.ts";
 import { guard } from "../src/realism/guard.ts";
 import { type Note, note, reigns } from "../src/realism/notes.ts";
@@ -55,7 +55,7 @@ const runInThread = (job: Job, tell: (line: string) => void): Promise<Finished |
 
 function runWorld({ seed, years, broken, careersAfter }: Job, progress: (years: number) => void): Finished {
   const settings = readSettings(readFileSync(new URL("../settings.json", import.meta.url), "utf8"));
-  const fault = BROKEN.find(({ name }) => name === broken);
+  const fault = [...BROKEN, IMPOSSIBLE].find(({ name }) => name === broken);
   if (broken && !fault) throw new Error(`No broken world is called "${broken}"`);
   fault?.change(settings);
 

@@ -45,7 +45,7 @@ A world is plain data: its seed, its settings, every wrestler who was ever in su
 
 `node game/tools/run.ts --worlds 8 --years 140` runs eight worlds at once and writes `test-results/world/report.html`. The report compares them with 17 facts about real sumo, and tells three careers. The first 40 years are left out, because an invented start needs time to settle.
 
-Each fact gets one of four answers: pass, warning, fail, or not enough evidence. Two facts about injuries say "not simulated yet". A fact may still fail while the game is being built, but the report always says so. Five worlds that are broken on purpose show that the facts notice real faults.
+Each fact gets one of four answers: pass, warning, fail, or not enough evidence. Two facts say "not simulated yet": days missed, and the number of stables, which never changes. A fact may still fail while the game is being built, but the report always says so. Five worlds that are broken on purpose show that the facts notice real faults.
 
 ## Not Here Yet
 

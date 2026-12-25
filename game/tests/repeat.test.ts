@@ -39,6 +39,7 @@ test("a fingerprint notices the smallest change", () => {
   const changes: [() => void, () => void][] = [
     [() => (who.level += 1e-12), () => (who.level -= 1e-12)],
     [() => (who.name += "a"), () => (who.name = who.name.slice(0, -1))],
+    [() => (who.lostSalary += 1), () => (who.lostSalary -= 1)],
     [() => (seven.choices[0]!.chosen += 1), () => (seven.choices[0]!.chosen -= 1)],
   ];
   const level = who.level;
@@ -49,4 +50,6 @@ test("a fingerprint notices the smallest change", () => {
     who.level = level;
     assert.equal(fingerprint(seven), before);
   }
+  // A saved world has no −0, so 0 and −0 must look the same.
+  assert.equal(fingerprint({ ...seven, tournament: -0 }), fingerprint({ ...seven, tournament: 0 }));
 });
