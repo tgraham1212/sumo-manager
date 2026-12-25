@@ -10,7 +10,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import NamedTuple
 
-from tools.req import records
+from tools.req import records, typescript
 from tools.req.lock import LOCK, fingerprint, read_lock, write_lock
 from tools.req.model import Evidence, Requirement, unread
 from tools.req.status import ancestors, children, is_reopened, order, suspect_parents
@@ -119,8 +119,10 @@ class _Project:
         if not name or file is None:
             return False
         text = file.read_text(encoding="utf-8-sig", errors="replace")
+        if file.suffix in typescript.LANGUAGES:
+            return typescript.has_test(text, file.suffix, name.split("::"))
         if file.suffix != ".py":
-            return name in text
+            return False
         try:
             tree = ast.parse(text)
         except SyntaxError:
