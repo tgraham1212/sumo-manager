@@ -1,6 +1,7 @@
 // Makes one day's card for the top two divisions, by giving every possible pair a cost and
 // choosing the pairs with the lowest total (rules 4 to 8 of ticket #27).
 
+import { DAYS as LAST_DAY } from "../world/calendar.ts";
 import type { Luck } from "../world/luck.ts";
 import type { Settings } from "../world/settings.ts";
 import { sqrt } from "../world/maths.ts";
@@ -18,7 +19,6 @@ export const TESTS_START = 13;
 const CHASE_STARTS = 12;
 /** Far more than any other cost, so that divisions meet only when they must. */
 const CROSSING = 1000;
-const LAST_DAY = 15;
 
 /**
  * The last day whose results the judges know when they make a day's card. The top division's card

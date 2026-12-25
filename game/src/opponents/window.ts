@@ -1,6 +1,7 @@
 // Plans the lower four divisions for one window of days: who goes up to juryo, who meets whom, on
 // which day, and who fights an eighth bout (rules 2, 3, 7 and 8 of ticket #27).
 
+import { DAYS as LAST_DAY } from "../world/calendar.ts";
 import type { Luck } from "../world/luck.ts";
 import type { Settings } from "../world/settings.ts";
 import { division, TITLE } from "../world/types.ts";
@@ -8,10 +9,9 @@ import { mayMeet, type Fighter } from "./fighter.ts";
 import { lowerCard } from "./lower.ts";
 import { TESTS_START } from "./top.ts";
 
-/** Each wrestler of the lower four divisions fights once in each window. */
+/** In the lower four divisions everyone fights once in each window. An odd number changes that for one. */
 export const WINDOWS = [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14, 15]] as const;
 
-const LAST_DAY = 15;
 /** Makushita wrestlers down to this number are called up to juryo. */
 const CALLED_UP = 5;
 

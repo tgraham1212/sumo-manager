@@ -1,5 +1,6 @@
 // Why and when wrestlers leave sumo (Calc 7), and the pressure on a yokozuna to retire (Calc 8).
 
+import { TOURNAMENTS_A_YEAR } from "../world/calendar.ts";
 import type { Luck } from "../world/luck.ts";
 import { exp, log, onLine } from "../world/maths.ts";
 import type { Settings } from "../world/settings.ts";
@@ -23,8 +24,8 @@ export interface Thinking extends Pick<Wrestler, "will" | "pressure" | "lostSala
   rank: Rank; // on the list just made
 }
 
-const TOURNAMENTS_A_YEAR = 6;
-const CONTENDING = 10; // wins expected of a yokozuna
+/** The wins expected of a yokozuna. With fewer, people start to talk. */
+export const CONTENDING = 10;
 
 /** Why a wrestler leaves after this tournament, or null if they go on. It uses one draw. */
 export function decideToLeave(who: Thinking, luck: Luck, settings: Rules): Reason | null {

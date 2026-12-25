@@ -6,7 +6,7 @@
 
 import { nextForm, chanceToWin } from "../bouts/odds.ts";
 import { nextLevel, nextTraining } from "../careers/growth.ts";
-import { decideToLeave, nextLostSalary, nextPressure } from "../careers/leaving.ts";
+import { CONTENDING, decideToLeave, nextLostSalary, nextPressure } from "../careers/leaving.ts";
 import { findStables } from "../careers/offers.ts";
 import { arrivals, earnedEntry, specialRank, withSpecialEntrants } from "../careers/recruits.ts";
 import { type Entrant, holdTournament, type Outcome } from "../opponents/tournament.ts";
@@ -138,7 +138,7 @@ function record(
     }
     if (rank.title === TITLE.yokozuna) {
       who.pressure = nextPressure(who.pressure, result, leaving);
-      if (who.pressure >= 1 && !tally.champion && tally.wins < 10) {
+      if (who.pressure >= 1 && !tally.champion && tally.wins < CONTENDING) {
         const voice = VOICES[talk.weighted(diary.voices)];
         write(who, last, "comment", rank, [
           byRecord(result),

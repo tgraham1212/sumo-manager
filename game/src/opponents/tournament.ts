@@ -1,5 +1,6 @@
 // Holds one tournament: 15 days of bouts, then a playoff for each title that is tied.
 
+import { DAYS as LAST_DAY } from "../world/calendar.ts";
 import type { Luck } from "../world/luck.ts";
 import type { Settings } from "../world/settings.ts";
 import { DIVISIONS, division, isSalaried } from "../world/types.ts";
@@ -36,8 +37,6 @@ interface Contestant extends LowerFighter {
   after: { wins: number; losses: number }[]; // the record after each day
   extra: Tally["extra"];
 }
-
-const LAST_DAY = 15;
 
 /** The entrants are everyone who takes part, in the order of the ranking list. */
 export function holdTournament(

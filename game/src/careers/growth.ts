@@ -1,11 +1,10 @@
 // How a wrestler's level grows and fades (Calc 6).
 
+import { TOURNAMENTS_A_YEAR } from "../world/calendar.ts";
 import type { Luck } from "../world/luck.ts";
 import { onLine, sqrt, within } from "../world/maths.ts";
 import type { Settings } from "../world/settings.ts";
 import { HIGHEST_LEVEL, LOWEST_LEVEL, type Wrestler } from "../world/state.ts";
-
-const TOURNAMENTS_A_YEAR = 6;
 
 /** What growth looks at. Timing is in years: a wrestler with 3 grows and fades 3 years late. */
 export type Grower = Pick<Wrestler, "timing" | "speed" | "route">;

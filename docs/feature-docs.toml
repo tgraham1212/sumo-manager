@@ -16,4 +16,4 @@ files = [
     "game/src/world/world.ts",
     "game/tools/run.ts",
 ]
-read = "7d42cee281941458"
+read = "b4cef26c39c78998"
