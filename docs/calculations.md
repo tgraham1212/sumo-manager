@@ -82,7 +82,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Steps:** each tournament with fewer than ten wins adds one step, or half a step if an injury kept the yokozuna out of all of it. Sitting out by choice adds a whole one. Ten wins take back three, and a title takes back all.
 - **Chance to retire after a tournament:** 5%, 8%, 16%, 20% and 25% for one to five steps, then 5 percentage points more for each further step. Between two steps it is read on a straight line. Will changes it as in Calc 7. The usual chance by age from Calc 7 applies as well, so a yokozuna who keeps winning still grows old.
 - **Source:** the owner's rule from the decision on version one. A yokozuna cannot be demoted, so retiring is the only way down.
-- **Assumes:** missing only some days counts as much as losing.
+- **Assumes:** missing only some days counts as much as losing. The past of a real yokozuna does not say why a tournament was missed, so a whole one counts as an injury.
 
 ## Calc 9: Recruits
 
@@ -147,7 +147,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 
 ## Calc 14: Fame of a Stable
 
-- **Code:** `record` in [game/src/world/world.ts](../game/src/world/world.ts)
+- **Code:** `fadeFame` and `addFame` in [game/src/world/record.ts](../game/src/world/record.ts)
 - **Formula:** after each tournament, fame = `fame.kept` × fame + points for each salaried wrestler + `fame.champion` for a title in the top division.
 - **Points:** `fame.byTitle`: 6 for a yokozuna, 3 for an ozeki, 1.5 for the rest of the top division and 1 in juryo.
 - **Fading:** 0.9857 is kept each time, so half is gone after eight years.
@@ -164,6 +164,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Public comments:** `diary.voices` weighs who speaks about a weak yokozuna: a member of the council, a stable master or the press.
 - **Source:** first guesses. Every comparison leaves out the first 40 years, so they need not be exact.
 - **Assumes:** nobody has a past in the diary from before the start, and nobody is hurt when it begins.
+- **Real starts:** a [real world](real-start.md) uses `start.places`, `start.levels` and `start.levelSpread` for the levels too, until #78 estimates them from results. Names, ages, stables, ranks and results are real, and the other hidden numbers are drawn as for anyone.
 
 ## Calc 16: Getting Hurt
 

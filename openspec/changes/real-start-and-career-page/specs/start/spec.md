@@ -10,7 +10,7 @@ Starts a world from real sumo: who is there, what they have done, and what must 
 A real world SHALL start with each wrestler on the real ranking list, at the true rank, age and stable.
 
 **Traces to:** Start@1
-**Verified by:** Planned: Test: `game/tests/real-start.test.ts::everyone in the file is in the world`
+**Verified by:** Test: `game/tests/real-start.test.ts::everyone in the file is in the world` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -23,7 +23,7 @@ A real world SHALL hold the true result of each tournament that its wrestlers fo
 
 **Rationale:** "A real world starts from true career records" (#24).
 **Traces to:** Start@1; Stories.2@1
-**Verified by:** Planned: Test: `game/tests/real-start.test.ts::every result in the file is in the world`
+**Verified by:** Test: `game/tests/real-start.test.ts::every result in the file is in the world` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -40,7 +40,7 @@ The game SHALL fill the first ranking list of a world with only real or only gen
 
 **Rationale:** Nobody is swapped partway, and shared copies hold no real people (#24).
 **Traces to:** Start@1; World.7@2
-**Verified by:** Planned: Test: `game/tests/real-start.test.ts::a first list is all real or all generated`
+**Verified by:** Test: `game/tests/real-start.test.ts::a first list is all real or all generated` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -53,7 +53,7 @@ The world SHALL mark each wrestler and each stable as 1 of 2 kinds: real or gene
 
 **Rationale:** Anything the game makes up about a real person must be easy to tell from fact.
 **Traces to:** Start@1; Start.3@1
-**Verified by:** Planned: Test: `game/tests/real-start.test.ts::everyone is marked as real or generated`
+**Verified by:** Test: `game/tests/real-start.test.ts::everyone is marked as real or generated` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -96,7 +96,7 @@ A real world SHALL start each wrestler in the situation that the real record lea
 
 **Rationale:** The owner's example was an ozeki in danger (#36).
 **Traces to:** Start@1; Ranking@1; Careers.6@2
-**Verified by:** Planned: Test: `game/tests/real-start.test.ts::everyone starts in their real situation`
+**Verified by:** Test: `game/tests/real-start.test.ts::everyone starts in their real situation`, `::an ozeki in danger can lose the rank`, `::absences put a yokozuna under pressure` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -113,7 +113,7 @@ The game SHALL refuse a start file with a missing, impossible or contradictory e
 
 **Rationale:** A small fault in the data would otherwise become a strange career many years later.
 **Traces to:** Start@1; Realism.5@1
-**Verified by:** Planned: Test: `game/tests/start-file.test.ts::each kind of wrong entry is refused by name`
+**Verified by:** Test: `game/tests/start-file.test.ts::each kind of wrong entry is refused by name` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -139,7 +139,7 @@ The start file of January 2027 SHALL hold each wrestler on that ranking list, wi
 
 **Rationale:** Tests on GitHub use an invented file, because the real one never leaves the owner's PC. So the real one is checked there.
 **Traces to:** Start@1; Start.1@1; Start.2@1
-**Verified by:** Planned: Demonstration: "Real start"
+**Verified by:** Demonstration: "Real start" @1
 **Criticality:** Medium
 **Revision:** 1
 

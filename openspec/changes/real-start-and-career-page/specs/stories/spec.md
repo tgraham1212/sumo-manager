@@ -32,7 +32,7 @@ A real world SHALL begin the diary of each real wrestler with the turns of the r
 
 **Rationale:** Later turns refer back to earlier ones. Causes that the results do not show, such as why someone was absent, are written as unknown and never guessed.
 **Traces to:** Stories@1; Stories.1@1; Start.2@1
-**Verified by:** Planned: Test: `game/tests/real-start.test.ts::the real career is in the diary`
+**Verified by:** Test: `game/tests/real-start.test.ts::the real career is in the diary` @1
 **Criticality:** Medium
 **Revision:** 1
 
