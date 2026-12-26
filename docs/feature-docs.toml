@@ -23,7 +23,7 @@ files = [
     "game/src/world/world.ts",
     "game/tools/run.ts",
 ]
-read = "ae3a14767f637c72"
+read = "94dad0453a92b63f"
 
 ["docs/real-start.md"]
 files = [
@@ -35,4 +35,4 @@ files = [
     "game/tools/forecast.ts",
     "tools/checks/real_people.py",
 ]
-read = "9a9144013a8ff94f"
+read = "55f5a9ff7182e7a0"

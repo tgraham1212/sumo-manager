@@ -10,7 +10,7 @@ import { onLine, sqrt } from "../world/maths.ts";
 import type { Settings } from "../world/settings.ts";
 import { compareRanks } from "../world/types.ts";
 import { type RealPerson, type RealResult, type StartFile, toRank } from "./file.ts";
-import { countOf, type Month } from "./months.ts";
+import { countOf, type Month, tournamentsFrom } from "./months.ts";
 
 export interface Estimate {
   level: number;
@@ -31,28 +31,31 @@ export function estimateLevels(file: StartFile, settings: Settings): Estimate[] 
   const people: RealPerson[] = [...file.wrestlers, ...file.others];
   const beliefs: (Belief | undefined)[] = people.map(() => undefined);
   file.bouts.forEach(({ month, won }, index) => {
-    listOf(month, people).forEach((person, place) => (beliefs[person] ??= firstBelief(people[person], place, month, settings)));
+    listOf(month, people).forEach((person, place) => (beliefs[person] ??= firstBelief(people[person], place, month, file, settings)));
     learn(beliefs, won, settings.bouts);
-    const next = file.bouts[index + 1]?.month ?? file.month;
-    for (let count = countOf(month); count < countOf(next); count += 12 / TOURNAMENTS_A_YEAR) {
-      beliefs.forEach((belief, person) => belief && grow(belief, people[person], count, settings));
+    for (const passed of tournamentsFrom(month, file.bouts[index + 1]?.month ?? file.month)) {
+      beliefs.forEach((belief, person) => belief && grow(belief, people[person], passed, settings));
     }
   });
   return file.wrestlers.map((who, place) => {
-    const { level, variance } = beliefs[place] ?? firstBelief(who, place, file.month, settings);
+    const { level, variance } = beliefs[place] ?? firstBelief(who, place, file.month, file, settings);
     return { level, spread: sqrt(variance) };
   });
 }
 
 /**
  * What to think of someone on the first list that is read. A newcomer's first place says next to
- * nothing, so they count as a recruit of the game who came the same way (Calc 9).
+ * nothing, so they count as a recruit of the game who came the same way (Calc 9) and has trained since.
  */
-function firstBelief(who: RealPerson, place: number, month: Month, { estimate, recruits }: Settings): Belief {
-  const isNew = countOf(month) - countOf(who.joined) === 12 / TOURNAMENTS_A_YEAR;
+function firstBelief(who: RealPerson, place: number, month: Month, { notHeld }: StartFile, settings: Settings): Belief {
+  const { estimate, recruits } = settings;
+  const passed = tournamentsFrom(who.joined, month);
+  const isNew = passed.filter((one) => !notHeld.includes(one)).length === 1;
+  if (!isNew) return { level: usualLevel(place, estimate), variance: estimate.firstSpread * estimate.firstSpread };
   const route = routeOf(who, recruits);
-  const spread = isNew ? recruits.levelSpreads[route] : estimate.firstSpread;
-  return { level: isNew ? recruits.levels[route] : usualLevel(place, estimate), variance: spread * spread };
+  const belief = { level: recruits.levels[route], variance: recruits.levelSpreads[route] * recruits.levelSpreads[route] };
+  for (const one of passed) grow(belief, who, one, settings);
+  return belief;
 }
 
 /** Everyone on the ranking list of a month, from the top. */
@@ -106,10 +109,10 @@ function learn(beliefs: (Belief | undefined)[], won: StartFile["bouts"][0]["won"
   });
 }
 
-/** The usual growth until the next tournament, and the luck in it (Calc 6). */
-function grow(belief: Belief, who: RealPerson, now: number, { growth, recruits }: Settings): void {
-  const age = (now - countOf(who.born)) / 12;
-  const years = (now - countOf(who.joined)) / 12;
+/** The usual growth after the tournament of a month, until the next one, and the luck in it (Calc 6). */
+function grow(belief: Belief, who: RealPerson, month: Month, { growth, recruits }: Settings): void {
+  const age = (countOf(month) - countOf(who.born)) / 12;
+  const years = (countOf(month) - countOf(who.joined)) / 12;
   const usual = { timing: 0, speed: 1, route: routeOf(who, recruits) };
   const luck = onLine(growth.luckAges, growth.luckPoints, age);
   belief.level += growthRate(usual, age, years, growth) / TOURNAMENTS_A_YEAR;

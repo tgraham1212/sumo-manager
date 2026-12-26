@@ -1,8 +1,8 @@
 // The other hidden numbers of real wrestlers that their record says something about: the best level so
-// far, how easily they are hurt, and whether they still are (Calc 20). Everything else hidden is drawn
-// as for anyone.
+// far, how easily they are hurt, whether they still are, and what an injury still costs them (Calc 20).
+// Everything else hidden is drawn as for anyone.
 
-import { nextMissed } from "../injuries/hurt.ts";
+import { healed, LONG, nextMissed } from "../injuries/hurt.ts";
 import type { Luck } from "../world/luck.ts";
 import { exp, onLine, sqrt, within } from "../world/maths.ts";
 import type { Settings } from "../world/settings.ts";
@@ -65,6 +65,12 @@ export function stillHurt(results: readonly Result[], isBack: boolean, luck: Luc
   // Someone hurt before a tournament misses that one first, and then those that the rule counts.
   const startedWhole = (results.at(-1 - whole)?.absences ?? 0) === 0;
   const missed = startedWhole ? whole - 1 : whole;
-  const possible = settings.missed.map((weight, count) => (count < Math.min(missed, settings.missed.length - 1) ? 0 : weight));
-  return Math.max(0, nextMissed(luck, { ...settings, missed: possible }) - missed);
+  const [shortest, longest] = LONG;
+  if (missed >= shortest) return missed >= longest ? 0 : luck.below(longest - missed + 1);
+  const possible = settings.missed.map((weight, count) => (count < missed ? 0 : weight));
+  return nextMissed(luck, { ...settings, missed: possible }) - missed;
 }
+
+/** The weakness that the absences on the record have left (Calc 17). */
+export const sorenessAfter = (results: readonly Result[], settings: Rules): number =>
+  results.reduce((soreness, { absences }) => (absences > 0 ? settings.soreness : healed(soreness, settings)), 0);

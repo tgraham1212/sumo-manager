@@ -29,7 +29,7 @@ flowchart TD
 | Danger and the way back of an ozeki, pressure on a yokozuna, tournaments since a lost salary, fame of a stable, the diary | **Worked out** from the results, by the same functions that the game uses after each tournament ([record.ts](../game/src/world/record.ts)) |
 | Why someone was absent | **Unknown.** The diary says "not in the record" |
 | Level | **Drawn** from an estimate that reads the bouts of the last two years (Calc 19) |
-| Best level so far, proneness to injury, who is still hurt | **Drawn or worked out** from the record: the best rank, the number of absences, an absence at the end of the last tournament (Calc 20) |
+| Best level so far, proneness to injury, soreness, who is still hurt | **Drawn or worked out** from the record: the best rank, the number of absences and how long ago they were, an absence at the end of the last tournament (Calc 20) |
 | School | **Guessed** from the age at the first tournament. A story about a real person must not state it as a fact |
 | Form, steadiness, will, timing and speed of growth | **Drawn** as for anyone, because the results say almost nothing about them |
 
@@ -77,7 +77,7 @@ A rank is three numbers. The first counts from 0 for yokozuna to 9 for jonokuchi
 
 ## The Forecast
 
-`node game/tools/forecast.ts FOLDER/start-202001.json FOLDER/202611.json` starts 40 worlds from a real list and compares where everyone ends with a later real list (Calc 21). It prints totals only and writes no file, so its output may go into a pull request. `people.json` must be in the same folder as the later list.
+`node game/tools/forecast.ts FOLDER/start-202001.json FOLDER/202611.json` starts 40 worlds from a real list and compares where everyone ends with a later real list (Calc 21). Its answer is totals only and it writes no file, so the answer may go into a pull request. **When it stops at a faulty file, the message can name a real person, so keep that out of tickets.** `people.json` must be in the same folder as the later list. The tool finds people by name, birth and first tournament, and stops if it cannot find someone.
 
 It is the only test in which real careers judge the game one by one. Three starts have three jobs:
 
@@ -87,7 +87,7 @@ It is the only test in which real careers judge the game one by one. Three start
 | January 2020 | The requirement: a miss of 85% or less of that of "nobody moves" |
 | January 2016 | Run once, after the method was fixed. It is no longer unseen, so a later change needs another start |
 
-The results are in the [inspection checklist](../openspec/inspection-checklist.md). In older start files each wrestler has the latest stable and not the one of that day, which only changes who may meet whom.
+The results are in the [inspection checklist](../openspec/inspection-checklist.md). In older start files each wrestler has the latest stable and not the one of that day. That changes who may meet whom, how many stables there are, whose training someone shares and which stables attract recruits. It says nothing about how a career went on.
 
 ## Tests Without Real People
 

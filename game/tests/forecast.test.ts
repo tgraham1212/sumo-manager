@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { readStart, type RealWrestler, toRank } from "../src/start/file.ts";
 import { compareForecast } from "../src/start/forecast.ts";
-import { buildStart } from "../tools/build-start.ts";
+import { realWorld } from "../src/start/real.ts";
+import { compareRanks, isSalaried } from "../src/world/types.ts";
+import { playTournament } from "../src/world/world.ts";
+import { buildStart, type Lists } from "../tools/build-start.ts";
 import { forecast } from "../tools/forecast.ts";
 import { settings } from "./help.ts";
-import { invented, withFolder } from "./invented.ts";
+import { invented, withFolder, writeLists } from "./invented.ts";
 
 test("the miss of a forecast is worked out by hand", () => {
   // On this scale each place is one point of level.
@@ -43,11 +48,48 @@ test("a forecast prints totals and no names", async () => {
     }
     assert.match(told, /2025-01 to 2026-11, 2 worlds/);
     assert.match(told, /Sumo-API, https:\/\/www\.sumo-api\.com/);
-    // Two years on, most are still there, and someone has moved.
+    // Two years on, most are still there. The same worlds, run here, give the same answer.
     assert.ok(all!.wrestlers > 450 && all!.stayed > 0.6 * all!.wrestlers && all!.stayed < all!.wrestlers);
     assert.equal(salaried!.wrestlers, 70);
-    for (const { game, nobodyMoves } of [all!, salaried!]) assert.ok(game > 2 && game < 25 && nobodyMoves > 2 && nobodyMoves < 25);
+    const file = readStart(readFileSync(start, "utf8"));
+    const ends = [1, 2].map((seed) => {
+      const world = realWorld(seed, file, settings());
+      while (world.tournament < 11) playTournament(world); // January 2025 to September 2026
+      return file.wrestlers.map((_, id) => placeOf(world.list, id));
+    });
+    const later = [...past.lists.tournaments.get(202611)!.list].sort((a, b) => compareRanks(toRank(a.rank), toRank(b.rank)));
+    // A ring name is free again after its bearer has left, so a name alone does not say who it is.
+    const idOf = ({ name, born, joined }: RealWrestler) =>
+      past.lists.people.find((one) => one.name === name && one.born === born && one.joined === joined)!.id;
+    const real = file.wrestlers.map((who) => placeOf(later, idOf(who)));
+    const isPaid = (place: number) => isSalaried(toRank(file.wrestlers[place]!.rank));
+    const { estimate } = settings();
+    assert.deepEqual([all, salaried], [compareForecast(real, ends, () => true, estimate), compareForecast(real, ends, isPaid, estimate)]);
+    assert.match(told, new RegExp(`so ${((100 * all!.game) / all!.nobodyMoves).toFixed(1).replace(".", "\\.")}% of it`));
   });
+});
+
+const placeOf = (list: readonly { id: number }[], id: number): number | null => {
+  const place = list.findIndex((one) => one.id === id);
+  return place < 0 ? null : place;
+};
+
+test("a forecast refuses people it cannot match", async () => {
+  const ask = async (lists: Lists, change: (people: Lists["people"]) => Lists["people"]) => {
+    await withFolder(lists, async (folder) => {
+      const start = buildStart(folder, "2025-01", () => {});
+      writeLists(folder, { ...lists, people: change(lists.people) });
+      const list = join(folder, "202611.json");
+      await assert.rejects(forecast({ start, list, worlds: 1, seed: 1 }, () => {}), (error: Error) => {
+        assert.match(error.message, /^[1-9]\d* people .* people\.json/);
+        return lists.people.every(({ name }) => !error.message.includes(name));
+      });
+    });
+  };
+  // Someone took a new ring name after the start file was built, or is missing altogether.
+  const last = past.lists.tournaments.get(202611)!.list[5]!.id;
+  await ask(past.lists, (people) => people.map((one) => (one.id === last ? { ...one, name: "Anewname" } : one)));
+  await ask(past.lists, (people) => people.filter(({ id }) => id !== last));
 });
 
 test("a forecast needs a later list", async () => {
@@ -56,5 +98,9 @@ test("a forecast needs a later list", async () => {
     const from = (list: string) => forecast({ start, list: join(folder, list), worlds: 1, seed: 1 }, () => {});
     await assert.rejects(from("202411.json"), /2024-11 is not after 2025-01/);
     await assert.rejects(from("people.json"), /not the name of a saved list/);
+    for (const worlds of [0, 1.5, NaN]) {
+      await assert.rejects(forecast({ start, list: join(folder, "202611.json"), worlds, seed: 1 }, () => {}), /at least 1 world/);
+    }
+    await assert.rejects(forecast({ start, list: join(folder, "202611.json"), worlds: 1, seed: NaN }, () => {}), /seed/);
   });
 });

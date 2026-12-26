@@ -15,10 +15,10 @@ import { within } from "../world/maths.ts";
 import { addFame, applyDecisions, fadeFame, noteMove, noteResult } from "../world/record.ts";
 import type { Settings } from "../world/settings.ts";
 import { HIGHEST_LEVEL, LOWEST_LEVEL, type World, type Wrestler } from "../world/state.ts";
-import { type Rank, type Result, TITLE } from "../world/types.ts";
+import { isSalaried, type Rank, type Result, TITLE } from "../world/types.ts";
 import { type Estimate, estimateLevels, routeOf } from "./estimate.ts";
 import { type RealPerson, type RealResult, type RealWrestler, type StartFile, toRank } from "./file.ts";
-import { bestLevel, pronenessFrom, stillHurt } from "./hidden.ts";
+import { bestLevel, pronenessFrom, sorenessAfter, stillHurt } from "./hidden.ts";
 import { countOf, daysOf, type Month, tournamentsFrom, yearOf } from "./months.ts";
 
 export function realWorld(seed: number, file: StartFile, settings: Settings): World {
@@ -66,21 +66,23 @@ function realWrestler(who: RealWrestler, id: number, estimate: Estimate, source:
 /** Hidden numbers that the whole record says something about. The past must be written first. */
 function drawHidden({ wrestlers, list, settings }: World, file: StartFile, source: Luck): void {
   const { injuries } = settings;
-  const last = file.bouts.at(-1);
-  // Everyone has a bout in the last three days of a tournament, unless they have dropped out.
-  const seen = new Set(last?.won.filter(([day]) => day > DAYS - 3).flatMap(([, ...both]) => both));
+  // The bouts are in the order of the days, so the last one of each wrestler stays.
+  const lastDay = new Map(file.bouts.at(-1)?.won.flatMap(([day, ...both]) => both.map((id) => [id, day] as const)));
   const lastMonth = Math.max(...file.wrestlers.map(({ results }) => results.at(-1)?.month ?? 0));
   for (const { id, rank } of list) {
     const who = wrestlers[id];
     who.best = bestLevel(who.level, [...who.results.map((one) => one.rank), rank], settings);
     who.proneness = pronenessFrom(who.results, source, injuries);
+    who.soreness = sorenessAfter(who.results, injuries);
+    // With a salary there is a bout each day, and otherwise the last one is on one of the last three.
+    const from = isSalaried(who.results.at(-1)?.rank ?? rank) ? DAYS : DAYS - 2;
+    const foughtToTheEnd = (lastDay.get(id) ?? 0) >= from;
     // Whoever was off the list last time and is on it now has fought their way back.
-    const isBack = seen.has(id) || file.wrestlers[id].results.at(-1)?.month !== lastMonth;
+    const isBack = foughtToTheEnd || file.wrestlers[id].results.at(-1)?.month !== lastMonth;
     const misses = stillHurt(who.results, isBack, source, injuries);
     if (misses === 0) continue;
     // The real record gives no reason for an absence. So the injury is of the game's first day.
     who.injury = { date: daysOf(file.month)[0], day: 0, opponent: NOBODY, misses };
-    who.soreness = injuries.soreness;
   }
 }
 

@@ -71,7 +71,7 @@ Every file with real people in it carries the same short text: the saved lists, 
 
 The estimate reads the last 12 tournaments with the game's own rules, oldest first:
 
-1. Someone seen for the first time gets the usual level of their place, give or take 18 points. Someone who joined one tournament before gets the usual level of a recruit who came the same way (Calc 9). This was added while building: without it, those with one result or none were set 8 points too low.
+1. Someone seen for the first time gets the usual level of their place, give or take 18 points. Someone on their first list gets the usual level of a recruit who came the same way (Calc 9), and has grown since. This was added while building: without it, those with one result or none were set 8 points too low.
 2. Each tournament moves everyone to the levels that explain its bouts best, given what was believed before. The odds are those of Calc 1. Part of a surprise is put down to form (Calc 2).
 3. Between tournaments each level moves by the growth of Calc 6 for that age, and becomes a little less certain.
 

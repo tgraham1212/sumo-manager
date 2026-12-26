@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bestLevel, pronenessFrom, stillHurt } from "../src/start/hidden.ts";
-import { type Estimate, estimateLevels, usualLevel } from "../src/start/estimate.ts";
-import { type RealResult, toRank } from "../src/start/file.ts";
+import { growthRate } from "../src/careers/growth.ts";
+import { bestLevel, pronenessFrom, sorenessAfter, stillHurt } from "../src/start/hidden.ts";
+import { type Estimate, estimateLevels, routeOf, usualLevel } from "../src/start/estimate.ts";
+import { type RealResult, type RealWrestler, toRank } from "../src/start/file.ts";
+import { countOf, type Month } from "../src/start/months.ts";
 import { realWorld } from "../src/start/real.ts";
 import { luck } from "../src/world/luck.ts";
 import { onLine } from "../src/world/maths.ts";
@@ -92,28 +94,77 @@ test("a win raises the winner and lowers the loser", () => {
   assert.ok(after[loser]!.level > before[loser]!.level + 1);
 });
 
+/** The usual growth of someone in the weeks after each of these tournaments (Calc 6). */
+const grownAfter = (who: RealWrestler, months: readonly Month[]): number =>
+  months.reduce((sum, month) => {
+    const [age, years] = [who.born, who.joined].map((from) => (countOf(month) - countOf(from)) / 12);
+    return sum + growthRate({ timing: 0, speed: 1, route: routeOf(who, rules.recruits) }, age!, years!, rules.growth) / 6;
+  }, 0);
+const near = (one: number, other: number, within = 1e-9) =>
+  assert.ok(Math.abs(one - other) < within, `${one}, and not ${other}`);
+/** Rules in which every place has the same usual level, so that only bouts and time tell people apart. */
+const flat = settings();
+flat.estimate.levels = flat.estimate.levels.map(() => 100);
+
 test("part of a surprise is put down to form", () => {
-  const moody = settings();
-  moody.bouts.formSpread = 12;
-  const [usual, unsure] = [rules, moody].map((some) => mean(estimateLevels(file, some).map(({ spread }) => spread)));
-  assert.ok(unsure! > usual! + 0.5, `${unsure!.toFixed(1)} and ${usual!.toFixed(1)}`);
+  // One bout between two equals of whom 18 points of spread are believed. Both strengths move by x:
+  // what the bout says for the winner, w (1 - chance), is what holds them back, x / (V + F).
+  const { pointWeight, formSpread } = flat.bouts;
+  const [unsure, form] = [flat.estimate.firstSpread ** 2, formSpread ** 2];
+  let x = 0;
+  for (let i = 0; i < 200; i++) x += ((unsure + form) * pointWeight * (1 - 1 / (1 + Math.exp(-pointWeight * 2 * x))) - x) / 2;
+  const share = unsure / (unsure + form);
+  const chance = 1 / (1 + Math.exp(-pointWeight * 2 * x));
+  const said = pointWeight ** 2 * chance * (1 - chance);
+  const [winner, loser] = [100, 101];
+  const estimates = [[[1, winner, loser] as [number, number, number]], []].map((won) =>
+    estimateLevels({ ...file, bouts: [{ month: 202611, won }] }, flat),
+  );
+  const [after, before] = estimates as [Estimate[], Estimate[]];
+  near(after[winner]!.level - before[winner]!.level, share * x, 0.002);
+  near(after[loser]!.level - before[loser]!.level, -share * x, 0.002);
+  const shrunk = share ** 2 * (unsure + form - 1 / (1 / (unsure + form) + said));
+  near(before[winner]!.spread ** 2 - after[winner]!.spread ** 2, shrunk, 0.01);
+});
+
+test("time passes across a cancelled tournament", () => {
+  // Without bouts only growth is left. September 2026 was not held, and yet three times two months pass.
+  const bouts = [202607, 202611].map((month) => ({ month, won: [] }));
+  const estimates = estimateLevels({ ...file, bouts, notHeld: [...file.notHeld, 202609] }, flat);
+  const known = file.wrestlers.flatMap((who, place) =>
+    who.results.some(({ month }) => month === 202607) && who.joined < 202605 ? [{ who, found: estimates[place]! }] : [],
+  );
+  assert.ok(known.length > 300);
+  for (const { who, found } of known) near(found.level, 100 + grownAfter(who, [202607, 202609, 202611]));
 });
 
 test("without bouts only the place or the way in counts", () => {
   const { estimate, recruits } = rules;
   const others = structuredClone(file);
   others.bouts = [];
-  // Two who are on their first list, having joined one tournament before the start.
-  const [youth, graduate] = others.wrestlers.slice(-2);
+  // Three on their first list. The last one joined two tournaments ago, and the one between was not held.
+  const newcomers = others.wrestlers.slice(-3);
+  const [youth, graduate, late] = newcomers;
   Object.assign(youth!, { joined: 202611, born: 201105, abroad: false, results: [], offList: [] });
   Object.assign(graduate!, { joined: 202611, born: 200403, abroad: false, results: [], offList: [] });
+  Object.assign(late!, { joined: 202609, born: 201105, abroad: false, results: [], offList: [] });
+  const newest = new Set(others.wrestlers.filter(({ joined }) => joined >= 202609));
   const estimates = estimateLevels(others, rules);
   others.wrestlers.forEach((who, place) => {
-    if (who.joined === 202611) return;
-    assert.deepEqual(estimates[place], { level: usualLevel(place, estimate), spread: estimate.firstSpread });
+    if (!newest.has(who)) assert.deepEqual(estimates[place], { level: usualLevel(place, estimate), spread: estimate.firstSpread });
   });
-  // Their place says nothing yet, but one left junior high school and the other a university.
-  assert.deepEqual(estimates.slice(-2), [0, 3].map((route) => ({ level: recruits.levels[route], spread: recruits.levelSpreads[route] })));
+  // Their place says nothing yet, but one left junior high school and the other a university. They
+  // have trained since.
+  const isLike = (place: number, route: number, months: Month[]) => {
+    const { level, spread } = estimates.at(place)!;
+    near(level, recruits.levels[route]! + grownAfter(newcomers.at(place)!, months));
+    assert.ok(spread > recruits.levelSpreads[route]! && spread < recruits.levelSpreads[route]! + 1);
+  };
+  isLike(-3, 0, [202611]);
+  isLike(-2, 3, [202611]);
+  assert.equal(estimates.at(-1)!.level, usualLevel(others.wrestlers.length - 1, estimate), "it missed a tournament");
+  estimates.splice(0, Infinity, ...estimateLevels({ ...others, notHeld: [...others.notHeld, 202611] }, rules));
+  isLike(-1, 0, [202609, 202611]);
 });
 
 const result = (change: Partial<Result>): Result => ({
@@ -196,16 +247,63 @@ test("someone absent at the end may miss more", () => {
     const drawn = Array.from({ length: 2000 }, (_, seed) => stillHurt(results, isBack, luck(seed, "test", 0), rules.injuries));
     return mean(drawn.map((misses) => (misses > 0 ? 1 : 0)));
   };
-  const near = (one: number, other: number) => assert.ok(Math.abs(one - other) < 0.04, `${one}, and not ${other}`);
   const [none, one, two, more] = rules.injuries.missed as [number, number, number, number];
-  near(share([...healthy, out], false), 1 - none);
+  near(share([...healthy, out], false), 1 - none, 0.04);
   assert.equal(share([...healthy, out], true), 0, "back in the same tournament");
   assert.equal(share(healthy, false), 0);
   // The longer it has lasted, the likelier it was one of the long ones.
-  near(share([...healthy, out, away], false), (two + more) / (one + two + more));
-  near(share([...healthy, out, away, away], false), more / (two + more));
+  near(share([...healthy, out, away], false), (two + more) / (one + two + more), 0.04);
+  near(share([...healthy, out, away, away], false), more / (two + more), 0.04);
+  // The long ones last three to six tournaments, each as likely.
+  [3 / 4, 2 / 3, 1 / 2, 0, 0].forEach((expected, index) => {
+    near(share([...healthy, out, ...Array.from({ length: 3 + index }, () => away)], false), expected, 0.04);
+  });
   // Hurt before a tournament, they miss that one first.
-  near(share([...healthy, away], false), 1 - none);
+  near(share([...healthy, away], false), 1 - none, 0.04);
+});
+
+test("an absence leaves soreness that heals", () => {
+  const { soreness, sorenessKept } = rules.injuries;
+  const after = (...results: Result[]) => sorenessAfter([...healthy, ...results], rules.injuries);
+  assert.equal(after(), 0);
+  assert.equal(after(out), soreness);
+  assert.equal(after(out, away, away), soreness, "it heals only in tournaments fought to the end");
+  near(after(out, result({}), result({})), soreness * sorenessKept ** 2);
+  assert.equal(after(out, ...healthy.slice(0, 20)), 0);
+  const { wrestlers } = realWorld(1, file, rules);
+  assert.deepEqual(wrestlers.map((who) => who.soreness), wrestlers.map(({ results }) => sorenessAfter(results, rules.injuries)));
+});
+
+test("whoever fought to the end is not still hurt", () => {
+  const other = structuredClone(file);
+  const { month, won } = other.bouts.at(-1)!;
+  const lastDay = new Map<number, number>();
+  for (const [day, ...both] of won) for (const id of both) lastDay.set(id, day);
+  // Someone who dropped out loses one bout by default. So with a salary, fighting on day 13 is no return.
+  const groups = [
+    { name: "salaried", isIn: (title: number) => title > TITLE.ozeki && title <= TITLE.juryo, until: 13, last: 15 },
+    { name: "others", isIn: (title: number) => title > TITLE.juryo, until: 10, last: 13 },
+  ].map(({ name, isIn, until, last }) => {
+    const ids = other.wrestlers.flatMap(({ results }, id) => {
+      const result = results.at(-1);
+      return result?.month === month && result.absences === 0 && isIn(result.rank[0]) && lastDay.get(id)! >= last ? [id] : [];
+    });
+    return { name, until, back: ids.filter((_, index) => index % 2 === 0), gone: ids.filter((_, index) => index % 2 === 1) };
+  });
+  const until = new Map(groups.flatMap((group) => group.gone.map((id) => [id, group.until] as const)));
+  other.bouts.at(-1)!.won = won.filter(([day, ...both]) => both.every((id) => day <= (until.get(id) ?? Infinity)));
+  for (const { back, gone } of groups) for (const id of [...back, ...gone]) other.wrestlers[id]!.results.at(-1)!.absences = 1;
+  const worlds = Array.from({ length: 12 }, (_, seed) => realWorld(seed, other, rules));
+  for (const { name, back, gone } of groups) {
+    // Some opponents of those who dropped out have lost their last bout too, so only the others count.
+    const seen = new Map<number, number>();
+    for (const [day, ...both] of other.bouts.at(-1)!.won) for (const id of both) seen.set(id, day);
+    const returned = back.filter((id) => seen.get(id) === lastDay.get(id));
+    const share = (ids: number[]) => mean(worlds.flatMap(({ wrestlers }) => ids.map((id) => (wrestlers[id]!.injury ? 1 : 0))));
+    assert.ok(returned.length >= 8 && gone.length > 20, `${name}: ${returned.length} and ${gone.length}`);
+    assert.equal(share(returned), 0, `${name} who came back`);
+    near(share(gone), 1 - rules.injuries.missed[0]!, 0.08);
+  }
 });
 
 test("an injury from before the start keeps someone out", () => {
