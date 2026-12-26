@@ -8,7 +8,7 @@
 // wrong, which can be a real person: keep it out of tickets. docs/real-start.md describes the lists.
 
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { FORMAT, readStart, type RealPerson, type RealResult, type StartFile, toRank } from "../src/start/file.ts";
 import { MARK, SOURCE } from "../src/start/mark.ts";
 import { isTournamentMonth, type Month, monthText, tournamentsFrom } from "../src/start/months.ts";
@@ -171,13 +171,15 @@ function refuseRepository(folder: string): void {
   }
 }
 
+/** Reads a saved list. The check on commits knows a file with real wrestlers by its mark, so it needs one. */
+export function readMarked<Content>(path: string): Content {
+  const { mark, ...content } = JSON.parse(readFileSync(path, "utf8"));
+  if (mark !== MARK) throw new Error(`${basename(path)} does not have the mark of a file with real wrestlers`);
+  return content;
+}
+
 function readLists(folder: string): Lists {
-  // The check on commits knows a file with real wrestlers by its mark, so the lists need it as well.
-  const read = <Content>(name: string): Content => {
-    const { mark, ...content } = JSON.parse(readFileSync(join(folder, name), "utf8"));
-    if (mark !== MARK) throw new Error(`${name} does not have the mark of a file with real wrestlers`);
-    return content;
-  };
+  const read = <Content>(name: string): Content => readMarked(join(folder, name));
   const names = readdirSync(folder).filter((name) => /^\d{6}\.json$/.test(name));
   return {
     people: read<{ people: Person[] }>("people.json").people,

@@ -12,8 +12,12 @@ flowchart TD
     D --> E[Who is there: name, age,<br>stable, rank, results]
     E --> F[The real past runs through<br>the game's own functions]
     F --> G[Danger, pressure, a lost<br>salary, fame, the diary]
-    H[Luck, from the seed] --> I[Hidden numbers]
+    D --> L[Bouts of the last two years,<br>read with the game's own<br>rules for odds and growth]
+    L --> M[For each wrestler a level<br>and how unsure it is]
+    H[Luck, from the seed] --> I[Hidden numbers, drawn<br>within what the<br>results say]
+    M & E --> I
     G & I --> J[A world, ready for its<br>first tournament]
+    J --> N[forecast.ts<br>many worlds against<br>a later real list]
     A & C -.-> K{{real_people.py<br>refuses the mark<br>in any commit}}
 ```
 
@@ -24,14 +28,18 @@ flowchart TD
 | Name, month of birth, from abroad or not, first tournament, stable, rank, every result | **Fact**, from the file |
 | Danger and the way back of an ozeki, pressure on a yokozuna, tournaments since a lost salary, fame of a stable, the diary | **Worked out** from the results, by the same functions that the game uses after each tournament ([record.ts](../game/src/world/record.ts)) |
 | Why someone was absent | **Unknown.** The diary says "not in the record" |
-| Level | **Drawn** around the usual level of the place on the list (Calc 15). Part 2 of the plan replaces this with an estimate from results (#78) |
+| Level | **Drawn** from an estimate that reads the bouts of the last two years (Calc 19) |
+| Best level so far, proneness to injury, who is still hurt | **Drawn or worked out** from the record: the best rank, the number of absences, an absence at the end of the last tournament (Calc 20) |
 | School | **Guessed** from the age at the first tournament. A story about a real person must not state it as a fact |
-| Form, will, growth and everything else hidden | **Drawn** as for anyone |
+| Form, steadiness, will, timing and speed of growth | **Drawn** as for anyone, because the results say almost nothing about them |
 
 Everyone in the file is marked as real, and so is each stable. Everyone who joins later is generated and marked so. Nobody is swapped partway.
 
+The hidden numbers differ in each new game, so nobody can look up a real wrestler's future.
+
 **Where the results leave a question:**
 
+- Someone absent at the end of the last real tournament may miss the first one of the game as well. The record does not say why they were absent. So the game dates that injury to its own first day and claims nothing about the time before.
 - A yokozuna who missed a whole tournament counts as hurt, which adds half a step of pressure and not a whole one (Calc 8). A real yokozuna needs a doctor's note to stay away.
 - When the real list kept an ozeki whom the rules would drop, the list is right, and the ozeki is still in danger. The Association can leave the rank to someone who could not help losing.
 - The lists give only the latest stable. After a transfer or a merger, the new stable therefore gets the fame of all earlier results too.
@@ -67,8 +75,24 @@ A rank is three numbers. The first counts from 0 for yokozuna to 9 for jonokuchi
 
 [file.ts](../game/src/start/file.ts) refuses a file with a missing, impossible or contradictory entry, and names the entry: two wrestlers on one place, a result of 14 days, a career with an unexplained hole or without its first years, a tournament with two champions or none, a pair that meets twice. [Its test](../game/tests/start-file.test.ts) lists every kind.
 
+## The Forecast
+
+`node game/tools/forecast.ts FOLDER/start-202001.json FOLDER/202611.json` starts 40 worlds from a real list and compares where everyone ends with a later real list (Calc 21). It prints totals only and writes no file, so its output may go into a pull request. `people.json` must be in the same folder as the later list.
+
+It is the only test in which real careers judge the game one by one. Three starts have three jobs:
+
+| Start | Used for |
+|---|---|
+| January 2013 | Work on the method. Any change to Calc 19 or 20 is tried here |
+| January 2020 | The requirement: a miss of 85% or less of that of "nobody moves" |
+| January 2016 | Run once, after the method was fixed. It is no longer unseen, so a later change needs another start |
+
+The results are in the [inspection checklist](../openspec/inspection-checklist.md). In older start files each wrestler has the latest stable and not the one of that day, which only changes who may meet whom.
+
 ## Tests Without Real People
 
 GitHub never sees the real file. The tests make their own: they run a generated world for eight years, save its results in the shape of the real lists ([invented.ts](../game/tests/invented.ts)), and build a start file from those. Since the truth about such a world is known, a test can check that the game finds the same situation and the same diary for everyone from the results alone.
+
+The levels are tested in the same way, on worlds that have run for 60 years ([settled.ts](../game/tests/settled.ts)): the game reads their last two years as if they were real, and the test compares its guesses with the hidden truth.
 
 The real file is checked on the owner's PC, and only totals are written down, in the [inspection checklist](../openspec/inspection-checklist.md).
