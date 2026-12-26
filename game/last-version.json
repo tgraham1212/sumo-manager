@@ -1,0 +1,188 @@
+{
+  "name": "Absences, before tuning",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "years": 140,
+  "facts": {
+    "Champion's average wins": [
+      {
+        "average": 12.8504,
+        "margin": 0.101312
+      }
+    ],
+    "Perfect 15-0 champions": [
+      {
+        "average": 0.0704167,
+        "margin": 0.0201852
+      }
+    ],
+    "Different champions a year": [
+      {
+        "average": 3.73375,
+        "margin": 0.153061
+      }
+    ],
+    "Champions ranked below ozeki": [
+      {
+        "average": 0.371875,
+        "margin": 0.0383149
+      }
+    ],
+    "Yokozuna at once": [
+      {
+        "average": 1.39875,
+        "margin": 0.102194
+      }
+    ],
+    "Ozeki at once": [
+      {
+        "average": 1.81333,
+        "margin": 0.0825655
+      }
+    ],
+    "New yokozuna in ten years": [
+      {
+        "average": 3.7,
+        "margin": 0.285357
+      }
+    ],
+    "New ozeki in ten years": [
+      {
+        "average": 7.7375,
+        "margin": 0.196169
+      }
+    ],
+    "Yokozuna's losses to maegashira": [
+      {
+        "average": 0.213737,
+        "margin": 0.0124168
+      }
+    ],
+    "Strength of yokozuna": [
+      {
+        "average": 0.153846,
+        "margin": 0.0412715
+      },
+      {
+        "average": 0.444444,
+        "margin": 0.0603362
+      }
+    ],
+    "Wrestlers gaining a salary each tournament": [
+      {
+        "average": 3.56958,
+        "margin": 0.0285895
+      }
+    ],
+    "Wrestlers earning their first salary, a year": [
+      {
+        "average": 12.885,
+        "margin": 0.106637
+      }
+    ],
+    "Top-division wrestlers missing any day": [
+      {
+        "average": 0.082122,
+        "margin": 0.00152495
+      }
+    ],
+    "All wrestlers": [
+      {
+        "average": 556.247,
+        "margin": 3.84319
+      }
+    ],
+    "Recruits a year": [
+      {
+        "average": 60.7062,
+        "margin": 0.515003
+      }
+    ],
+    "Salaried wrestlers in the top five stables": [
+      {
+        "average": 0.280506,
+        "margin": 0.00436389
+      }
+    ],
+    "Yokozuna finishing with a losing record": [
+      {
+        "average": 0.00747897,
+        "margin": 0.00332142
+      }
+    ],
+    "Tournaments from a yokozuna's last ten wins to retirement": [
+      {
+        "average": 1.875,
+        "margin": 0.25
+      }
+    ],
+    "Ozeki with a losing record": [
+      {
+        "average": 0.208696,
+        "margin": 0.0122621
+      }
+    ],
+    "Ozeki in danger who save the rank": [
+      {
+        "average": 0.682362,
+        "margin": 0.00789156
+      }
+    ],
+    "Dropped ozeki who win it straight back": [
+      {
+        "average": 0.265882,
+        "margin": 0.051239
+      }
+    ],
+    "Yokozuna missing any day": [
+      {
+        "average": 0.318323,
+        "margin": 0.0177234
+      }
+    ],
+    "Drop-outs in 100 bouts": [
+      {
+        "average": 0.386226,
+        "margin": 0.00560378
+      }
+    ],
+    "Drop-outs after a loss": [
+      {
+        "average": 0.849134,
+        "margin": 0.00172821
+      }
+    ],
+    "Drop-outs back in the same tournament": [
+      {
+        "average": 0.22625,
+        "margin": 0.00337925
+      }
+    ],
+    "Absences that end the career": [
+      {
+        "average": 0.0584561,
+        "margin": 0.00084899
+      }
+    ],
+    "Fifty years with a new record": [
+      {
+        "average": 0.4375,
+        "margin": 0.226582
+      }
+    ],
+    "Fifty years with a great champion": [
+      {
+        "average": 0.9375,
+        "margin": 0.125
+      }
+    ]
+  }
+}

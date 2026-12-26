@@ -4,11 +4,13 @@
 // a loss. As on a banzuke, what matters most is written largest: here, the facts that fail.
 
 import type { Told } from "../stories/tell.ts";
-import type { FactRow } from "./facts.ts";
+import { type FactRow, RECORD } from "./facts.ts";
 import type { Answer } from "./verdict.ts";
+import type { Version } from "./version.ts";
 
 export interface Report {
   rows: FactRow[];
+  last: Version | null; // what the changes are measured from
   careers: Told[];
   about: {
     seeds: number[];
@@ -16,6 +18,7 @@ export interface Report {
     startUpYears: number;
     drift: number | null; // points of level
     wrestlers: number; // on average
+    mostTitles: number[]; // of one wrestler, in each fifty years
   };
 }
 
@@ -50,7 +53,7 @@ const ANSWERS: { answer: Answer; mark: string; word: string; meaning: string }[]
   { answer: "pass", mark: "white", word: "Pass", meaning: "Where real sumo most likely lies." },
 ];
 
-export function reportPage({ rows, careers, about }: Report): string {
+export function reportPage({ rows, last, careers, about }: Report): string {
   const facts = inOrder(rows.filter(({ mustPass }) => mustPass));
   const checks = inOrder(rows.filter(({ mustPass }) => !mustPass));
   return `<!doctype html>
@@ -67,13 +70,13 @@ export function reportPage({ rows, careers, about }: Report): string {
 ${summary(facts, about)}
 <section>
 <h2>The must-pass facts</h2>
-<p class="note">Each one compares the simulated worlds with real sumo. Those that need attention come first.</p>
-${table(facts, true)}
+<p class="note">Each one compares the simulated worlds with real sumo. Those that need attention come first.${last ? sinceText(last, about) : ""}</p>
+${table(facts, true, last !== null)}
 </section>
 <section class="quiet">
 <h2>Extra checks</h2>
 <p class="note">These can only warn. They never stop a world from being accepted.</p>
-${table(checks, false)}
+${table(checks, false, last !== null)}
 </section>
 <section>
 <h2>Three careers</h2>
@@ -108,9 +111,32 @@ ${counts.map(({ answer, count, word, meaning }) => `<li>${star(answer)}<strong>$
 <div class="text">
 <p>${seeds.length === 1 ? "One world" : `${seeds.length} worlds`} ran for ${years} years${seeds.length === 1 ? "" : " each"}, from ${seeds.length === 1 ? "seed" : "seeds"} ${seeds.join(", ")}. The first ${startUpYears} years are left out, because an invented start needs time to settle. On average ${Math.round(wrestlers)} wrestlers were active.</p>
 <p>${driftText(about.drift)}</p>
-<p>Facts may still fail here. This first piece builds the world, and the next one tunes it to match real sumo.</p>
+<p>${titlesText(about.mostTitles)}</p>
+<p>${usesText(facts)}</p>
 </div>
 </section>`;
+}
+
+/** What the changes are measured from. */
+function sinceText({ name, seeds, years }: Version, about: Report["about"]): string {
+  const isSame = years === about.years && seeds.join() === about.seeds.join();
+  const caution = isSame ? "" : " It was measured in other worlds, so part of each change is luck.";
+  return ` Changes are since the version “${safe(name)}”.${caution} Facts whose change is in bold moved by more than luck explains.`;
+}
+
+function titlesText(most: readonly number[]): string {
+  if (most.length === 0) return "How many championships one wrestler can win was not measured, because these worlds ran too short.";
+  const average = most.reduce((sum, titles) => sum + titles, 0) / most.length;
+  return `The best wrestler of each fifty years won ${Math.round(average)} championships on average, from ${Math.min(...most)} to ${Math.max(...most)}. The real record is ${RECORD}.`;
+}
+
+/** Facts we tune to come right by themselves, so the others are counted apart. */
+function usesText(facts: readonly FactRow[]): string {
+  const share = (use: FactRow["use"]) => {
+    const own = facts.filter((row) => row.use === use);
+    return `${own.filter(({ answer }) => answer === "pass").length} of ${own.length}`;
+  };
+  return `Of the facts we tune the settings to, ${share("tuned to")} pass. Of those we only judge by, ${share("judged by")} pass, and only these show whether the world is right for the right reasons.`;
 }
 
 function driftText(drift: number | null): string {
@@ -121,17 +147,20 @@ function driftText(drift: number | null): string {
   return `${verdict}: over a century the average level of the top division ${way} by ${size} points, and up to ${MOST_DRIFT} is accepted. A wrestler 20 points above another wins about 73% of their bouts.`;
 }
 
-function table(rows: readonly FactRow[], hasLimits: boolean): string {
-  const heads = ["Answer", "What it measures", "Simulated", "Real sumo", "Passes within", ...(hasLimits ? ["Fails outside"] : [])];
+function table(rows: readonly FactRow[], hasLimits: boolean, hasChanges: boolean): string {
+  const heads = [
+    "Answer", "What it measures", "Simulated", ...(hasChanges ? ["Change"] : []), "Real sumo", "Passes within",
+    ...(hasLimits ? ["Fails outside"] : []),
+  ];
   return `<table>
 <thead><tr>${heads.map((head) => `<th scope="col">${head}</th>`).join("")}</tr></thead>
 <tbody>
-${rows.map((row, index) => factRow(row, rows[index - 1]?.answer, hasLimits)).join("\n")}
+${rows.map((row, index) => factRow(row, rows[index - 1]?.answer, hasLimits, hasChanges)).join("\n")}
 </tbody>
 </table>`;
 }
 
-function factRow(row: FactRow, above: Answer | undefined, hasLimits: boolean): string {
+function factRow(row: FactRow, above: Answer | undefined, hasLimits: boolean, hasChanges: boolean): string {
   const { mark, word } = kind(row.answer);
   const isFirst = above !== undefined && above !== row.answer;
   const cell = (label: string, text: string) => `<td data-label="${label}">${text}</td>`;
@@ -140,9 +169,10 @@ function factRow(row: FactRow, above: Answer | undefined, hasLimits: boolean): s
       ? safe(row.simulated)
       : `<b>${safe(row.simulated)}</b> <span class="margin">${safe(row.margin)}</span>`;
   return `<tr class="fact ${mark}${isFirst ? " tier" : ""}">
-<td class="answer">${star(row.answer)}${word}</td>
+<td class="answer">${star(row.answer)}${word}${row.use ? `<span class="use">${row.use === "tuned to" ? "Tuned to" : "Judged by"}</span>` : ""}</td>
 <th scope="row"><span class="name">${safe(row.name)}</span> <span class="about">${safe(row.about)}</span></th>
 ${cell("Simulated", `${simulated} <span class="unit">${safe(row.unit)}</span>`)}
+${hasChanges ? cell("Change", row.isClear ? `<b>${safe(row.change)}</b>` : safe(row.change)) : ""}
 ${cell("Real sumo", safe(row.today))}
 ${cell("Passes within", safe(row.narrow))}
 ${hasLimits ? cell("Fails outside", safe(row.wide)) : ""}
@@ -228,15 +258,17 @@ section:last-child { margin-bottom: 5rem; }
 
 table { width: 100%; border-collapse: collapse; border-block: 3px solid; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; vertical-align: baseline; padding: 0.7rem 1.25rem 0.7rem 0; font-weight: 400; }
-td:not([data-label="Simulated"]) { white-space: nowrap; }
-td[data-label="Simulated"] { min-width: 12rem; }
-tbody th { width: 33%; }
+td.answer, td[data-label="Real sumo"], td[data-label="Passes within"] { white-space: nowrap; }
+td[data-label="Simulated"] { min-width: 11rem; }
+td[data-label="Change"], td[data-label="Fails outside"] { min-width: 6.5rem; }
+tbody th { width: 30%; }
 thead th { font-size: 0.875rem; color: var(--soft); white-space: nowrap; }
 tbody tr { border-top: 1px solid var(--line); }
 tbody tr:first-child, tbody tr.tier { border-top: 2px solid var(--ink); }
 .answer { font-weight: 600; }
 td.answer, thead th:first-child { padding-left: 0.6rem; }
 .answer .star { margin-right: 0.5rem; vertical-align: -0.12em; }
+.use { display: block; margin-left: 1.5rem; font-size: 0.875rem; font-weight: 400; color: var(--soft); }
 .name { display: block; font-size: 1.0625rem; }
 .about, .unit { display: block; font-size: 0.875rem; color: var(--soft); }
 .about { max-width: 26rem; }
@@ -264,8 +296,8 @@ h3 { font-size: 1.5rem; margin-bottom: 0.75rem; }
   tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.75rem 1rem; padding: 1rem 0.6rem; }
   tbody tr:first-child { border-top: 0; }
   tbody th, tbody td, tbody td.answer { width: auto; padding: 0; }
-  td:not([data-label="Simulated"]) { white-space: normal; }
-  td[data-label="Simulated"] { min-width: 0; }
+  tbody td, tbody td.answer { white-space: normal; min-width: 0; }
+  .use { display: inline; margin-left: 0.5rem; }
   tbody th, tbody td.answer { grid-column: 1 / -1; }
   tbody td.answer { margin-bottom: -0.4rem; }
   td[data-label]::before { content: attr(data-label); display: block; font-size: 0.8125rem; color: var(--soft); }

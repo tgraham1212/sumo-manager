@@ -107,6 +107,8 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Why:** two worlds with the same settings differ by luck. Twice the [standard error](https://en.wikipedia.org/wiki/Standard_error) covers about 95% of that.
 - **Answers:** a fact fails if its whole margin lies outside the wide range. If only part of the margin does, there is not enough evidence. Otherwise it passes when its average lies in the narrow range, and warns when not. With fewer than five values it always lacks evidence, because the margin itself would be mostly luck.
 - **Broken worlds:** a fact notices one if it moves the expected way by more than both margins together. A world without growth is noticed by the average level of the top division, which is not one of the 17 facts, because those take about 40 years to show it.
+- **Change since the last version:** it is clear if it is larger than the margins of both versions together, as with the broken worlds.
+- **Fifty years:** a world of 100 counted years holds two stretches of fifty. A career that crosses from one to the other is counted in both, each with its own titles.
 - **Assumes:** worlds, or ten-year stretches, are independent of each other. Stretches of one world are not quite, so its margin is a little too small.
 
 ## Calc 11: Our Own Maths

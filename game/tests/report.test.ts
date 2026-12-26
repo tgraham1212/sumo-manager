@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { type FactRow, factRows, START_UP_YEARS } from "../src/realism/facts.ts";
+import { type FactRow, factRows, mostTitles, START_UP_YEARS } from "../src/realism/facts.ts";
 import { note, reigns } from "../src/realism/notes.ts";
 import { reportPage } from "../src/realism/page.ts";
+import { type Version, versionOf } from "../src/realism/version.ts";
 import { pickCareers, surprise, tellCareer } from "../src/stories/tell.ts";
 import { ageAt } from "../src/world/calendar.ts";
 import type { World } from "../src/world/state.ts";
@@ -25,11 +27,12 @@ const run = { seed: world.seed, notes, yokozuna: reigns(world, notes) };
 const from = world.settings.start.year + START_UP;
 const rows = factRows([run], START_UP);
 
-const page = (changes: Partial<FactRow> = {}): string =>
+const page = (changes: Partial<FactRow> = {}, last: Version | null = null): string =>
   reportPage({
-    rows: rows.map((row, index) => (index === 0 ? { ...row, ...changes } : row)),
+    rows: (last ? factRows([run], START_UP, last) : rows).map((row, index) => (index === 0 ? { ...row, ...changes } : row)),
+    last,
     careers: pickCareers(world, from).map((who) => tellCareer(world, who)),
-    about: { seeds: [2], years: YEARS, startUpYears: START_UP, drift: null, wrestlers: 600 },
+    about: { seeds: [2], years: YEARS, startUpYears: START_UP, drift: null, wrestlers: 600, mostTitles: mostTitles([run], START_UP) },
   });
 
 const titles = ({ results }: World["wrestlers"][number]): number =>
@@ -131,6 +134,85 @@ test("a fact that is not simulated says so", () => {
   const html = page({ name: "Days missed", simulated: "", margin: "", answer: "not simulated yet" });
   const row = html.split('<tr class="fact').find((part) => part.includes("Days missed"));
   assert.match(row ?? "", /Not simulated yet/);
+});
+
+/** What each row of the page says under a heading, without its marks. */
+const column = (html: string, label: string) =>
+  new Map(html.split('<tr class="fact').slice(1).map((cell) => [
+    cell.split('<span class="name">')[1]!.split("</span>")[0]!,
+    cell.split(`data-label="${label}">`)[1]?.split("</td>")[0],
+  ]));
+
+test("each fact is tuned to or judged by", () => {
+  // Decided in the plan of piece 2, before any tuning. The number of stables is set by us so far.
+  const tuned = [
+    "Champion's average wins", "Yokozuna at once", "Ozeki at once", "Wrestlers gaining a salary each tournament",
+    "Top-division wrestlers missing any day", "Recruits a year", "Number of stables",
+    "Salaried wrestlers in the top five stables",
+  ];
+  const shown = new Map(page().split('<tr class="fact').slice(1).map((cell) => [
+    cell.split('<span class="name">')[1]!.split("</span>")[0]!,
+    cell.split('<span class="use">')[1]?.split("</span>")[0],
+  ]));
+  for (const { name, mustPass, use } of rows) {
+    assert.equal(use, mustPass ? (tuned.includes(name) ? "tuned to" : "judged by") : null, name);
+    assert.equal(shown.get(name), mustPass ? (tuned.includes(name) ? "Tuned to" : "Judged by") : undefined, name);
+  }
+  assert.equal(rows.filter(({ use }) => use === "judged by").length, 9);
+  // The page counts both kinds apart, since only one of them proves anything.
+  const passing = (kind: string) => rows.filter(({ answer, use }) => answer === "pass" && use === kind).length;
+  assert.ok(page().includes(`${passing("tuned to")} of 8`) && page().includes(`${passing("judged by")} of 9`));
+});
+
+test("the change since the last version is shown", () => {
+  const about = { name: "Before <this>", seeds: [2], years: YEARS };
+  const last = versionOf(rows, about);
+  const changeOf = (version: Version, name: string) =>
+    factRows([run], START_UP, version).find((row) => row.name === name)!;
+
+  // The same worlds again, even after the version was saved and read.
+  const saved: Version = JSON.parse(JSON.stringify(last));
+  for (const { name, change, isClear } of factRows([run], START_UP, saved)) {
+    // One world is judged by ten years at a time, which says nothing about fifty.
+    const isMissing = name === "Number of stables" || name.startsWith("Fifty years");
+    assert.equal(change, isMissing ? "–" : "none", name);
+    assert.equal(isClear, false, name);
+  }
+  // Other numbers before: each fact shows how far it moved, in its own unit.
+  const moved = (name: string, by: number, index = 0): Version => {
+    const other: Version = JSON.parse(JSON.stringify(last));
+    other.facts[name]![index]!.average -= by;
+    return other;
+  };
+  assert.equal(changeOf(moved("All wrestlers", 12), "All wrestlers").change, "+12");
+  assert.equal(changeOf(moved("Ozeki at once", -0.25), "Ozeki at once").change, "−0.25");
+  assert.equal(changeOf(moved("Perfect 15-0 champions", 0.021), "Perfect 15-0 champions").change, "+2.1 points");
+  assert.equal(changeOf(moved("Strength of yokozuna", 0.03, 1), "Strength of yokozuna").change, "0.0 points, +3.0 points");
+  // Luck could have moved it by both margins together. Only more than that is a clear change.
+  const { margin } = last.facts["All wrestlers"]![0]!;
+  assert.equal(changeOf(moved("All wrestlers", 1.9 * margin), "All wrestlers").isClear, false);
+  assert.equal(changeOf(moved("All wrestlers", 2.1 * margin), "All wrestlers").isClear, true);
+  // A fact the last version did not have yet, and no version at all.
+  const older = moved("All wrestlers", 0);
+  delete older.facts["All wrestlers"];
+  assert.equal(changeOf(older, "All wrestlers").change, "new");
+  for (const { name, change } of rows) assert.equal(change, "–", name);
+
+  const html = page({}, moved("All wrestlers", 1000));
+  assert.match(column(html, "Change").get("All wrestlers") ?? "", /^<b>\+1000<\/b>$/);
+  assert.equal(column(html, "Change").get("Recruits a year"), "none");
+  assert.ok(html.includes("Before &lt;this&gt;"), "it says since which version");
+  assert.doesNotMatch(html, /other worlds/);
+  assert.match(page({}, { ...last, seeds: [3] }), /other worlds/, "then part of each change is luck");
+  assert.equal(column(page(), "Change").get("Recruits a year"), undefined, "nothing to compare with");
+});
+
+test("the recorded version fits the facts", () => {
+  const recorded: Version = JSON.parse(readFileSync("game/last-version.json", "utf8"));
+  const simulated = rows.filter(({ measured }) => measured.length > 0);
+  assert.deepEqual(Object.keys(recorded.facts).sort(), simulated.map(({ name }) => name).sort());
+  for (const { name, measured } of simulated) assert.equal(recorded.facts[name]!.length, measured.length, name);
+  assert.ok(recorded.seeds.length >= 8 && recorded.years >= START_UP + 100);
 });
 
 test("the page needs nothing from outside", () => {
