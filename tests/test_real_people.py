@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from tools.checks import ROOT
 from tools.checks.real_people import MARK, main, marked_before, marked_now
 
 NO_REPLY = "123+someone" + "@" + "users.noreply.github.com"
@@ -91,3 +92,26 @@ def test_history_of_a_merged_branch(repo: Path):
     git(repo, "switch", "main")
     git(repo, "merge", "--no-ff", "side", "-m", "Merge")
     assert marked_before(repo) == ["start.json"]
+
+
+def test_every_writer_marks_its_files(tmp_path: Path):
+    done = subprocess.run(
+        ["node", "game/tests/write-each.ts", str(tmp_path)],
+        cwd=ROOT,
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+    )
+    written = [Path(line) for line in done.stdout.splitlines()]
+    assert [file.name for file in written] == ["start-202701.json"]
+    for file in written:
+        assert MARK in file.read_text(encoding="utf-8"), file.name
+
+    # A new tool that writes files belongs in write-each.ts, unless it never sees a real wrestler.
+    writers = {
+        file.name
+        for file in (ROOT / "game/tools").glob("*.ts")
+        if "writeFile" in file.read_text(encoding="utf-8")
+    }
+    only_generated = {"run.ts"}
+    assert writers - only_generated == {"build-start.ts"}

@@ -19,7 +19,7 @@ const small = (): StartFile => ({
       name: "Umibeyama",
       born: 199003,
       abroad: false,
-      joined: 201001,
+      joined: 202007,
       stable: 0,
       rank: [0, 1, 0],
       offList: [],
@@ -32,7 +32,7 @@ const small = (): StartFile => ({
       name: "Kasumitani",
       born: 199511,
       abroad: true,
-      joined: 201901,
+      joined: 202007,
       stable: 1,
       rank: [4, 1, 0],
       offList: [],
@@ -71,7 +71,7 @@ const small = (): StartFile => ({
     },
   ],
   bouts: [{ month: 202011, won: [[1, 1, 0], [2, 4, 0]] }],
-  champions: [{ name: "Tsukimiryu", won: [201001, 201003] }],
+  champions: [{ name: "Tsukimiryu", won: [201001, 201903, 201905, 201907, 201909, 201911, 202001, 202003, 202007, 202011] }],
 });
 
 test("a good start file is read as it is", () => {
@@ -106,6 +106,8 @@ const WRONG: Record<string, [change: Change, message: RegExp]> = {
   "joining between tournaments": [(file) => (file.wrestlers[1]!.joined = 201902), /Kasumitani.*2019-02/],
   "joining after a result": [(file) => (file.wrestlers[1]!.joined = 202011), /Kasumitani.*2020-09.*before/],
   "joining after the start": [(file) => (file.wrestlers[3]!.joined = 202103), /Yoakeiwa.*2021-03/],
+  "a place on the list at once": [(file) => (file.wrestlers[3]!.joined = 202101), /Yoakeiwa.*2021-01.*special/],
+  "a result at once": [(file) => (file.wrestlers[2]!.joined = 201903), /Sorahana.*2019-03.*special/],
 
   "two on one place": [(file) => (file.wrestlers[3]!.rank = [9, 1, 0]), /Sorahana and Yoakeiwa both hold jonokuchi 1 east/],
   "a rank that does not exist": [(file) => (file.wrestlers[3]!.rank = [10, 1, 0]), /Yoakeiwa.*rank/],
@@ -114,6 +116,8 @@ const WRONG: Record<string, [change: Change, message: RegExp]> = {
   "nobody at the top": [(file) => (file.wrestlers[0]!.rank = [0, 2, 0]), /nobody.*yokozuna 1/],
 
   "a tournament missing": [(file) => file.wrestlers[2]!.results.splice(3, 1), /Sorahana.*2019-09.*missing/],
+  "the first tournaments missing": [(file) => file.wrestlers[2]!.results.splice(0, 2), /Sorahana.*2019-03.*missing/],
+  "a whole career missing": [(file) => (file.wrestlers[0]!.results = []), /Umibeyama.*2020-09.*missing/],
   "a result and an absence from the list": [(file) => file.wrestlers[2]!.offList.unshift(202003), /Sorahana.*2020-03/],
   "a result of a cancelled tournament": [(file) => (file.notHeld = [202003]), /Sorahana.*2020-03.*not held/],
   "results out of order": [(file) => file.wrestlers[0]!.results.reverse(), /Umibeyama.*2020-09.*order/],
@@ -128,15 +132,50 @@ const WRONG: Record<string, [change: Change, message: RegExp]> = {
   "an eighth bout without a winner": [(file) => Object.assign(file.wrestlers[2]!.results[0]!, { extra: "drawn" }), /Sorahana, 2019-03.*drawn/],
   "two at one rank in the past": [(file) => (file.others[0]!.results[0]!.rank = [4, 1, 0]), /2020-11.*Kasumitani and.*maegashira 1 east/],
   "two champions": [(file) => (file.wrestlers[1]!.results[0]!.champion = true), /2020-09.*Umibeyama and Kasumitani.*the top division/],
+  "a champion who lost more than won": [
+    (file) => Object.assign(file.wrestlers[0]!.results[0]!, { wins: 0, losses: 0, absences: 15 }),
+    /Umibeyama, 2020-09.*champion.*0-0-15/,
+  ],
+  "a champion with fewer wins": [
+    (file) => Object.assign(file.wrestlers[0]!.results[0]!, { wins: 12, losses: 3 }),
+    /2020-09.*Umibeyama.*fewer wins than Kasumitani/,
+  ],
   "a playoff alone": [(file) => (file.wrestlers[1]!.results[0]!.tied = 1), /Kasumitani, 2020-09.*playoff/],
+  "a playoff with fewer wins": [
+    (file) => Object.assign(file.wrestlers[1]!.results[0]!, { wins: 12, losses: 3 }),
+    /2020-09.*Kasumitani.*fewer wins than Umibeyama/,
+  ],
+  "a playoff of 2 and of 3": [(file) => (file.wrestlers[1]!.results[0]!.tied = 3), /2020-09.*playoff of 2 and 3/],
+  "a playoff of 2 with 1 in it": [(file) => (file.others[0]!.results[0]!.tied = 2), /2020-11.*playoff of 2.*1/],
 
   "a bout on day 16": [(file) => (file.bouts[0]!.won[0]![0] = 16), /2020-11.*day 16/],
   "a bout with nobody": [(file) => (file.bouts[0]!.won[0]![1] = 9), /2020-11.*person 9/],
   "a bout against oneself": [(file) => (file.bouts[0]!.won[0]![1] = 0), /2020-11.*Umibeyama.*themselves/],
   "a bout without a result": [(file) => (file.bouts[0]!.won[0]![1] = 2), /2020-11.*Sorahana.*no result/],
   "two bouts in a day": [(file) => (file.bouts[0]!.won[1]![0] = 1), /2020-11.*Umibeyama.*day 1/],
-  "more losses than the record": [(file) => file.bouts[0]!.won.push([3, 1, 0]), /2020-11.*Umibeyama.*losses/],
+  "more losses than the record": [
+    (file) => Object.assign(file.wrestlers[0]!.results[1]!, { losses: 1, absences: 14 }),
+    /2020-11.*Umibeyama.*losses/,
+  ],
+  "a pair that met twice": [(file) => (file.bouts[0]!.won[1]![1] = 1), /2020-11.*Kasumitani and Umibeyama.*twice/],
+  "one tournament's bouts twice": [(file) => file.bouts.push(structuredClone(file.bouts[0]!)), /bouts.*2020-11.*order/],
+  "bouts between tournaments": [(file) => (file.bouts[0]!.month = 202010), /bouts.*2020-10/],
+  "bouts of a cancelled tournament": [(file) => file.bouts.unshift({ month: 202005, won: [] }), /bouts.*2020-05.*not held/],
+  "bouts after the start": [(file) => file.bouts.push({ month: 202101, won: [] }), /bouts.*2021-01.*before the start/],
+
   "a champion without titles": [(file) => (file.champions[0]!.won = []), /Tsukimiryu.*no championship/],
+  "a champion without a name": [(file) => (file.champions[0]!.name = ""), /champion.*no name/],
+  "two past champions at once": [(file) => file.champions.push({ name: "Hoshikaze", won: [202011] }), /2020-11.*Tsukimiryu and Hoshikaze/],
+  "a past and a present champion at once": [
+    (file) => (file.champions[0]!.won = [...file.champions[0]!.won.slice(0, -1), 202009, 202011]),
+    /2020-09.*Umibeyama and Tsukimiryu.*the top division/,
+  ],
+  "a championship of a cancelled tournament": [
+    (file) => (file.champions[0]!.won = [...file.champions[0]!.won.slice(0, -2), 202005, 202007, 202011]),
+    /Tsukimiryu.*2020-05.*not held/,
+  ],
+  "a championship after the start": [(file) => file.champions[0]!.won.push(202101), /Tsukimiryu.*2021-01.*before the start/],
+  "a tournament without a champion": [(file) => file.champions[0]!.won.pop(), /nobody won.*2020-11/],
 };
 
 test("something else is no start file", () => {

@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fingerprint } from "../src/realism/fingerprint.ts";
+import { realWorld } from "../src/start/real.ts";
+import { playTournament } from "../src/world/world.ts";
 import { files, outside } from "./code.ts";
-import { runYears } from "./help.ts";
+import { runYears, settings } from "./help.ts";
+import { fileOf, invented } from "./invented.ts";
 
 const seven = runYears(7, 10).world;
 
@@ -11,6 +14,23 @@ test("the same seed gives the same world", () => {
   const again = runYears(7, 10).world;
   assert.deepEqual(again, seven);
   assert.equal(fingerprint(again), fingerprint(seven));
+});
+
+test("the same start file gives the same world", () => {
+  const file = fileOf(invented(3));
+  const levels = (seed: number) => realWorld(seed, structuredClone(file), settings()).wrestlers.map(({ level }) => level);
+  assert.notDeepEqual(levels(8), levels(7), "hidden numbers are drawn again for each seed");
+  const run = (seed: number) => {
+    const world = realWorld(seed, structuredClone(file), settings());
+    for (let i = 0; i < 30; i++) playTournament(world);
+    return world;
+  };
+  const [one, again] = [run(7), run(7)];
+  assert.deepEqual(again, one);
+  assert.equal(fingerprint(again), fingerprint(one));
+  const other = run(8);
+  assert.notEqual(fingerprint(other), fingerprint(one));
+  assert.notDeepEqual(other.list, one.list);
 });
 
 test("another seed gives another world", () => {

@@ -6,18 +6,19 @@
 
 import { nextForm, chanceToWin } from "../bouts/odds.ts";
 import { nextLevel, nextTraining } from "../careers/growth.ts";
-import { CONTENDING, decideToLeave, nextLostSalary, nextPressure } from "../careers/leaving.ts";
+import { CONTENDING, decideToLeave } from "../careers/leaving.ts";
 import { findStables } from "../careers/offers.ts";
 import { arrivals, earnedEntry, specialRank, withSpecialEntrants } from "../careers/recruits.ts";
 import { type Health, healthIn } from "../injuries/health.ts";
 import { healed, strengthOf } from "../injuries/hurt.ts";
-import { type Entrant, holdTournament, type Outcome, type Tally } from "../opponents/tournament.ts";
+import { type Entrant, holdTournament, type Outcome } from "../opponents/tournament.ts";
 import { type Decision, makeList } from "../ranking/list.ts";
-import { byRecord, byRun, type Cause, write, writeMove } from "../stories/diary.ts";
+import { byRecord, type Cause, write } from "../stories/diary.ts";
 import { ageAt, type DateOnly, tournamentDates, TOURNAMENTS_A_YEAR } from "./calendar.ts";
 import { luck, type Luck } from "./luck.ts";
+import { applyDecisions, fadeFame, noteMove, noteResult } from "./record.ts";
 import type { World, Wrestler } from "./state.ts";
-import { division, type Place, type Rank, TITLE } from "./types.ts";
+import { type Place, type Rank, TITLE } from "./types.ts";
 
 /** What happened in one tournament, for the checks and the report. */
 export interface Played {
@@ -61,9 +62,7 @@ export function playTournament(world: World): Played {
   const { places, decisions } = makeList(active, newcomers, chance("committee"), settings.ranking);
   applyDecisions(world, decisions, last);
   for (const { id, rank } of places) {
-    const who = world.wrestlers[id];
-    writeMove(who, last, rank);
-    who.lostSalary = nextLostSalary(who.lostSalary, who.results.at(-1)?.rank ?? null, rank);
+    noteMove(world.wrestlers[id], last, rank);
   }
   world.list = places;
 
@@ -115,7 +114,7 @@ function welcome(world: World, date: DateOnly, chance: (system: string) => Luck)
   return recruits;
 }
 
-/** Writes down the records, the absences, the titles, the stables' fame and what people say. */
+/** Writes down the records and all that follows from them, and what people say. */
 function record(
   world: World,
   entrants: readonly Entrant[],
@@ -125,67 +124,32 @@ function record(
   last: DateOnly,
   talk: Luck,
 ): void {
-  const { fame, diary, leaving, injuries } = world.settings;
+  const { fame, diary, injuries } = world.settings;
   const lostByDefault = new Set(
     outcome.bouts.flatMap(({ east, west, winner, byDefault }) => (byDefault ? [east, west].filter((id) => id !== winner) : [])),
   );
-  for (const stable of world.stables) stable.fame *= fame.kept;
+  fadeFame(world.stables, fame);
   for (const { id, rank, special } of entrants) {
     const who = world.wrestlers[id];
     const tally = outcome.tallies.get(id);
     if (!tally) throw new Error(`Wrestler ${id} has no record`);
     const result = { date: first, rank, special, ...tally };
-    who.results.push(result);
-    if (tally.absences > 0 || lostByDefault.has(id)) {
-      write(who, last, "absent", rank, [...(reasons.get(id) ?? []), byRecord(result)]);
-    }
+    const tied = outcome.playoffs.find(({ champion }) => champion === id)?.tied.length ?? 0;
+    noteResult(world, who, { result, tied, dropped: lostByDefault.has(id), reasons: reasons.get(id) ?? [] }, last);
     if (tally.absences === 0) who.soreness = healed(who.soreness, injuries);
-    if (rank.title <= TITLE.juryo) world.stables[who.stable].fame += fame.byTitle[rank.title];
-    if (tally.champion) {
-      if (division(rank) === 0) world.stables[who.stable].fame += fame.champion;
-      const causes = [byRecord(result)];
-      const playoff = outcome.playoffs.find(({ champion }) => champion === id);
-      if (playoff) causes.push({ why: "playoff", tied: playoff.tied.length });
-      write(who, last, "title", rank, causes);
-    }
-    if (rank.title === TITLE.yokozuna) {
-      who.pressure = nextPressure(who.pressure, { ...result, excused: isExcused(tally, reasons.get(id)) }, leaving);
-      if (who.pressure >= 1 && !tally.champion && tally.wins < CONTENDING) {
-        const voice = VOICES[talk.weighted(diary.voices)];
-        write(who, last, "comment", rank, [
-          byRecord(result),
-          { why: "voice", who: voice },
-          { why: "pressure", steps: who.pressure },
-        ]);
-      }
+    if (rank.title === TITLE.yokozuna && who.pressure >= 1 && !tally.champion && tally.wins < CONTENDING) {
+      const voice = VOICES[talk.weighted(diary.voices)];
+      write(who, last, "comment", rank, [
+        byRecord(result),
+        { why: "voice", who: voice },
+        { why: "pressure", steps: who.pressure },
+      ]);
     }
   }
 }
-
-/** Whether an injury kept a yokozuna out of the whole tournament. Sitting out by choice does not count. */
-const isExcused = ({ wins, losses }: Tally, reasons: readonly Cause[] = []): boolean =>
-  wins + losses === 0 && reasons.some(({ why }) => why === "injury");
 
 /** Who speaks in public about a yokozuna who is not contending. */
 const VOICES = ["a member of the Yokozuna Council", "a stable master", "the press"];
-
-/** Writes down what the committee decided about ozeki and yokozuna. */
-function applyDecisions(world: World, decisions: readonly Decision[], date: DateOnly): void {
-  for (const who of world.wrestlers) who.returning = false;
-  for (const { id, kind } of decisions) {
-    const who = world.wrestlers[id];
-    const result = who.results[who.results.length - 1];
-    const wasInDanger = who.danger;
-    who.danger = kind === "danger";
-    who.returning = kind === "dropped";
-    if (kind === "yokozuna") who.pressure = 0;
-    if (kind === "yokozuna" || kind === "ozeki") continue; // written with the new rank
-    const causes = [byRecord(result)];
-    if (wasInDanger) causes.push({ why: "danger" });
-    if (kind === "restored") causes.push(byRun(who.results, 1));
-    write(who, date, kind, null, causes);
-  }
-}
 
 /** Lets those who have had enough leave. They keep their place on the list just made. */
 function farewell(world: World, stopped: Health["stopped"], date: DateOnly, source: Luck): number[] {

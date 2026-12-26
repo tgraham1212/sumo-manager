@@ -22,6 +22,7 @@ export function newWorld(seed: number, settings: Settings): World {
   const stables: Stable[] = stableNames(settings.start.stables, source).map((name, id) => ({
     id,
     name,
+    real: false,
     master: newName(),
     fame: 0,
     training: nextTraining(0, source, settings.growth),
@@ -66,7 +67,7 @@ function startingWrestler(
   );
   const joined = Math.min(born + Math.round(12 * recruits.ages[route]), 12 * start.year - 2);
   const date = { year: Math.floor(joined / 12), month: 1 + (joined % 12), day: 1 };
-  return newWrestler({ id, name, born, route, past: [], joined: date, stable: 0, level }, source, settings);
+  return newWrestler({ id, name, real: false, born, route, past: [], joined: date, stable: 0, level }, source, settings);
 }
 
 /** One yokozuna and two of each rank below it, then everyone in the order they were made. */

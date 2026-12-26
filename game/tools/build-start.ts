@@ -4,14 +4,14 @@
 //
 // The folder holds real names and results, so it is outside this repository, and so is the start
 // file: the tool writes it next to the lists and refuses to write inside a git repository. It
-// downloads nothing, prints totals only, and stops at anything missing. docs/real-start.md
-// describes the lists.
+// downloads nothing, prints totals, and stops at anything missing. The message then names what is
+// wrong, which can be a real person: keep it out of tickets. docs/real-start.md describes the lists.
 
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { FORMAT, readStart, type RealPerson, type RealResult, type StartFile, toRank } from "../src/start/file.ts";
 import { MARK, SOURCE } from "../src/start/mark.ts";
-import { type Month, monthText, tournamentsFrom } from "../src/start/months.ts";
+import { isTournamentMonth, type Month, monthText, tournamentsFrom } from "../src/start/months.ts";
 import { compareRanks, division, DIVISION_NAMES, isSalaried } from "../src/world/types.ts";
 
 /** Cancelled: one because of a scandal about fixed bouts, one because of an epidemic. */
@@ -28,7 +28,7 @@ export interface Person {
   id: number;
   name: string;
   born: Month;
-  joined: Month;
+  joined: Month; // the first tournament, on the list or not
   abroad: boolean;
   stable: string; // the latest
 }
@@ -74,10 +74,12 @@ export function build({ people, tournaments }: Lists, month: Month): StartFile {
     return { born, joined, stable: place < 0 ? null : place, results: results.get(id) ?? [] };
   };
   const wrestlers = list.map(({ id, rank, special }) => {
-    const { name, abroad } = known(id);
+    const { name, abroad, joined } = known(id);
+    if (!isTournamentMonth(joined)) throw new Error(`Person ${id} joined in ${monthText(joined)}, which has no tournament`);
     const one = personOf(id);
     const fought = new Set(one.results.map((result) => result.month));
-    const held = tournamentsFrom(one.results.at(0)?.month ?? month, month).filter((some) => !NOT_HELD.includes(some));
+    // Only a special entrant is on the list in the first tournament. Everyone is in the second one.
+    const held = tournamentsFrom(joined, month).filter((some) => !NOT_HELD.includes(some) && (some > joined || fought.has(some)));
     const lost = held.find((some) => !isWhole(tournaments.get(some)));
     if (lost) throw new Error(`There is no whole list of ${monthText(lost)}`);
     const offList = held.filter((some) => !fought.has(some));
@@ -85,12 +87,16 @@ export function build({ people, tournaments }: Lists, month: Month): StartFile {
   });
 
   const recent = past.slice(-WITH_BOUTS);
+  const firstWhole = past.find((one) => isWhole(tournaments.get(one))) ?? month;
   const isActive = new Set(list.map(({ id }) => id));
   const gone = [...results.keys()].filter((id) => !isActive.has(id)).sort((a, b) => a - b);
   const others = gone.flatMap((id) => {
     const one = personOf(id);
-    // The others count for the fame of a stable, which only a salaried rank brings, and in recent bouts.
-    const needed = one.results.filter((result) => isSalaried(toRank(result.rank)) || result.month >= recent[0]);
+    // The others count for the fame of a stable, which only a salaried rank brings, and in recent
+    // bouts. Lists from before all six divisions were saved serve only to find past champions.
+    const needed = one.results.filter(
+      ({ month: when, rank }) => (isSalaried(toRank(rank)) && when >= firstWhole) || when >= recent[0],
+    );
     const isNeeded = needed.length > 0 && (one.stable !== null || needed.at(-1)!.month >= recent[0]);
     return isNeeded ? [{ id, one: { ...one, results: needed } }] : [];
   });
@@ -166,11 +172,16 @@ function refuseRepository(folder: string): void {
 }
 
 function readLists(folder: string): Lists {
-  const read = (name: string): unknown => JSON.parse(readFileSync(join(folder, name), "utf8"));
+  // The check on commits knows a file with real wrestlers by its mark, so the lists need it as well.
+  const read = <Content>(name: string): Content => {
+    const { mark, ...content } = JSON.parse(readFileSync(join(folder, name), "utf8"));
+    if (mark !== MARK) throw new Error(`${name} does not have the mark of a file with real wrestlers`);
+    return content;
+  };
   const names = readdirSync(folder).filter((name) => /^\d{6}\.json$/.test(name));
   return {
-    people: read("people.json") as Person[],
-    tournaments: new Map(names.map((name) => [Number(name.slice(0, 6)), read(name) as Tournament])),
+    people: read<{ people: Person[] }>("people.json").people,
+    tournaments: new Map(names.map((name) => [Number(name.slice(0, 6)), read<Tournament>(name)])),
   };
 }
 
@@ -184,7 +195,7 @@ function totals({ month, wrestlers, stables, others, bouts, champions, notHeld }
     `Start file of ${monthText(month)}`,
     `${wrestlers.length} wrestlers in ${stables.length} stables, ${wrestlers.filter(({ abroad }) => abroad).length} from abroad`,
     `${results.length} results since ${monthText(first)}, and none missing`,
-    `${count(off.map(({ offList }) => offList.length))} tournaments missed by ${off.length} wrestler${off.length === 1 ? "" : "s"} who had dropped off the list`,
+    `${count(off.map(({ offList }) => offList.length))} tournaments missed by ${off.length} wrestler${off.length === 1 ? "" : "s"} who ${off.length === 1 ? "was" : "were"} not on the list`,
     `${wrestlers.filter((who) => who.results.length === 0).length} wrestlers on their first list`,
     `Not held: ${notHeld.map(monthText).join(", ") || "none"}`,
     `${others.length} others with ${count(others.map((one) => one.results.length))} results, without names`,

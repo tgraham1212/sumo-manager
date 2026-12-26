@@ -4,28 +4,32 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ABROAD } from "../src/careers/recruits.ts";
-import { type Month, monthText } from "../src/start/months.ts";
+import { readStart, type StartFile } from "../src/start/file.ts";
+import { MARK } from "../src/start/mark.ts";
+import type { Month } from "../src/start/months.ts";
 import type { World } from "../src/world/state.ts";
 import { type DateOnly, isSalaried, type Rank, type Result } from "../src/world/types.ts";
-import type { Lists, Row, Tournament } from "../tools/build-start.ts";
+import { build, type Lists, type Row, type Tournament } from "../tools/build-start.ts";
 import { runYears, settings } from "./help.ts";
 
-/** The first tournament after the invented past, and one inside it that was not held. */
-export const START = 202701;
+/** A tournament that was not held. The invented past skips it if it reaches that far. */
 export const NOT_HELD = 202005;
+const YEARS = 8;
 
 export interface Invented {
   world: World; // the truth, with everything that a list does not show
   lists: Lists;
+  start: Month; // the first tournament after the past
   /** Someone who was not on the list twice. */
   gap: { id: number; months: Month[] };
 }
 
-/** Eight years of a generated world, up to January 2027. */
-export function invented(seed: number): Invented {
+/** Eight years of a generated world, by default up to January 2027. */
+export function invented(seed: number, from = 2019): Invented {
   const rules = settings();
-  rules.start.year = 2019;
-  const { world, played } = runYears(seed, 8, rules);
+  rules.start.year = from;
+  const { world, played } = runYears(seed, YEARS, rules);
+  const start = 100 * (from + YEARS) + 1;
   const months = played.map(({ date }) => monthOf(date));
   const tournaments = new Map<Month, Tournament>(months.map((month) => [month, { list: [], bouts: [] }]));
   for (const { id, results } of world.wrestlers) {
@@ -36,16 +40,18 @@ export function invented(seed: number): Invented {
       .filter(({ byDefault }) => !byDefault)
       .map(({ day, east, west, winner }) => [day, winner, winner === east ? west : east]);
   });
-  tournaments.set(START, {
+  tournaments.set(start, {
     list: world.list
       .filter(({ id }) => !world.wrestlers[id]!.left)
       .map(({ id, rank, special }) => ({ id, rank: numbersOf(rank), wins: 0, losses: 0, absences: 0, ...(special && { special }) })),
   });
-  closeRanks(tournaments.get(START)!.list);
+  closeRanks(tournaments.get(start)!.list);
   tournaments.delete(NOT_HELD);
 
-  const gone = world.wrestlers.find(({ left, results }) => !left && results.length === 48 && results.every(({ rank }) => !isSalaried(rank)))!;
-  const gap = { id: gone.id, months: [202505, 202507] };
+  const gone = world.wrestlers.find(
+    ({ left, results }) => !left && results.length === 6 * YEARS && results.every(({ rank, champion }) => !isSalaried(rank) && !champion),
+  )!;
+  const gap = { id: gone.id, months: [start - 196, start - 194] };
   for (const month of gap.months) {
     const { list, bouts } = tournaments.get(month)!;
     list.splice(list.findIndex(({ id }) => id === gap.id), 1);
@@ -55,11 +61,12 @@ export function invented(seed: number): Invented {
     id,
     name,
     born: monthOf(birth),
-    joined: tournamentAfter(monthOf(joined)),
+    // Those who were there at the start have no results from before it, as if they had just joined.
+    joined: Math.max(tournamentAfter(monthOf(joined)), 100 * (from - 1) + 11),
     abroad: route === ABROAD,
     stable: world.stables[stable]!.name,
   }));
-  return { world, lists: { people, tournaments }, gap };
+  return { world, lists: { people, tournaments }, start, gap };
 }
 
 export const monthOf = ({ year, month }: Pick<DateOnly, "year" | "month">): Month => 100 * year + month;
@@ -106,10 +113,11 @@ export function withFolder<Answer>({ people, tournaments }: Lists, use: (folder:
 }
 
 export function writeLists(folder: string, { people, tournaments }: Lists): void {
-  writeFileSync(join(folder, "people.json"), JSON.stringify(people));
+  writeFileSync(join(folder, "people.json"), JSON.stringify({ mark: MARK, people }));
   for (const [month, tournament] of tournaments) {
-    writeFileSync(join(folder, `${month}.json`), JSON.stringify(tournament));
+    writeFileSync(join(folder, `${month}.json`), JSON.stringify({ mark: MARK, ...tournament }));
   }
 }
 
-export const START_TEXT = monthText(START);
+/** The start file of these lists, as the game reads it. */
+export const fileOf = ({ lists, start }: Invented): StartFile => readStart(JSON.stringify(build(lists, start)));

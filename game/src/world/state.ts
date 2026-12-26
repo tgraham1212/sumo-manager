@@ -28,6 +28,7 @@ export interface World {
 export interface Wrestler {
   id: number;
   name: string;
+  real: boolean; // a real person, and not one the game made up
   birth: Birth;
   route: number; // where they came from, one of ROUTES
   past: PastResult[]; // as an amateur
@@ -62,6 +63,7 @@ export interface PastResult {
 export interface Stable {
   id: number;
   name: string;
+  real: boolean;
   master: string;
   fame: number; // grows with results, and fades
   training: number; // points a year it adds to its wrestlers' growth

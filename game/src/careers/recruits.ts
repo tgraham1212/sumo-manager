@@ -85,7 +85,7 @@ function recruit(
   );
   const name = ringName(names, luck);
   const results = past(route, level, Math.max(180, months) / 12, date, luck, recruits, takePlace);
-  return newWrestler({ id, name, born, route, past: results, joined: date, stable: -1, level }, luck, settings);
+  return newWrestler({ id, name, real: false, born, route, past: results, joined: date, stable: -1, level }, luck, settings);
 }
 
 /** A recruit's best amateur result in the last year. A higher level makes a good one likelier. */

@@ -3,10 +3,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { readStart } from "../src/start/file.ts";
+import { MARK } from "../src/start/mark.ts";
 import { build, buildStart, type Lists } from "../tools/build-start.ts";
-import { invented, NOT_HELD, START, START_TEXT, withFolder } from "./invented.ts";
+import { invented, NOT_HELD, withFolder } from "./invented.ts";
 
-const { world, lists, gap } = invented(3);
+const START_TEXT = "2027-01";
+const { world, lists, start: START, gap } = invented(3);
 
 /** A copy of the lists that a test may change. */
 const copy = (): Lists => structuredClone(lists);
@@ -24,7 +26,8 @@ function run(some: Lists) {
 test("a start file is built from saved lists", () => {
   const { file, text } = run(lists);
   const onList = lists.tournaments.get(START)!.list;
-  assert.equal(file.month, START);
+  assert.equal(file.month, 202701);
+  assert.deepEqual(gap.months, [202505, 202507]);
   assert.deepEqual(file.notHeld, [NOT_HELD]);
   assert.deepEqual(file.wrestlers.map(({ name }) => name), onList.map(({ id }) => world.wrestlers[id]!.name));
   assert.deepEqual(file.wrestlers.map(({ rank }) => rank), onList.map(({ rank }) => rank));
@@ -74,6 +77,27 @@ test("those who left are kept without their names, as far as they are needed", (
   assert.equal(file.champions.reduce((sum, one) => sum + one.won.length, 0), won.reduce((sum, count) => sum + count, 0));
 });
 
+test("old lists with only the top division serve to find past champions", () => {
+  const old = copy();
+  for (const [month, { list }] of old.tournaments) {
+    if (month < 202001) old.tournaments.set(month, { list: list.filter(({ rank }) => rank[0] <= 4) });
+  }
+  // Those who are still active had their first results on whole lists.
+  const isOld = new Set(lists.tournaments.get(START)!.list.map(({ id }) => id));
+  for (const [month, { list }] of old.tournaments) {
+    if (month < 202001) old.tournaments.get(month)!.list = list.map((row) => (isOld.has(row.id) ? { ...row, id: 100_000 + row.id } : row));
+  }
+  for (const id of isOld) {
+    const one = old.people.find((some) => some.id === id)!;
+    old.people.push({ ...one, id: 100_000 + id, joined: 194910 });
+    one.joined = Math.max(one.joined, 201911);
+  }
+  const file = build(old, START);
+  assert.equal(readStart(JSON.stringify(file)).wrestlers.length, isOld.size);
+  assert.ok(file.others.every(({ results }) => results.every(({ month }) => month >= 202001)));
+  assert.ok(file.champions.some(({ won }) => won[0]! < 202001));
+});
+
 test("a start file is never written inside a repository", () => {
   withFolder(lists, (folder) => {
     const refused = () => assert.throws(() => buildStart(folder, START_TEXT, () => {}), /inside a git repository/);
@@ -88,11 +112,25 @@ test("a start file is never written inside a repository", () => {
   });
 });
 
+test("saved lists without the mark are refused", () => {
+  // The check on commits finds a file with real wrestlers by its mark alone.
+  for (const name of ["people.json", "202403.json"]) {
+    withFolder(lists, (folder) => {
+      const { mark, ...rest } = JSON.parse(readFileSync(join(folder, name), "utf8"));
+      assert.equal(mark, MARK);
+      writeFileSync(join(folder, name), JSON.stringify(rest));
+      assert.throws(() => buildStart(folder, START_TEXT, () => {}), new RegExp(`${name} does not have the mark`));
+    });
+  }
+});
+
 test("the tool stops at what it does not know, and never guesses", () => {
   const wrong: [change: (some: Lists) => unknown, message: RegExp][] = [
     [({ tournaments }) => tournaments.delete(202403), /no whole list of 2024-03/],
     [({ tournaments }) => (tournaments.get(202403)!.list = tournaments.get(202403)!.list.filter(({ rank }) => rank[0] !== 8)), /no whole list of 2024-03/],
+    [({ tournaments }) => [...tournaments.keys()].filter((month) => month < 202301).forEach((month) => tournaments.delete(month)), /no whole list of 20(19|2[0-2])-/],
     [({ tournaments }) => tournaments.delete(START), /no list of 2027-01/],
+    [({ people }) => (people[world.list[0]!.id]!.joined = 0), /Person .* joined/],
     [({ people }) => people.splice(world.list[0]!.id, 1), /Person .* not among the people/],
     [({ tournaments }) => tournaments.get(202403)!.list.forEach((row) => delete row.champion), /2024-03.*champion/],
     [

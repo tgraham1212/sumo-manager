@@ -1,4 +1,4 @@
-// Makes a new wrestler. The invented start and the recruits both use this, so a new trait or
+// Makes a new wrestler. Both kinds of start and the recruits use this, so a new trait or
 // record is added in one place.
 
 import { bornProneness } from "../injuries/hurt.ts";
@@ -13,6 +13,7 @@ import { bornGrowth } from "./growth.ts";
 export interface Newcomer {
   id: number;
   name: string;
+  real: boolean;
   born: number; // the month, counted from the year 0
   route: number;
   past: PastResult[];
@@ -22,10 +23,11 @@ export interface Newcomer {
 }
 
 export function newWrestler(who: Newcomer, luck: Luck, { bouts, growth, injuries }: Settings): Wrestler {
-  const { id, name, born, route, past, joined, stable, level } = who;
+  const { id, name, real, born, route, past, joined, stable, level } = who;
   return {
     id,
     name,
+    real,
     birth: { year: Math.floor(born / 12), month: 1 + (born % 12) },
     route,
     past,

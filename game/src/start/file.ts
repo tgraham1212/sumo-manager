@@ -77,11 +77,9 @@ export function readStart(text: string): StartFile {
   file.others.forEach((who, index) => checkPerson(who, `other ${index}`, file));
   checkList(file);
   checkTogether(file);
+  checkChampions(file);
+  checkPast(file.bouts.map(({ month }) => month), "bouts", file);
   file.bouts.forEach((tournament) => checkBouts(tournament, file));
-  for (const { name, won } of file.champions) {
-    if (won.length === 0) stop(`${name || "a champion without a name"} has no championship`);
-    checkOrder(won, name);
-  }
   return file;
 }
 
@@ -198,6 +196,15 @@ function checkOrder(months: readonly Month[], name: string): void {
   });
 }
 
+/** These months are in order, before the start, and none is of a cancelled tournament. */
+function checkPast(months: readonly Month[], name: string, { month: start, notHeld }: StartFile): void {
+  checkOrder(months, name);
+  for (const month of months) {
+    if (month >= start) stop(`${name}: ${monthText(month)} is not before the start`);
+    if (notHeld.includes(month)) stop(`${name}: ${monthText(month)}, when the tournament was not held`);
+  }
+}
+
 function checkStables({ stables }: StartFile): void {
   const names = new Set<string>();
   for (const { name, master } of stables) {
@@ -208,21 +215,24 @@ function checkStables({ stables }: StartFile): void {
   }
 }
 
-function checkPerson({ born, joined, stable, results }: RealPerson, name: string, { month, notHeld, stables }: StartFile): void {
+function checkPerson({ born, joined, stable, results }: RealPerson, name: string, file: StartFile): void {
   if (!isMonth(born)) stop(`${name}: born in ${monthText(born)}, which is no month`);
   checkMonth(joined, name);
-  if (joined > month) stop(`${name}: joined in ${monthText(joined)}, after the start`);
-  if (typeof stable === "number" && !stables[stable]) stop(`${name}: there is no stable ${stable}`);
-  checkOrder(results.map((result) => result.month), name);
+  if (joined > file.month) stop(`${name}: joined in ${monthText(joined)}, after the start`);
+  if (typeof stable === "number" && !file.stables[stable]) stop(`${name}: there is no stable ${stable}`);
+  checkPast(results.map((result) => result.month), name, file);
   for (const result of results) checkResult(result, `${name}, ${monthText(result.month)}`);
-  const [first, last] = [results.at(0)?.month ?? month, results.at(-1)?.month ?? 0];
-  if (first < joined) stop(`${name}: the result of ${monthText(first)} is from before they joined`);
-  if (last >= month) stop(`${name}: the result of ${monthText(last)} is not from before the start`);
-  const wrong = results.find((result) => notHeld.includes(result.month));
-  if (wrong) stop(`${name}: a result of ${monthText(wrong.month)}, when the tournament was not held`);
+  const [first] = results;
+  if (first && first.month < joined) stop(`${name}: the result of ${monthText(first.month)} is from before they joined`);
+  if (first && first.month === joined) checkEntry(first, joined, name);
 }
 
-function checkResult({ rank, wins, losses, absences, extra, tied }: RealResult, name: string): void {
+/** A newcomer fights off the ranking list first, and is on it one tournament later. */
+function checkEntry({ special }: { special?: boolean }, joined: Month, name: string): void {
+  if (!special) stop(`${name}: joined in ${monthText(joined)} and is on that list, but is no special entrant`);
+}
+
+function checkResult({ rank, wins, losses, absences, extra, champion, tied }: RealResult, name: string): void {
   const bouts = isSalaried(toRank(rank)) ? DAYS : LOWER_BOUTS;
   if (wins + losses + absences !== bouts || Math.min(wins, losses, absences) < 0) {
     stop(`${name}: ${wins}-${losses}-${absences} is not a record of ${bouts} bouts`);
@@ -230,9 +240,10 @@ function checkResult({ rank, wins, losses, absences, extra, tied }: RealResult, 
   if (extra !== undefined && bouts === DAYS) stop(`${name}: an eighth bout, which only the lower divisions have`);
   if (extra !== undefined && !["won", "lost"].includes(extra)) stop(`${name}: an eighth bout that was "${extra}"`);
   if (tied !== undefined && tied < 2) stop(`${name}: a playoff of ${tied}`);
+  if (champion && wins <= losses + absences) stop(`${name}: a champion with ${wins}-${losses}-${absences}`);
 }
 
-/** A wrestler on the list. Each tournament since the first one on a list has a result or a reason. */
+/** A wrestler on the list. Each tournament after the one they joined in has a result or a reason. */
 function checkWrestler(who: RealWrestler, file: StartFile): void {
   const { born, joined, name, offList, rank, results, stable } = who;
   if (name === "") stop(`the wrestler at ${rankText(toRank(rank))} has no name`);
@@ -242,9 +253,10 @@ function checkWrestler(who: RealWrestler, file: StartFile): void {
   if (age < YOUNGEST) stop(`${name}: joined at ${age}, and nobody may before ${YOUNGEST}`);
   const now = Math.floor((countOf(file.month) - countOf(born)) / 12);
   if (now > OLDEST) stop(`${name}: an age of ${now}`);
+  if (joined === file.month) checkEntry(who, joined, name);
   checkOrder(offList, name);
   const fought = new Set(results.map(({ month }) => month));
-  const held = tournamentsFrom(results.at(0)?.month ?? file.month, file.month).filter((month) => !file.notHeld.includes(month));
+  const held = heldFrom(joined, file).filter((month) => month > joined || fought.has(month));
   for (const month of offList) {
     if (fought.has(month)) stop(`${name}: a result of ${monthText(month)}, and not on the list then`);
     if (!held.includes(month)) stop(`${name}: not on the list of ${monthText(month)}, which does not need a reason`);
@@ -252,6 +264,9 @@ function checkWrestler(who: RealWrestler, file: StartFile): void {
   const gap = held.find((month) => !fought.has(month) && !offList.includes(month));
   if (gap) stop(`${name}: the result of ${monthText(gap)} is missing`);
 }
+
+const heldFrom = (month: Month, file: StartFile): Month[] =>
+  tournamentsFrom(month, file.month).filter((one) => !file.notHeld.includes(one));
 
 function checkList({ wrestlers }: StartFile): void {
   const names = new Set<string>();
@@ -268,10 +283,16 @@ function checkList({ wrestlers }: StartFile): void {
   });
 }
 
-/** Across everyone: no rank is held twice in a tournament, and no division has two champions. */
+interface Shown {
+  name: string;
+  result: RealResult;
+}
+
+/** Across everyone: who held a rank, who won a division, and who shared the most wins in it. */
 function checkTogether(file: StartFile): void {
   const holders = new Map<string, string>();
   const champions = new Map<string, string>();
+  const divisions = new Map<string, Shown[]>();
   const take = (taken: Map<string, string>, what: string, month: Month, name: string, verb: string) => {
     const key = `${month} ${what}`;
     const other = taken.get(key);
@@ -279,11 +300,54 @@ function checkTogether(file: StartFile): void {
     taken.set(key, name);
   };
   everyone(file).forEach(({ results }, person) => {
-    for (const { month, rank, special, champion } of results) {
-      if (!special) take(holders, rankText(toRank(rank)), month, personName(file, person), "held");
-      if (champion) take(champions, DIVISION_NAMES[division(toRank(rank))], month, personName(file, person), "won");
+    const name = personName(file, person);
+    for (const result of results) {
+      const { month, rank, special, champion } = result;
+      const where = DIVISION_NAMES[division(toRank(rank))];
+      if (!special) take(holders, rankText(toRank(rank)), month, name, "held");
+      if (champion) take(champions, where, month, name, "won");
+      const key = `${monthText(month)}, ${where}`;
+      const shown = divisions.get(key);
+      if (shown) shown.push({ name, result });
+      else divisions.set(key, [{ name, result }]);
     }
   });
+  const recent = file.bouts.at(0)?.month ?? file.month; // from here on, everyone is in the file
+  for (const [where, shown] of divisions) checkMostWins(where, shown, shown[0].result.month >= recent);
+}
+
+/** A champion and those in a playoff won the most bouts of their division. */
+function checkMostWins(where: string, shown: readonly Shown[], isWhole: boolean): void {
+  const best = shown.reduce((one, other) => (other.result.wins > one.result.wins ? other : one));
+  const tied = shown.filter(({ result }) => result.tied !== undefined);
+  const short = [...tied, ...shown.filter(({ result }) => result.champion)].find(({ result }) => result.wins < best.result.wins);
+  if (short) stop(`${where}: ${short.name} was first with fewer wins than ${best.name}`);
+  const said = [...new Set(tied.map(({ result }) => result.tied!))].sort((a, b) => a - b);
+  const isRight = said.length === 0 || (said.length === 1 && (isWhole ? tied.length === said[0] : tied.length <= said[0]));
+  if (!isRight) stop(`${where}: a playoff of ${said.join(" and ")}, with ${tied.length} of them in the file`);
+}
+
+/** Each tournament since the first result in the file has one champion, active or not. */
+function checkChampions(file: StartFile): void {
+  const winners = new Map<Month, string>();
+  for (const { name, results } of file.wrestlers) {
+    for (const { month, rank, champion } of results) {
+      if (champion && division(toRank(rank)) === 0) winners.set(month, name);
+    }
+  }
+  file.champions.forEach(({ name, won }, index) => {
+    if (name === "") stop(`champion ${index} has no name`);
+    if (won.length === 0) stop(`${name} has no championship`);
+    checkPast(won, name, file);
+    for (const month of won) {
+      const other = winners.get(month);
+      if (other !== undefined) stop(`in ${monthText(month)}, ${other} and ${name} both won ${DIVISION_NAMES[0]}`);
+      winners.set(month, name);
+    }
+  });
+  const first = Math.min(...file.wrestlers.map(({ results }) => results.at(0)?.month ?? file.month));
+  const nobody = heldFrom(first, file).find((month) => !winners.has(month));
+  if (nobody) stop(`nobody won ${DIVISION_NAMES[0]} in ${monthText(nobody)}`);
 }
 
 const everyone = ({ wrestlers, others }: StartFile): RealPerson[] => [...wrestlers, ...others];
@@ -295,6 +359,7 @@ function checkBouts({ month, won }: StartFile["bouts"][0], file: StartFile): voi
   const people = everyone(file);
   const where = `bouts of ${monthText(month)}`;
   const busy = new Set<string>();
+  const met = new Set<string>();
   const counts = new Map<number, [won: number, lost: number]>();
   for (const [day, ...both] of won) {
     if (day < 1 || day > DAYS) stop(`${where}: a bout on day ${day}`);
@@ -308,6 +373,9 @@ function checkBouts({ month, won }: StartFile["bouts"][0], file: StartFile): voi
       count[hasLost]++;
       counts.set(person, count);
     });
+    const pair = [...both].sort((a, b) => a - b).join();
+    if (met.has(pair)) stop(`${where}: ${both.map((person) => personName(file, person)).join(" and ")} meet twice`);
+    met.add(pair);
   }
   for (const [person, [wins, losses]] of counts) {
     const name = personName(file, person);
