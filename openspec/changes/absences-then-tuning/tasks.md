@@ -27,10 +27,10 @@ Each group is one ticket and one pull request. Write each test first and see it 
 
 ## 4. Tuning
 
-- [ ] 4.1 Tune absences until their checks are inside the limits of #31 and #25. Verify: before and after for every fact in the pull request, on seeds 1 to 8.
-- [ ] 4.2 Tune how much stables, recruits and growth differ, one step at a time. Verify: as in 4.1, and Careers.3 to Careers.5's tests pass.
-- [ ] 4.3 Put in the ozeki table from design.md, with Calc 3 and a comment on #26. Verify: as in 4.1, Ranking.3's test holds the new chances, and the ranking replay on the owner's PC keeps Ranking.2's rates.
-- [ ] 4.4 Look at how fast the best wrestlers rise, against real careers, and correct it if it is wrong. Verify: the finding and its counts are in the pull request, whether or not ozeki come inside.
-- [ ] 4.5 Find why the lowest division has too many playoffs. Verify: the cause is fixed, or written in a new ticket.
-- [ ] 4.6 Run 20 worlds of 140 years on seeds 1001 to 1020, once. Verify: Realism.3's limits and Realism.8, recorded in the inspection checklist, with a reason for each fact that fails. If ozeki at once is one of them, a new ticket carries on the search with what 4.4 found.
+- [x] 4.1 Tune absences until their checks are inside the limits of #31 and #25. Verify: before and after for every fact in the pull request, on seeds 1 to 8.
+- [x] 4.2 Tune how much stables, recruits and growth differ, one step at a time. Verify: as in 4.1, and Careers.3 to Careers.5's tests pass.
+- [x] 4.3 Put in the ozeki table from design.md, with Calc 3 and a comment on #26. Verify: as in 4.1, Ranking.3's test holds the new chances, and the ranking replay on the owner's PC keeps Ranking.2's rates.
+- [x] 4.4 Look at how fast the best wrestlers rise, against real careers, and correct it if it is wrong. Verify: the finding and its counts are in the pull request, whether or not ozeki come inside.
+- [x] 4.5 Find why the lowest division has too many playoffs. Verify: the cause is fixed, or written in a new ticket.
+- [x] 4.6 Run 20 worlds of 140 years on seeds 1001 to 1020, once. Verify: Realism.3's limits and Realism.8, recorded in the inspection checklist, with a reason for each fact that fails. If ozeki at once is one of them, a new ticket carries on the search with what 4.4 found.
 - [ ] 4.7 Show the owner the report and three careers. Verify: the owner has read them, and has accepted or refused each reason.

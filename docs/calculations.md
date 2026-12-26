@@ -182,7 +182,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Back in the same tournament:** 36% (`returns`) of those below ozeki who are hurt by day 8 (`returnsBy`). They lose the next bout by default and fight again 3 to 5 days (`daysOut`) after it.
 - **Later tournaments:** `missed` gives the chance to miss none, one, two, or three to six of them: 76%, 17%, 3.5% and 3.5%.
 - **Soreness:** each new injury sets it to 2.4 points of level (`soreness`). Each full tournament keeps 72% of it (`sorenessKept`), and below 0.1 it is gone.
-- **Result:** 22% of drop-outs are back in the same tournament, against 24% in real sumo. In the first two tournaments after an absence, wrestlers win 1.5 percentage points fewer bouts than their level says, against about 3. A year later nothing is left to measure. 6% of absences end the career (Calc 7), against 8%.
+- **Result:** 22% of drop-outs are back in the same tournament, against 24% in real sumo. In the first two tournaments after an absence, wrestlers win 1.5 percentage points fewer bouts than their level says, against about 3. A year later nothing is left to measure. 7% of absences end the career (Calc 7), against 8%.
 - **Source:** ticket #31, from counts of real tournaments.
 - **Assumes:** nobody comes back too early, and nobody chooses when to come back.
 
@@ -192,7 +192,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **When:** only a yokozuna or an ozeki does, and only right after a loss. A yokozuna may also sit out a whole tournament: 10% (`withdrawing.yokozunaStart`).
 - **Yokozuna:** 50% (`yokozunaBehind`) with at least two losses and no more wins than losses, 15% (`yokozunaLosing`) from four losses (`yokozunaLosses`), and always (`yokozunaLost`) with seven, since one more makes a losing record.
 - **Ozeki:** 15% (`ozekiBehind`) with more losses than wins, from four losses (`ozekiLosses`), but only if the next losing record does not cost the rank. 35% (`ozekiLost`) once eight losses make a winning record impossible, for everyone.
-- **Result:** yokozuna miss a day or more in 28% of their tournaments, against 29% in real sumo. Of the losing records of ozeki who are not in danger, 62% include missed days, as in real sumo.
+- **Result:** yokozuna miss a day or more in 28% of their tournaments, against 29% in real sumo, and all 15 days in 12%, against 12.7%. Of the losing records of ozeki who are not in danger, 63% include missed days, against 62%.
 - **Changed since the plan:** the chances of an ozeki began at 60% and 90%. Then 91% of those losing records included missed days.
 - **Source:** the owner's decisions in tickets #31 and #36.
 - **Assumes:** only the record matters. Personality has no part in it yet.
