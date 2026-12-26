@@ -10,7 +10,7 @@ import { playTournament } from "../src/world/world.ts";
 import { settings } from "./help.ts";
 
 const WORLDS = 8;
-const YEARS = 30;
+const YEARS = 40;
 const START_UP = 10; // years, enough for absences to settle
 
 /** How often something happened, and out of how many. */

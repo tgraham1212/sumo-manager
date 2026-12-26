@@ -13,11 +13,15 @@ import { settings } from "./help.ts";
 /** The rank someone had in the last tournament. */
 const rankOf = (world: World, id: number): Rank => world.wrestlers[id]!.results.at(-1)!.rank;
 
-/** One tournament with a fault put into it afterwards. */
-function withFault(fault: (world: World, played: Played) => void): () => void {
+/** The first tournament, or the first with a playoff, with a fault put into it afterwards. */
+function withFault(fault: (world: World, played: Played) => void, playoff = false): () => void {
   const world = newWorld(7, settings());
-  const played = playTournament(world);
+  let played = playTournament(world);
   guard(world, played);
+  while (playoff && played.outcome.playoffs.length === 0) {
+    played = playTournament(world);
+    guard(world, played);
+  }
   fault(world, played);
   return () => guard(world, played);
 }
@@ -76,8 +80,6 @@ test("each kind of fault is noticed", () => {
       for (const { rank, id } of entrants) if (rank.title <= TITLE.maegashira) outcome.tallies.get(id)!.champion = false;
       top.find(({ wins }) => wins < 8)!.champion = true;
     }],
-    [/a tie was not settled/, (_, { outcome }) => outcome.playoffs.pop()],
-    [/a playoff went wrong/, (_, { outcome }) => outcome.playoffs[0]!.tied.pop()],
     [/a pressure of NaN/, (world) => (world.wrestlers[0]!.pressure = NaN)],
     [/a will of Infinity/, (world) => (world.wrestlers[0]!.will = Infinity)],
     [/a fame of NaN/, (world) => (world.stables[3]!.fame = NaN)],
@@ -141,9 +143,17 @@ test("a win by default needs an opponent who dropped out", () => {
       spells.push({ id: loser, from: 14, back: 16 }, { id: bout.winner, from: 14, back: 16 });
     }],
     [/a bout has no winner/, (world, played) => (last(world, played).bout.winner = NOBODY_WON)],
-    [/a playoff bout went wrong/, (_, { outcome }) => (outcome.playoffs[0]!.bouts[0]!.byDefault = true)],
   ];
   for (const [message, fault] of faults) assert.throws(withFault(fault), message);
+});
+
+test("each fault in a playoff is noticed", () => {
+  const faults: [RegExp, (world: World, played: Played) => void][] = [
+    [/a tie was not settled/, (_, { outcome }) => outcome.playoffs.pop()],
+    [/a playoff went wrong/, (_, { outcome }) => outcome.playoffs[0]!.tied.pop()],
+    [/a playoff bout went wrong/, (_, { outcome }) => (outcome.playoffs[0]!.bouts[0]!.byDefault = true)],
+  ];
+  for (const [message, fault] of faults) assert.throws(withFault(fault, true), message);
 });
 
 test("someone fit who has no bout is noticed", () => {

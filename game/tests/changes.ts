@@ -127,7 +127,7 @@ export function glance(world: World): string {
   return mix.result();
 }
 
-const WORLDS = 400;
+const WORLDS = 1000; // enough for the rarest odds, such as leaving after an injury at 25
 const originals: string[] = [];
 
 /** What an arranged world gave the ranking, and the list that came of it. */
