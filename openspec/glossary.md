@@ -36,6 +36,9 @@ A term goes here when requirements use it with a meaning a new reader could not 
 - **Winning record:** more wins than losses in a tournament. An absence counts as a loss here.
 - **Salary line:** the edge between the second division, where wrestlers are paid a salary, and the third, where they are not.
 - **Danger:** the state of an ozeki who had a losing record in the last tournament, and drops after another.
+- **Absence:** a day in the top two divisions, or a bout below them, that a wrestler misses. It counts as a loss for rank, and is recorded apart.
+- **Drop out:** to stop fighting partway through a tournament, whether hurt or by choice.
+- **Win by default:** a win without a bout, because the opponent on the card is absent.
 - **Diary:** the permanent record of a wrestler's career, with the cause of each turn in it.
 - **Must-pass fact:** one of the 17 numbers from real sumo that a world is judged by.
 - **Broken world:** a world with one system switched off or upset on purpose, to see whether the tests notice.
