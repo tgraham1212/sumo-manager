@@ -1,4 +1,68 @@
 {
+  "Bouts": {
+    "revision": 1,
+    "fingerprint": "5e7c5ae806086ef3"
+  },
+  "Bouts.1": {
+    "revision": 1,
+    "fingerprint": "f2e569f4c4a9ce02"
+  },
+  "Bouts.2": {
+    "revision": 1,
+    "fingerprint": "b634d70b18698ac8"
+  },
+  "Careers": {
+    "revision": 1,
+    "fingerprint": "31958b9789f8e821"
+  },
+  "Careers.1": {
+    "revision": 1,
+    "fingerprint": "3e7f5595a536818f"
+  },
+  "Careers.2": {
+    "revision": 1,
+    "fingerprint": "0f1277e7e6e5cd81"
+  },
+  "Careers.3": {
+    "revision": 1,
+    "fingerprint": "89edea488de6e242"
+  },
+  "Careers.4": {
+    "revision": 1,
+    "fingerprint": "30f8898d1e2ad34c"
+  },
+  "Careers.5": {
+    "revision": 1,
+    "fingerprint": "d76b60d411f9b74d"
+  },
+  "Careers.6": {
+    "revision": 1,
+    "fingerprint": "c579c096387ee7ef"
+  },
+  "Careers.7": {
+    "revision": 1,
+    "fingerprint": "26e87edec1a13179"
+  },
+  "Opponents": {
+    "revision": 1,
+    "fingerprint": "7bacf1356dd09767"
+  },
+  "Opponents.1": {
+    "revision": 1,
+    "fingerprint": "cccf421bb8d8dc2e"
+  },
+  "Opponents.2": {
+    "revision": 1,
+    "fingerprint": "803cb0904da21a72"
+  },
+  "Opponents.3": {
+    "revision": 1,
+    "fingerprint": "cb379881a660a775"
+  },
+  "Opponents.4": {
+    "revision": 1,
+    "fingerprint": "4fd451da39feb2b3"
+  },
   "Project": {
     "revision": 1,
     "fingerprint": "c7893cf914afa0f5"
@@ -162,5 +226,125 @@
   "Project.6.10": {
     "revision": 1,
     "fingerprint": "76598d055e2f8d5d"
+  },
+  "Ranking": {
+    "revision": 1,
+    "fingerprint": "4015193b9c26f484"
+  },
+  "Ranking.1": {
+    "revision": 1,
+    "fingerprint": "5b960406e9ab0f85"
+  },
+  "Ranking.2": {
+    "revision": 1,
+    "fingerprint": "c0aa19c88a20d8d2"
+  },
+  "Ranking.3": {
+    "revision": 1,
+    "fingerprint": "fb7592ec4fd0acbb"
+  },
+  "Ranking.4": {
+    "revision": 1,
+    "fingerprint": "c0f995c927ee153e"
+  },
+  "Ranking.5": {
+    "revision": 1,
+    "fingerprint": "6c0f08cd963895ba"
+  },
+  "Ranking.6": {
+    "revision": 1,
+    "fingerprint": "896c6977a80548e3"
+  },
+  "Ranking.7": {
+    "revision": 1,
+    "fingerprint": "e45c5d411ee877de"
+  },
+  "Realism": {
+    "revision": 1,
+    "fingerprint": "66b90e37c5a9be04"
+  },
+  "Realism.1": {
+    "revision": 1,
+    "fingerprint": "469a36439a3464f5"
+  },
+  "Realism.2": {
+    "revision": 1,
+    "fingerprint": "87b443bf6fdec512"
+  },
+  "Realism.3": {
+    "revision": 1,
+    "fingerprint": "9234a14460549bfd"
+  },
+  "Realism.4": {
+    "revision": 1,
+    "fingerprint": "b0de4402b0346df8"
+  },
+  "Realism.5": {
+    "revision": 1,
+    "fingerprint": "f748ba4a5363cbea"
+  },
+  "Realism.6": {
+    "revision": 1,
+    "fingerprint": "6804eb31c2dd087f"
+  },
+  "Realism.7": {
+    "revision": 1,
+    "fingerprint": "06af3ccbb46a2f62"
+  },
+  "Stories": {
+    "revision": 1,
+    "fingerprint": "8623bd8ab224b42a"
+  },
+  "Stories.1": {
+    "revision": 1,
+    "fingerprint": "bfe72477d2261aa5"
+  },
+  "Stories.2": {
+    "revision": 1,
+    "fingerprint": "2bdee59c848ba306"
+  },
+  "Stories.3": {
+    "revision": 1,
+    "fingerprint": "b3bbd7225bdc592e"
+  },
+  "World": {
+    "revision": 1,
+    "fingerprint": "329955e24f17c9b2"
+  },
+  "World.1": {
+    "revision": 1,
+    "fingerprint": "c0204a980d3b79d4"
+  },
+  "World.2": {
+    "revision": 1,
+    "fingerprint": "aa4fa824d55c899f"
+  },
+  "World.3": {
+    "revision": 1,
+    "fingerprint": "7ff4d72e695c1e2e"
+  },
+  "World.4": {
+    "revision": 1,
+    "fingerprint": "97d4a99e277538ee"
+  },
+  "World.5": {
+    "revision": 1,
+    "fingerprint": "c7371939c01e7956"
+  },
+  "World.6": {
+    "revision": 1,
+    "fingerprint": "ca28e9691f594644"
+  },
+  "World.7": {
+    "revision": 1,
+    "fingerprint": "2a9055150bbc428a"
+  },
+  "World.8": {
+    "revision": 1,
+    "fingerprint": "dadcb09dfdd4c718"
+  },
+  "World.9": {
+    "revision": 1,
+    "fingerprint": "68073c19bad859ee"
   }
 }
