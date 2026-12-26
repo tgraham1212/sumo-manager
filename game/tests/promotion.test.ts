@@ -33,8 +33,8 @@ const { sekiwake, komusubi, maegashira, juryo, ozeki, yokozuna } = TITLE;
 test("ozeki odds follow the table", () => {
   // Wins, then the chance with 0 to 2, 3, and 4 or more ozeki in place.
   const throughout: [number, number, number, number][] = [
-    [27, 0, 0, 0], [31, 0, 0, 0], [32, 0.5, 0.25, 0.1], [33, 0.8, 0.6, 0.35],
-    [34, 1, 1, 0.65], [35, 1, 1, 1], [36, 1, 1, 1], [45, 1, 1, 1],
+    [27, 0, 0, 0], [31, 0, 0, 0], [32, 0.9, 0.4, 0.3], [33, 0.95, 0.8, 0.6],
+    [34, 1, 1, 0.8], [35, 1, 1, 1], [36, 1, 1, 1], [45, 1, 1, 1],
   ];
   const lower: [number, number, number, number][] = [
     [31, 0, 0, 0], [32, 0, 0, 0], [33, 0.35, 0.15, 0.05], [34, 0.65, 0.4, 0.2],
@@ -113,12 +113,12 @@ test("the list promotes as often as the table says", () => {
   const ordinary = [3, 4, 5, 6].map((id) => candidate(id, run([maegashira, 8])));
   const hopeful = candidate(2, run([sekiwake, 11], [sekiwake, 11], [sekiwake, 11]));
   const strong = candidate(1, run([ozeki, 12], [ozeki, 13, true]));
-  count([hopeful, ...ordinary], 2, "ozeki", 0.8);
+  count([hopeful, ...ordinary], 2, "ozeki", 0.95);
   count([strong, ...ordinary], 1, "yokozuna", 0.6);
   // Those who hold the rank already make it harder.
   const inPlace = (title: number, many: number) =>
     Array.from({ length: many }, (_, i) => candidate(10 + i, run([title, 10])));
-  count([...inPlace(ozeki, 3), hopeful, ...ordinary], 2, "ozeki", 0.6);
-  count([...inPlace(ozeki, 4), hopeful, ...ordinary], 2, "ozeki", 0.35);
+  count([...inPlace(ozeki, 3), hopeful, ...ordinary], 2, "ozeki", 0.8);
+  count([...inPlace(ozeki, 4), hopeful, ...ordinary], 2, "ozeki", 0.6);
   count([...inPlace(yokozuna, 1), strong, ...ordinary], 1, "yokozuna", 0.35);
 });

@@ -25,7 +25,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Code:** `ozekiChance` in [game/src/ranking/promotion.ts](../game/src/ranking/promotion.ts)
 - **Rule:** the wins of the last three tournaments, and the ozeki already in place, give a chance from a table. The table `ranking.ozekiOdds` has a row for 32, 33 and 34 wins, and `ranking.ozekiLowerOdds`, for a run that started lower, one for 33, 34 and 35. The columns are for up to 2, for 3, and for 4 or more ozeki. More wins than the last row always succeed.
 - **Needs:** a winning record at sekiwake or komusubi in the latest tournament. A run that started lower also needs a title, unless it has 36 wins or more.
-- **Source:** the owner's tables in ticket #26. There is no official rule, only a custom of about 33 wins.
+- **Source:** the owner's tables in ticket #26. There is no official rule, only a custom of about 33 wins. In piece 2 the owner approved kinder chances for a run as sekiwake or komusubi throughout. They follow the real shares since 1960, and stay below them where 4 or more ozeki are in place, because those cases are few.
 - **Assumes:** tournaments as ozeki, and those before a drop from ozeki, do not count towards a new run.
 
 ## Calc 4: Becoming Yokozuna
@@ -40,6 +40,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Code:** [game/src/ranking/](../game/src/ranking/), mainly `standings` in `points.ts` and `closeCalls` in `close.ts`
 - **Top two divisions:** deserved place = old place − 4 × (wins − 7.5), where two places make one rank. Eight wins therefore gain one rank, and each further win gains two.
 - **Lower divisions:** the ranks gained or lost come from the table `ranking.lowerMoves`, by wins and by the place in the division, read on straight lines between its columns. A won eighth bout counts as 0.4 of a win.
+- **At the salary line:** in the first 15 ranks of makushita, each winning record gains 1.5 ranks more than first counted. On the same results, real lists gave a salary to 4.0 wrestlers a tournament from 2004 to 2022, and to 3.5 since 2023. The old numbers gave 3.0 and 2.8, and these give 3.5 and 3.6.
 - **Order:** everyone is sorted by deserved place. A winning record never lowers a wrestler and a losing one never raises them, unless nobody else is left for a place.
 - **Equal records:** wrestlers of one division with the same wins keep their order, even when a playoff made the lower one champion. Ticket #27 first ranked the winner above everyone they tied with. The owner chose the rule of ticket #26 instead, because in real lists of 2023 to 2026 the champion stayed below in 9 of 10 such cases.
 - **Close calls:** when two wrestlers of different records deserve nearly the same place, the committee may put either first. The chance that the lower one passes comes from `ranking.closeCalls`, by both records, by which part of the list is involved, and by how far apart the two are. It is below 100% for some who are just ahead.
@@ -53,27 +54,25 @@ Every formula in the game has a section here. A change to a formula changes its 
 
 - **Code:** [game/src/careers/growth.ts](../game/src/careers/growth.ts)
 - **Formula:** change in a tournament = (curve + catching up + training) / 6 + yearly luck × a bell-curve draw / √6
-- **Curve:** points a year by age, in `growth.points`: about 9 at 16, 3.4 at 23, 0 at 28, −1.6 at 30 and −3.4 from 36.
+- **Curve:** points a year by age, in `growth.points`: 10 at 16, 6.8 at 20, 3.1 at 23, 0 at 27, −3 at 30 and −4.6 from 36.
 - **Hidden differences:** timing moves the curve by about a year either way, and three times as far for 4% of wrestlers. Speed multiplies growth by about 0.9 to 1.1. Fading is the same for everyone.
 - **Catching up:** those who come later, from high school, a job, university or abroad, gain `growth.catchUp` extra points a year, up to 12. They gain all of it in their first year. It then falls evenly, and is gone after four years.
-- **Yearly luck:** `growth.luckPoints` by age, from 5.9 for the young down to 3.4.
+- **Yearly luck:** `growth.luckPoints` by age, from 8.4 for the young down to 4.8. It was first entered as 5.9 to 3.4. That was a mistake: the source gives the luck of half a year, and it was read as that of a whole one, which makes it √2 too small.
 - **Training:** each stable adds or takes less than about 1.5 points a year. It drifts slowly, and is 0 on average: after each year, training = `trainingKept` × training + `trainingSpread` × √(1 − `trainingKept`²) × a bell-curve draw.
-- **Source:** ticket #30. The curve is a first guess to be tuned in piece 2.
+- **Source:** ticket #30. In piece 2 the curve was fitted to about 2,800 real careers that began from 1992 to 2016: how much wrestlers rise or fall in a year at each age, how far apart those changes lie, and the age at which the best reach their peak. It stays inside the rule of ticket #30: about 3 points a year at 22 to 24, and a peak near 28.
 - **Assumes:** an injury does not slow growth. It only weakens a wrestler for a while (Calc 17).
 
 ## Calc 7: Leaving
 
 - **Code:** `chanceToLeave` in [game/src/careers/leaving.ts](../game/src/careers/leaving.ts)
 - **Formula:** yearly chance = rate × fall × e^(−0.3 × will), and 95% at most. The chance after each tournament is the one that adds up to it over six.
-- **Rate:** by age and division, in `leaving.byDivision`. From 50 it is 95% a year, because almost nobody in modern sumo has gone on longer.
+- **Rate:** by age and division, in `leaving.byDivision`. From 50 it is 95% a year, because almost nobody in modern sumo has gone on longer. Someone who leaves because of an injury or a lost salary is not in this rate. Each has a chance of its own below, so nobody counts twice.
 - **Fall:** a wrestler far below their best level is up to twice as likely to leave, and one at their best is less likely.
 - **Will:** the hidden will to continue, from −2 to 2. A strong one nearly halves the chance.
 - **First year:** `leaving.firstYear` takes the place of rate × fall. It is 13% for those who come from school and 2.5% for older recruits.
 - **After losing a salary:** `leaving.salaryAtOnce`, by age, is the chance to leave right after that tournament. For the rest of a year, `leaving.salaryLater` takes the place of rate × fall if it is larger. Will changes both.
-- **To check in piece 2:** nearly every rate in the table is a multiple of 0.8%. The real rates were probably lowered by a fifth, but that step was not written down.
-- **Source:** ticket #30, from real retirement ages. The limit that 65% to 85% of those aged 33 or more leave within a year of losing a salary was approved with the plan.
+- **Source:** ticket #30. In piece 2 the rates were counted again from real lists of 2004 to 2026, by age and division. Before that, salaried wrestlers aged 30 to 36 left two to three times too often. The limit that 65% to 85% of those aged 33 or more leave within a year of losing a salary was approved with the plan.
 - **After an injury:** someone hurt in this tournament, who did not come back in it, has a second chance to leave: `leaving.hurt`, read by age between the ages in `leaving.hurtAges`, × e^(−0.3 × will). It is 1% to 2% up to 30, 40% at 36 and 60% from 42. The two chances add up as 1 − (1 − one) × (1 − other).
-- **Counted twice:** the rates by age come from all real retirements, so they already hold those after an injury. The second chance adds a little to them. Part 4 of piece 2 checks both together.
 - **Reason given:** whatever weighed most.
 - **Assumes:** nobody is made to leave, and nobody comes back.
 
@@ -95,7 +94,8 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Special entry:** for those under 25. The last eight of three adult events start at the bottom of makushita, the last sixteen at the bottom of sandanme, and so do the last four of the high-school championships.
 - **Offers:** a master's guess = level + `offers.guessSpread` × a bell-curve draw. In each round, each master asks the recruit with the highest guess, if it is above `crowdWeight` × (people in the stable − `comfortable`) − `patience` × rounds so far. A fuller house therefore asks for more.
 - **Choice:** a recruit with several offers draws one, weighted by name × room. Name = e^(`nameWeight` × how far ln(1 + fame) is above the average stable, in spreads). Room = e^(−(people above `comfortable`) / `crowdAvoid`). Calc 14 explains fame.
-- **Levels:** `recruits.levels` are set so that after a year a typical teenager stands at 30 to 40 and a typical university recruit at 100, as the rating scale says.
+- **Levels:** `recruits.levels` are set so that after a year a typical teenager stands at 30 to 40 and a typical university recruit at 100, as the rating scale says. `recruits.levelSpreads` are as wide as the real places of recruits a year after they joined.
+- **Known gap:** recruits from universities and abroad start too weak at the bottom and then catch up too fast. In their first two tournaments, 12% and 6% of ours win all seven bouts, against 27% and 28% of real ones since 2004. Ticket #71 carries this on.
 - **Source:** ticket #32, from the recruits of 2022 to 2026, and the rating scale of ticket #40.
 - **Assumes:** one wrestler from abroad for each stable. None arrive when every place is taken.
 
@@ -182,18 +182,17 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Back in the same tournament:** 36% (`returns`) of those below ozeki who are hurt by day 8 (`returnsBy`). They lose the next bout by default and fight again 3 to 5 days (`daysOut`) after it.
 - **Later tournaments:** `missed` gives the chance to miss none, one, two, or three to six of them: 76%, 17%, 3.5% and 3.5%.
 - **Soreness:** each new injury sets it to 2.4 points of level (`soreness`). Each full tournament keeps 72% of it (`sorenessKept`), and below 0.1 it is gone.
-- **Result:** 22% of drop-outs are back in the same tournament, against 24% in real sumo. In the first two tournaments after an absence, wrestlers win 1.5 percentage points fewer bouts than their level says, against about 3. A year later nothing is left to measure. 6% of absences end the career (Calc 7), against 8%.
+- **Result:** 22% of drop-outs are back in the same tournament, against 24% in real sumo. In the first two tournaments after an absence, wrestlers win 1.5 percentage points fewer bouts than their level says, against about 3. A year later nothing is left to measure. 7% of absences end the career (Calc 7), against 8%.
 - **Source:** ticket #31, from counts of real tournaments.
 - **Assumes:** nobody comes back too early, and nobody chooses when to come back.
 
 ## Calc 18: Withdrawing by Choice
 
 - **Code:** `chanceToSitOut` and `chanceToWithdraw` in [game/src/injuries/withdraw.ts](../game/src/injuries/withdraw.ts)
-- **When:** only a yokozuna or an ozeki does, and only right after a loss. A yokozuna may also sit out a whole tournament: 3.5% (`withdrawing.yokozunaStart`).
+- **When:** only a yokozuna or an ozeki does, and only right after a loss. A yokozuna may also sit out a whole tournament: 10% (`withdrawing.yokozunaStart`).
 - **Yokozuna:** 50% (`yokozunaBehind`) with at least two losses and no more wins than losses, 15% (`yokozunaLosing`) from four losses (`yokozunaLosses`), and always (`yokozunaLost`) with seven, since one more makes a losing record.
 - **Ozeki:** 15% (`ozekiBehind`) with more losses than wins, from four losses (`ozekiLosses`), but only if the next losing record does not cost the rank. 35% (`ozekiLost`) once eight losses make a winning record impossible, for everyone.
-- **Result:** yokozuna miss a day or more in 28% of their tournaments, against 29% in real sumo. Of the losing records of ozeki who are not in danger, 62% include missed days, as in real sumo.
-- **Too few:** yokozuna miss all 15 days in only 5% of their tournaments, against 12.7%.
+- **Result:** yokozuna miss a day or more in 28% of their tournaments, against 29% in real sumo, and all 15 days in 12%, against 12.7%. Of the losing records of ozeki who are not in danger, 63% include missed days, against 62%.
 - **Changed since the plan:** the chances of an ozeki began at 60% and 90%. Then 91% of those losing records included missed days.
 - **Source:** the owner's decisions in tickets #31 and #36.
 - **Assumes:** only the record matters. Personality has no part in it yet.

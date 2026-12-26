@@ -97,6 +97,22 @@ test("a perfect record earns a salary only from makushita 15 or higher", () => {
   }
 });
 
+test("a winning record near the top of makushita takes the salary of someone who lost badly", () => {
+  const even = RANKS.map((rank, id) => candidate(id, result(rank, isSalaried(rank) ? 7 + (id % 2) : 3)));
+  const earnsSalary = (number: number, wins: number, lostBy: number) => {
+    const loser = idOf(TITLE.juryo, 12);
+    const winner = idOf(TITLE.makushita, number);
+    const all = withResult(withResult(even, loser, result(RANKS[loser], lostBy)), winner, result(RANKS[winner], wins));
+    const ranks = ranksOf(next(all));
+    assert.equal(isSalaried(ranks.get(winner)!), !isSalaried(ranks.get(loser)!), "one takes the place of the other");
+    return isSalaried(ranks.get(winner)!);
+  };
+  assert.ok(earnsSalary(3, 4, 5), "4 wins from makushita 3");
+  assert.ok(earnsSalary(5, 5, 5), "5 wins from makushita 5");
+  assert.ok(!earnsSalary(8, 4, 5), "4 wins from makushita 8 are not enough");
+  assert.ok(!earnsSalary(3, 4, 7), "a narrow losing record keeps the salary");
+});
+
 test("nobody jumps over a whole division", () => {
   // In 23 real lists from 2023 to 2026, nobody did, whatever the record.
   const everyone = invented(1);

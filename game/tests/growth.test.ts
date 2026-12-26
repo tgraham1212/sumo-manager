@@ -79,8 +79,8 @@ test("training, catching up and luck add to growth", () => {
     return { middle, spread: Math.sqrt(mean(changes.map((change) => (change - middle) ** 2))) };
   };
   assert.ok(Math.abs(step(1.2).middle - step(0).middle - 1.2 / 6) < 1e-9);
-  // Six tournaments of luck make a year's: at 28 the settings give about 4 points.
-  assert.ok(Math.abs(step(0).spread * Math.sqrt(6) - 4) < 0.15, `${step(0).spread}`);
+  // Six tournaments of luck make a year's: at 28 the settings give 5.7 points.
+  assert.ok(Math.abs(step(0).spread * Math.sqrt(6) - 5.7) < 0.15, `${step(0).spread}`);
 
   const rate = (route: number, years: number) => growthRate({ timing: 0, speed: 1, route }, 24, years, growth);
   assert.equal(rate(4, 0.5) - rate(0, 0.5), growth.catchUp[4]);
