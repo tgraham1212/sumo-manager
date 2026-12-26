@@ -200,13 +200,13 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Top-division wrestlers missing any day",
-    about: "How many top-division wrestlers are absent for part of a tournament. Nobody is absent yet.",
+    about: "How many top-division wrestlers are absent for a day or more, hurt or by choice.",
     unit: "of top-division wrestlers",
     today: "11%",
     narrow: { low: 0.07, high: 0.11 },
     wide: { low: 0.06, high: 0.13 },
     isShare: true,
-    measures: [],
+    measures: ratio(({ topMissing }) => topMissing, ({ topDivision }) => topDivision),
   },
   {
     name: "All wrestlers",
@@ -246,7 +246,10 @@ const MUST_PASS: Fact[] = [
   },
 ];
 
-/** Five checks from ticket #36, rule 21. They only warn. Their real numbers cover 1970 to 2026. */
+/**
+ * Ten checks, which only warn: five from ticket #36, rule 21, whose real numbers cover 1970 to 2026,
+ * and then five on absences from ticket #31.
+ */
 const CHECKS: Fact[] = [
   {
     name: "Yokozuna finishing with a losing record",
@@ -291,6 +294,50 @@ const CHECKS: Fact[] = [
     narrow: { low: 0.15, high: 0.45 },
     isShare: true,
     measures: ratio(({ restored }) => restored, ({ dropped }) => dropped),
+  },
+  {
+    name: "Yokozuna missing any day",
+    about: "How often a yokozuna is absent for a day or more, hurt or by choice.",
+    unit: "of their tournaments",
+    today: "29%",
+    narrow: { low: 0.2, high: 0.4 },
+    isShare: true,
+    measures: ratio(({ absentYokozuna }) => absentYokozuna, ({ yokozuna }) => yokozuna.length),
+  },
+  {
+    name: "Drop-outs in 100 bouts",
+    about: "How often a wrestler cannot go on after a bout. This and the next two are about those below ozeki in the top five divisions.",
+    unit: "wrestlers",
+    today: "0.34 to 0.46",
+    narrow: { low: 0.3, high: 0.5 },
+    measures: ratio(({ belowOzeki }) => 100 * belowOzeki.dropOuts, ({ belowOzeki }) => belowOzeki.bouts),
+  },
+  {
+    name: "Drop-outs after a loss",
+    about: "How many of them had just lost the bout. Most injuries happen in a fall.",
+    unit: "of drop-outs",
+    today: "85%",
+    narrow: { low: 0.8, high: 0.9 },
+    isShare: true,
+    measures: ratio(({ belowOzeki }) => belowOzeki.afterLoss, ({ belowOzeki }) => belowOzeki.dropOuts),
+  },
+  {
+    name: "Drop-outs back in the same tournament",
+    about: "How many of them fight again before it ends.",
+    unit: "of drop-outs",
+    today: "24%",
+    narrow: { low: 0.2, high: 0.29 },
+    isShare: true,
+    measures: ratio(({ belowOzeki }) => belowOzeki.back, ({ belowOzeki }) => belowOzeki.dropOuts),
+  },
+  {
+    name: "Absences that end the career",
+    about: "How many absences, of all wrestlers, are followed by no bout at all.",
+    unit: "of absences",
+    today: "8%",
+    narrow: { low: 0.05, high: 0.11 },
+    isShare: true,
+    measures: ratio(({ neverBack }) => neverBack, ({ newAbsences }) => newAbsences),
   },
 ];
 

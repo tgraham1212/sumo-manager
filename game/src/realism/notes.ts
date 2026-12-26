@@ -2,9 +2,11 @@
 // needs little memory, and a world can run in a process of its own and send back only its notes.
 
 import { CONTENDING } from "../careers/leaving.ts";
+import type { Entrant } from "../opponents/tournament.ts";
 import { isWinning } from "../ranking/promotion.ts";
+import { DAYS } from "../world/calendar.ts";
 import type { World } from "../world/state.ts";
-import { division, isSalaried, type Rank, TITLE } from "../world/types.ts";
+import { type Bout, division, isSalaried, type Rank, TITLE } from "../world/types.ts";
 import type { Played } from "../world/world.ts";
 
 export interface Note {
@@ -23,6 +25,7 @@ export interface Note {
   /** For each yokozuna, bouts against maegashira and how many were lost. */
   yokozuna: { id: number; met: number; lost: number }[];
   losingYokozuna: number; // who lost eight bouts or more
+  absentYokozuna: number; // who missed a day or more
   ozeki: number; // who took part
   losingOzeki: number; // a missed day counts as a loss
   newYokozuna: number;
@@ -32,11 +35,27 @@ export interface Note {
   restored: number; // dropped ozeki who won the rank straight back
   salariesWon: number;
   firstSalaries: number;
+  topDivision: number; // who were in it
+  topMissing: number; // who missed a day or more of it
+  belowOzeki: DropOuts;
+  /** Several tournaments missed in a row are one absence. */
+  newAbsences: number;
+  neverBack: number; // who left without another bout since their absence began
 }
+
+/** Those who could not go on after a bout, below ozeki and in the top five divisions. */
+export interface DropOuts {
+  bouts: number; // really fought, counted once for each wrestler
+  dropOuts: number;
+  afterLoss: number; // of them, after a lost bout
+  back: number; // of them, who fought again in the same tournament
+}
+
+const FIVE = 5; // divisions, as the real drop-outs were counted
 
 /** Takes the note of a tournament. Call it straight after `playTournament`. */
 export function note(world: World, played: Played): Note {
-  const { date, entrants, outcome, decisions, list, joined } = played;
+  const { date, entrants, outcome, decisions, list, joined, left } = played;
   const tally = (id: number) => {
     const found = outcome.tallies.get(id);
     if (!found) throw new Error(`Wrestler ${id} has no record`);
@@ -58,6 +77,14 @@ export function note(world: World, played: Played): Note {
   const salaried = list.filter(({ rank }) => isSalaried(rank));
   const ranked = (title: number) => list.filter(({ rank }) => rank.title === title).length;
 
+  const isMissing = ({ id }: Entrant) => tally(id).absences > 0;
+  const lostByDefault = new Set(outcome.bouts.filter(({ byDefault }) => byDefault).map(loserOf));
+  const isAbsent = ({ id }: Entrant) => tally(id).absences > 0 || lostByDefault.has(id);
+  /** Whether they were still out since an earlier tournament. */
+  const isStillOut = ({ id }: Entrant) =>
+    tally(id).wins + tally(id).losses === 0 && (world.wrestlers[id].results.at(-2)?.absences ?? 0) > 0;
+  const isBack = (id: number) => (outcome.spells.findLast((spell) => spell.id === id)?.back ?? 0) <= DAYS;
+
   return {
     year: date.year,
     month: date.month,
@@ -71,6 +98,7 @@ export function note(world: World, played: Played): Note {
     champion: { id: champion.id, wins: tally(champion.id).wins, title: champion.rank.title },
     yokozuna: holding(TITLE.yokozuna).map(({ id }) => ({ id, ...againstMaegashira(id, played) })),
     losingYokozuna: holding(TITLE.yokozuna).filter(({ id }) => tally(id).losses >= 8).length,
+    absentYokozuna: holding(TITLE.yokozuna).filter(isMissing).length,
     ozeki: holding(TITLE.ozeki).length,
     losingOzeki: holding(TITLE.ozeki).filter(({ id, rank }) =>
       !isWinning({ date, rank, special: false, ...tally(id) })).length,
@@ -81,7 +109,41 @@ export function note(world: World, played: Played): Note {
     restored: decided("restored").length,
     salariesWon: promoted.length,
     firstSalaries: promoted.filter(({ id }) => !held(id, isSalaried)).length,
+    topDivision: entrants.filter(({ rank }) => division(rank) === 0).length,
+    topMissing: entrants.filter((one) => division(one.rank) === 0 && isMissing(one)).length,
+    belowOzeki: dropOutsOf(played),
+    newAbsences: entrants.filter((one) => isAbsent(one) && !isStillOut(one)).length,
+    neverBack: entrants.filter((one) => left.includes(one.id) && isAbsent(one) && !isBack(one.id)).length,
   };
+}
+
+const loserOf = ({ east, west, winner }: Bout): number => (winner === east ? west : east);
+
+/** Whoever drops out loses the next bout by default, so those losses count the drop-outs. */
+function dropOutsOf({ entrants, outcome }: Played): DropOuts {
+  const isCounted = new Set(
+    entrants.filter(({ rank }) => rank.title > TITLE.ozeki && division(rank) < FIVE).map(({ id }) => id),
+  );
+  const wonLast = new Map<number, boolean>();
+  const out = new Set<number>(); // since a loss by default
+  const counts = { bouts: 0, dropOuts: 0, afterLoss: 0, back: 0 };
+  for (const bout of outcome.bouts) {
+    const loser = loserOf(bout);
+    if (bout.byDefault) {
+      if (!isCounted.has(loser)) continue;
+      counts.dropOuts++;
+      if (!wonLast.get(loser)) counts.afterLoss++;
+      out.add(loser);
+      continue;
+    }
+    for (const id of [bout.east, bout.west]) {
+      if (!isCounted.has(id)) continue;
+      counts.bouts++;
+      if (out.delete(id)) counts.back++;
+      wonLast.set(id, id === bout.winner);
+    }
+  }
+  return counts;
 }
 
 /** A yokozuna's bouts against maegashira. Playoffs do not count. */

@@ -11,12 +11,12 @@ Each group is one ticket and one pull request. Write each test first and see it 
 
 ## 2. Absences
 
-- [ ] 2.1 Hurt wrestlers after bouts and before tournaments, with Calc 16. Verify: tests for Injuries.1 and Injuries.6.
-- [ ] 2.2 Take them off the cards, and bring them back, with Calc 17. Verify: tests for Injuries.2 to Injuries.5.
-- [ ] 2.3 Let yokozuna and ozeki withdraw, with Calc 18, and slow the pressure of a recovery, in Calc 8. Verify: tests for Injuries.7, Injuries.8 and Careers.6.
-- [ ] 2.4 Write each absence and its cause in the diary, and tell it in the careers. Verify: Stories.4's test, and Realism.5's test for a missing cause.
-- [ ] 2.5 Show missed days in the report, with the checks from #31 as lines that only warn, and add the broken world without absences. Verify: tests for Realism.1 and Realism.4.
-- [ ] 2.6 Update `docs/world.md`, its diagram and the fingerprint. Verify: the feature docs check, and World.1 and World.2's tests on the owner's PC and on GitHub.
+- [x] 2.1 Hurt wrestlers after bouts and before tournaments, with Calc 16. Verify: tests for Injuries.1 and Injuries.6.
+- [x] 2.2 Take them off the cards, and bring them back, with Calc 17. Verify: tests for Injuries.2 to Injuries.5.
+- [x] 2.3 Let yokozuna and ozeki withdraw, with Calc 18, and slow the pressure of a recovery, in Calc 8. Verify: tests for Injuries.7, Injuries.8 and Careers.6.
+- [x] 2.4 Write each absence and its cause in the diary, and tell it in the careers. Verify: Stories.4's test, and Realism.5's test for a missing cause.
+- [x] 2.5 Show missed days in the report, with the checks from #31 as lines that only warn, and add the broken world without absences. Verify: tests for Realism.1 and Realism.4.
+- [x] 2.6 Update `docs/world.md`, its diagram and the fingerprint. Verify: the feature docs check, and World.1 and World.2's tests on the owner's PC and on GitHub.
 
 ## 3. A report to tune by
 

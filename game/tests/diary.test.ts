@@ -22,7 +22,7 @@ test("every turn has a cause", () => {
   }
   // The world holds every kind of turn.
   const turns = new Set(all.map(({ entry }) => entry.turn));
-  assert.equal(turns.size, 12, [...turns].join());
+  assert.equal(turns.size, 13, [...turns].join());
 });
 
 test("a cause names something that happened", () => {
@@ -58,6 +58,17 @@ test("a cause names something that happened", () => {
         const before = who.diary.slice(0, who.diary.indexOf(entry)).findLast(({ turn }) => turn === "danger");
         return before !== undefined;
       }
+      case "injury": {
+        // After a bout they really fought against that opponent, or between two tournaments.
+        if (cause.day === 0) return cause.opponent === -1;
+        const then = played.find(({ date }) => date.year === cause.date.year && date.month === cause.date.month);
+        return then!.outcome.bouts.some(({ day, east, west, byDefault }) =>
+          !byDefault && day === cause.day && [who.id, cause.opponent].every((id) => id === east || id === west));
+      }
+      case "withdrew":
+        // Only the loss by default can come after it.
+        return result!.rank.title <= TITLE.ozeki && result!.wins === cause.wins &&
+          result!.losses === cause.losses + (cause.day === 0 ? 0 : 1);
       case "offers":
         return who.stable === cause.stable && cause.offers >= 1;
       case "amateur result":
@@ -123,4 +134,33 @@ test("no turn is left out", () => {
       if (division(now) < highest) assert.ok(has(who, result.date, "new division"), name);
     });
   }
+});
+
+test("each absence has an entry and a cause", () => {
+  const isIn = (entry: Entry, { date }: { date: { year: number; month: number } }) =>
+    entry.date.year === date.year && entry.date.month === date.month;
+  let [wholeInRow, choices] = [0, 0];
+  for (const { outcome, date, entrants } of played) {
+    const lost = new Set(outcome.bouts.filter(({ byDefault }) => byDefault)
+      .flatMap(({ east, west, winner }) => [east, west].filter((id) => id !== winner)));
+    for (const { id } of entrants) {
+      const who = world.wrestlers[id]!;
+      const entries = who.diary.filter((entry) => entry.turn === "absent" && isIn(entry, { date }));
+      const isAbsent = outcome.tallies.get(id)!.absences > 0 || lost.has(id);
+      assert.equal(entries.length, isAbsent ? 1 : 0, `${who.name} in ${dateText(date)}`);
+      if (!isAbsent) continue;
+      const [first] = entries[0]!.causes;
+      assert.ok(first!.why === "injury" || first!.why === "withdrew", first!.why);
+      if (first!.why === "withdrew") choices++;
+      // Someone who misses a second tournament in a row for the same reason names the same injury.
+      if (first!.why !== "injury" || isIn(entries[0]!, first!)) continue;
+      const before = who.diary.filter(({ turn, date: when }) => turn === "absent" && (when.year < date.year || (when.year === date.year && when.month < date.month)));
+      const same = before.some(({ causes }) => causes.some((one) => JSON.stringify(one) === JSON.stringify(first)));
+      const then = played.find((one) => isIn({ date: first!.why === "injury" ? first!.date : date } as Entry, one))!;
+      const bouts = then.outcome.bouts.filter(({ east, west }) => east === id || west === id);
+      assert.ok(same || bouts.at(-1)!.day === (first as { day: number }).day, "or it was the last bout of the one before");
+      wholeInRow++;
+    }
+  }
+  assert.ok(wholeInRow > 100 && choices > 5, `${wholeInRow} still recovering, ${choices} by choice`);
 });

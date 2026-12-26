@@ -16,6 +16,8 @@ import {
 } from "../world/types.ts";
 import type { Cause, Entry, Turn } from "./diary.ts";
 
+type Hurt = Extract<Cause, { why: "injury" }>;
+
 export interface Told {
   title: string;
   sentences: string[];
@@ -42,8 +44,9 @@ export function tellCareer(world: World, who: Wrestler): Told {
     ...origins(world, who, say),
     ...climb(who, say),
     ...topDivision(world, who, say),
+    ...setbacks(world, who, say),
     ...decline(who, say),
-    ...ending(who, say),
+    ...ending(world, who, say),
   ];
   return { title, sentences };
 }
@@ -442,6 +445,48 @@ function rankAndFile({ results }: Wrestler, top: readonly Result[], say: Voice):
   return told;
 }
 
+/** The injury that cost the most, unless it ended the career, and how often they were absent. */
+function setbacks(world: World, who: Wrestler, say: Voice): string[] {
+  const { injury, left, results } = who;
+  const absent = entries(who, "absent");
+  if (absent.length === 0) return [];
+  const whole = (entry: Entry): boolean => {
+    const record = cause(entry, "record");
+    return record !== undefined && record.wins + record.losses === 0;
+  };
+  // Every entry about the same injury holds the same cause.
+  const injuries = new Map<string, { hurt: Hurt; entries: Entry[] }>();
+  for (const entry of absent) {
+    const hurt = entry.causes.findLast((one): one is Hurt => one.why === "injury");
+    if (!hurt || (left?.reason === "injury" && injury && isSame(hurt.date, injury.date))) continue;
+    const key = JSON.stringify(hurt);
+    injuries.set(key, { hurt, entries: [...(injuries.get(key)?.entries ?? []), entry] });
+  }
+  const worst = [...injuries.values()]
+    .map((one) => ({ ...one, missed: one.entries.filter(whole).length }))
+    .reduce<{ hurt: Hurt; entries: Entry[]; missed: number } | null>((most, one) => (one.missed > (most?.missed ?? 0) ? one : most), null);
+
+  const told: string[] = [];
+  if (worst) {
+    const { hurt, missed } = worst;
+    const before = results.findLast(({ date }) => !isBefore(hurt.date, date));
+    const after = results.find(({ date }) => isBefore((worst.entries.at(-1) as Entry).date, date));
+    const place = ({ rank: { title, number } }: Result): number => 1000 * title + (title < TITLE.maegashira ? 0 : number);
+    const isFall = before && after && place(after) > place(before);
+    const cost = plural(missed, "tournament");
+    const start = `The worst of their injuries, ${hurt.day === 0 ? "before the tournament" : `in a bout with ${world.wrestlers[hurt.opponent].name}`} ${say.on(hurt.date, true)},`;
+    const end = hurt.day === 0 ? `cost them ${cost}` : `kept them out of the next ${missed === 1 ? "tournament" : cost}`;
+    const back = isFall ? `, and they came back at ${say.place(after.rank)} instead of ${say.place(before.rank)}` : "";
+    told.push(`${start} ${end}${back}.`);
+  }
+  if (absent.length > 1 || !worst) {
+    const chosen = absent.filter((entry) => cause(entry, "withdrew")).length;
+    const choice = chosen === 0 ? "" : chosen === absent.length ? ", always by choice" : `, ${times(chosen)} by choice`;
+    told.push(`They missed days in ${count(absent.length)} of their ${plural(results.length, "tournament")}${choice}.`);
+  }
+  return told;
+}
+
 /** What went wrong at the end. */
 function decline(who: Wrestler, say: Voice): string[] {
   const { results } = who;
@@ -481,8 +526,8 @@ function decline(who: Wrestler, say: Voice): string[] {
 }
 
 /** Why they stopped, and the career in one line. */
-function ending(who: Wrestler, say: Voice): string[] {
-  const { left, results } = who;
+function ending(world: World, who: Wrestler, say: Voice): string[] {
+  const { injury, left, results } = who;
   const last = results.at(-1);
   if (!left) return [];
   const at = `in ${when(left.date)}, at ${Math.floor(ageAt(who.birth, left.date))}`;
@@ -490,6 +535,7 @@ function ending(who: Wrestler, say: Voice): string[] {
 
   const lost = entries(who, "salary lost");
   const end = fought(last, say) + (wonOnLeaving(who) ? ", which would have brought a salary" : "");
+  const blow = injury && injury.day > 0 ? `in a bout with ${world.wrestlers[injury.opponent].name}` : "before their last tournament";
   const why = {
     pressure: `A yokozuna cannot be demoted, only retire: after ${score(last)} ${who.name} gave in to the pressure ${at}.`,
     "never settled in": `They never settled in, and left ${at}.`,
@@ -499,6 +545,7 @@ function ending(who: Wrestler, say: Voice): string[] {
     age: isWinning(last) && division(last.rank) === 0
       ? `They were still winning when they decided it was time: ${end} was their last tournament, ${at}.`
       : `Age decided the rest, and ${who.name} retired ${at}, after ${end}.`,
+    injury: `They were hurt ${blow} and never came back: they retired ${at}, after ${end}.`,
     "far below their best": `They were no longer the wrestler they had been, and stopped ${at}, after ${end}.`,
     "another path": `${who.name} left sumo for another path ${at}, after ${end}.`,
   }[left.reason];

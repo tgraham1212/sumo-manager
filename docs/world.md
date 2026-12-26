@@ -4,7 +4,8 @@ The simulation plays one tournament at a time, six times a year. This page shows
 
 ```mermaid
 flowchart TD
-    A[Recruits arrive<br>and choose a stable] --> B[15 days:<br>pair, then fight]
+    A[Recruits arrive<br>and choose a stable] --> K[Who can fight?<br>Some are hurt or sit out]
+    K --> B[15 days: pair, fight,<br>and see who drops out]
     B --> C[Playoffs for<br>each division's title]
     C --> D[Records, titles, fame<br>and public comments]
     D --> E[The committee decides on<br>ozeki and yokozuna]
@@ -14,7 +15,7 @@ flowchart TD
     H -->|next tournament,<br>six times a year| A
     H -.->|after November| I[Each stable's<br>training drifts]
     I -.-> A
-    C & D & E & F & H -.-> J[(Diary: each turn<br>with its causes)]
+    K & B & C & D & E & F & H -.-> J[(Diary: each turn<br>with its causes)]
     A -.-> J
 ```
 
@@ -23,13 +24,15 @@ flowchart TD
 | Step | What happens | Code | Formula |
 |---|---|---|---|
 | Recruits | A random number arrives by five routes, most in March. Each master may make one offer in each round, and recruits choose. | `careers/recruits.ts`, `careers/offers.ts` | Calc 9 |
-| 15 days | Each day is paired from the records so far. Stablemates never meet, and nobody meets twice. The cards can already leave out someone who is absent, whose next bout is then lost by default, but nobody is hurt yet. | `opponents/` | Calc 13 |
-| Bouts | Two levels, the form of both and luck decide. | `bouts/odds.ts` | Calc 1, 2 |
+| Who can fight | Some are still recovering, and some have been hurt since the last tournament. A yokozuna may also sit one out. | `injuries/` | Calc 16, 17, 18 |
+| 15 days | Each day is paired from the records so far. Stablemates never meet, and nobody meets twice. Someone who drops out loses the next bout by default, and is then left off the cards. | `opponents/` | Calc 13 |
+| Bouts | Two levels, the form of both and luck decide. Someone just back from an injury is a little weaker. | `bouts/odds.ts` | Calc 1, 2 |
+| After each bout | Either wrestler may be hurt, a loser more often. A few come back in the same tournament. A yokozuna or an ozeki who is losing may withdraw. | `injuries/` | Calc 16, 17, 18 |
 | Playoffs | Everyone tied for the best record of a division fights on. Here stablemates may meet. | `opponents/playoff.ts` | Calc 1 |
-| Records | Each result is stored for good. Good ranks and titles add to a stable's fame, which slowly fades. A yokozuna with fewer than ten wins draws comments, and pressure. | `world/world.ts` | Calc 8, 14 |
+| Records | Each result is stored for good. Good ranks and titles add to a stable's fame, which slowly fades. Each absence goes into the diary with its cause. A yokozuna with fewer than ten wins draws comments, and pressure. | `world/world.ts` | Calc 8, 14 |
 | Ranking list | Yokozuna and ozeki first, then everyone else by their record. | `ranking/` | Calc 3, 4, 5 |
 | Growth | Levels move with age, training and luck. Form drifts. | `careers/growth.ts` | Calc 2, 6 |
-| Retiring | Each wrestler may leave, for reasons such as age or a lost salary. Their place stays empty in the next tournament, as it does after a late retirement in real sumo. | `careers/leaving.ts` | Calc 7, 8 |
+| Retiring | Each wrestler may leave, for reasons such as age, an injury or a lost salary. Their place stays empty in the next tournament, as it does after a late retirement in real sumo. | `careers/leaving.ts` | Calc 7, 8 |
 
 ## What the World Keeps
 
@@ -45,8 +48,8 @@ A world is plain data: its seed, its settings, every wrestler who was ever in su
 
 `node game/tools/run.ts --worlds 8 --years 140` runs eight worlds at once and writes `test-results/world/report.html`. The report compares them with 17 facts about real sumo, and tells three careers. The first 40 years are left out, because an invented start needs time to settle.
 
-Each fact gets one of four answers: pass, warning, fail, or not enough evidence. Two facts say "not simulated yet": days missed, and the number of stables, which never changes. A fact may still fail while the game is being built, but the report always says so. Five more checks from ticket #36 stand below the facts, and can only warn. Five worlds that are broken on purpose show that the report would notice real faults. The one without growth shows in the average level of the top division, and the other four in the facts themselves.
+Each fact gets one of four answers: pass, warning, fail, or not enough evidence. One fact says "not simulated yet": the number of stables, which never changes. A fact may still fail while the game is being built, but the report always says so. Ten more checks, from tickets #31 and #36, stand below the facts, and can only warn. Six worlds that are broken on purpose show that the report would notice real faults. The one without growth shows in the average level of the top division, and the other five in the facts themselves.
 
 ## Not Here Yet
 
-Injuries and absences, tactics, weight, training by day, money, and stables that open or close. Until they arrive, simple stand-ins take their place: one level for each wrestler, growth by age, and a small training bonus for each stable.
+Kinds of injury and their treatment, tactics, weight, training by day, money, and stables that open or close. Until they arrive, simple stand-ins take their place: one level for each wrestler, one kind of injury, growth by age, and a small training bonus for each stable.

@@ -29,7 +29,9 @@ export function changed(path: string): Settings {
   let group = copy as unknown as { [name: string]: Part };
   for (const key of keys) group = group[key] as { [name: string]: Part };
   const value = group[last] as number;
-  if (value >= 0 && value <= 1) group[last] = value < 0.5 ? 0.95 : 0.05;
+  // If nearly everyone were hurt, nobody would be left to fight, so those odds change less.
+  if (value <= 1 && ["injuries", "withdrawing"].includes(keys[0]!)) group[last] = value * (value < 0.5 ? 3 : 0.5);
+  else if (value >= 0 && value <= 1) group[last] = value < 0.5 ? 0.95 : 0.05;
   else if (keys[0] === "opponents") group[last] = 2 * value; // weights, where one more changes little
   else group[last] = Number.isInteger(value) ? value + 1 : value * 0.7;
   return copy;

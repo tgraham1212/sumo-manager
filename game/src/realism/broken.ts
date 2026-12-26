@@ -1,4 +1,4 @@
-// Five worlds with one thing broken on purpose. The facts must tell each from the working world, or
+// Six worlds with one thing broken on purpose. The facts must tell each from the working world, or
 // they would not notice if a real change broke it by mistake (Realism.4).
 
 import type { Settings } from "../world/settings.ts";
@@ -84,6 +84,24 @@ export const BROKEN: readonly Broken[] = [
     years: 3,
     change: ({ recruits }) => {
       recruits.yearly *= 2;
+    },
+  },
+  {
+    // Nobody is hurt, and no yokozuna or ozeki withdraws.
+    name: "no absences",
+    fact: "Top-division wrestlers missing any day",
+    moves: "down",
+    years: 3,
+    change: ({ injuries, withdrawing }) => {
+      injuries.afterLoss = 0;
+      injuries.afterWin = 0;
+      none(injuries.before);
+      withdrawing.yokozunaStart = 0;
+      withdrawing.yokozunaBehind = 0;
+      withdrawing.yokozunaLosing = 0;
+      withdrawing.yokozunaLost = 0;
+      withdrawing.ozekiBehind = 0;
+      withdrawing.ozekiLost = 0;
     },
   },
 ];

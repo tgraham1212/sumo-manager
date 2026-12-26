@@ -34,6 +34,16 @@ export interface Outcome {
   spells: Spell[];
 }
 
+/** What a wrestler did in a bout, and their record with it. */
+export interface Fought {
+  id: number;
+  opponent: number;
+  day: number;
+  won: boolean;
+  wins: number;
+  losses: number;
+}
+
 /** Who can fight. A tournament only asks, and never knows why someone cannot. */
 export interface Fitness {
   /** The first day on which they can fight: 1, or later for someone who misses the start. */
@@ -42,7 +52,7 @@ export interface Fitness {
    * Asked for both wrestlers after each bout that was fought, with their records so far. If they
    * drop out now, it gives the day from which they can fight again, and otherwise null.
    */
-  dropsOut(bout: { id: number; day: number; won: boolean; wins: number; losses: number }): number | null;
+  dropsOut(bout: Fought): number | null;
 }
 
 /** The day on which someone is fit again who misses the rest of the tournament. */
@@ -104,7 +114,8 @@ export function holdTournament(
       }
       if (byDefault) continue;
       const { id, wins, losses } = one;
-      const back = fitness.dropsOut({ id, day, won, wins, losses });
+      const opponent = one === east ? west.id : east.id;
+      const back = fitness.dropsOut({ id, opponent, day, won, wins, losses });
       if (back !== null) leave(one, day, back);
     }
   };

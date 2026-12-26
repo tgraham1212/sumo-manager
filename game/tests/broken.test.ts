@@ -22,7 +22,7 @@ const early = (runs: readonly RunNotes[], fact: string, years: number): number[]
 
 test("each broken world is told from the working one", async () => {
   assert.deepEqual(BROKEN.map(({ name }) => name), [
-    "no growth", "no luck in bouts", "no retirement", "no promotion to yokozuna", "twice the recruits",
+    "no growth", "no luck in bouts", "no retirement", "no promotion to yokozuna", "twice the recruits", "no absences",
   ]);
   const longest = Math.max(...BROKEN.map(({ years }) => years));
   const working = await worlds(1, longest);
@@ -31,8 +31,8 @@ test("each broken world is told from the working one", async () => {
     const usual = early(working, fact, years);
     const broken = early(await worlds(1, years, name), fact, years);
     assert.ok(hasMoved(moves, usual, broken), `${name}: "${fact}" goes ${moves}: ${usual} to ${broken}`);
-    // Not even two titles in a row may promote anyone in that world.
-    if (name === "no promotion to yokozuna") assert.ok(broken.every((value) => value === 0), name);
+    // In these two, what is switched off never happens at all.
+    if (name === "no promotion to yokozuna" || name === "no absences") assert.ok(broken.every((value) => value === 0), name);
     // The working world must not look broken when only its luck changes.
     const other = early(again, fact, years);
     assert.ok(!hasMoved(moves, usual, other), `the working world looks like "${name}": ${usual} to ${other}`);

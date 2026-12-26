@@ -101,9 +101,13 @@ test("a run stops at an impossible world, and says where", async () => {
 });
 
 test("a win by default needs an opponent who dropped out", () => {
-  // The last day's loser is made to have dropped out the day before, or not to have.
+  // A loser of the last day is made to have dropped out the day before, or not to have. It is one
+  // who was in every bout and in no playoff, since those have checks of their own.
   const last = (world: World, { outcome }: Played) => {
-    const bout = outcome.bouts.findLast(({ east }) => isSalaried(rankOf(world, east)))!;
+    const isPlain = (id: number) =>
+      !outcome.playoffs.some(({ tied }) => tied.includes(id)) && !outcome.spells.some((spell) => spell.id === id);
+    const bout = outcome.bouts.findLast(({ east, west }) =>
+      isSalaried(rankOf(world, east)) && isPlain(east) && isPlain(west))!;
     const loser = bout.winner === bout.east ? bout.west : bout.east;
     return { bout, loser, spells: outcome.spells };
   };
@@ -158,4 +162,15 @@ test("someone fit who has no bout is noticed", () => {
     });
   assert.throws(without(isSalaried), /has no bout on day \d+/);
   assert.throws(without((rank) => rank.title === TITLE.sandanme), /1 absences and only 0 with a reason/);
+});
+
+test("an absence that the diary leaves out is noticed", () => {
+  const world = newWorld(7, settings());
+  const played = playTournament(world);
+  guard(world, played);
+  const absent = played.entrants.find(({ id }) => played.outcome.tallies.get(id)!.absences > 0);
+  assert.ok(absent, "somebody is absent");
+  const { diary } = world.wrestlers[absent.id]!;
+  diary.splice(diary.findIndex(({ turn }) => turn === "absent"), 1);
+  assert.throws(() => guard(world, played), /an absence is not in the diary/);
 });

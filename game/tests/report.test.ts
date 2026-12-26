@@ -81,6 +81,25 @@ test("every career told happened that way", () => {
   }
 });
 
+test("the worst injury is told, and the one that ended a career", () => {
+  let [worst, last] = [0, 0];
+  for (const who of world.wrestlers.filter(({ left, diary }) => left && diary[0].turn === "joined")) {
+    const text = tellCareer(world, who).sentences.join(" ");
+    const wasHurt = who.diary.some(({ causes }) => causes.some(({ why }) => why === "injury"));
+    if (text.includes("worst of their injuries")) {
+      assert.ok(wasHurt, text);
+      const [, now, before] = /came back at (\w+(?: \d+)?).*? instead of (\w+(?: \d+)?)/.exec(text) ?? [];
+      assert.ok(now === undefined || now !== before, text);
+      worst++;
+    }
+    if (who.left!.reason !== "injury") continue;
+    const { day, opponent } = who.injury!;
+    assert.ok(text.includes(day === 0 ? "before their last tournament" : world.wrestlers[opponent].name), text);
+    last++;
+  }
+  assert.ok(worst > 500 && last > 100, `${worst} with a worst injury, ${last} ended by one`);
+});
+
 test("a wrestler of the invented start can be told too", () => {
   const starters = world.wrestlers.slice(0, world.settings.start.wrestlers);
   for (const who of starters) assert.doesNotMatch(tellCareer(world, who).sentences.join(" "), /undefined|NaN|null|  | ,/);

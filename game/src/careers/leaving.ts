@@ -15,6 +15,7 @@ export type Reason =
   | "lost the salary"
   | "age"
   | "far below their best"
+  | "injury"
   | "another path";
 
 /** What the decision to leave looks at. */
@@ -22,6 +23,7 @@ export interface Thinking extends Pick<Wrestler, "will" | "pressure" | "lostSala
   age: number;
   yearsIn: number; // since joining
   rank: Rank; // on the list just made
+  hurt: boolean; // in the last tournament or just before it, and not back since
 }
 
 /** The wins expected of a yokozuna. With fewer, people start to talk. */
@@ -35,6 +37,14 @@ export function decideToLeave(who: Thinking, luck: Luck, settings: Rules): Reaso
 
 /** The chance to leave after this tournament, and what weighs most. */
 export function chanceToLeave(who: Thinking, settings: Rules): { chance: number; reason: Reason } {
+  const { chance, reason } = chanceUnhurt(who, settings);
+  if (!who.hurt) return { chance, reason };
+  // An injury comes on top, and is more often the end for an older wrestler.
+  const ended = Math.min(1, exp(-settings.willWeight * who.will) * onLine(settings.hurtAges, settings.hurt, who.age));
+  return { chance: 1 - (1 - chance) * (1 - ended), reason: ended > chance ? "injury" : reason };
+}
+
+function chanceUnhurt(who: Thinking, settings: Rules): { chance: number; reason: Reason } {
   const will = exp(-settings.willWeight * who.will);
   if (who.lostSalary === 1) {
     const atOnce = onLine(settings.salaryAges, settings.salaryAtOnce, who.age);
@@ -70,24 +80,26 @@ function usualChance(who: Thinking, settings: Rules): { yearly: number; reason: 
 const eachTournament = (yearly: number): number =>
   1 - exp(log(1 - yearly) / TOURNAMENTS_A_YEAR);
 
-/** Steps of pressure on a yokozuna after a tournament. Fewer than ten wins always adds one. */
+/**
+ * Steps of pressure on a yokozuna after a tournament. Fewer than ten wins always adds one, or half
+ * a step if an injury kept them out of it all.
+ */
 export function nextPressure(
   pressure: number,
-  result: Pick<Result, "wins" | "champion">,
+  result: Pick<Result, "wins" | "champion"> & { excused: boolean }, // missed it all through injury
   settings: Rules,
 ): number {
   if (result.champion) return 0;
-  if (result.wins < CONTENDING) return Math.floor(pressure) + 1;
+  if (result.wins < CONTENDING) return pressure + (result.excused ? 0.5 : 1);
   return Math.max(0, pressure - settings.pressureEased);
 }
 
 /** The chance that an average yokozuna gives in to the pressure. It has no upper limit but 1. */
 export function pressureChance(pressure: number, settings: Rules): number {
   const { pressureSteps, pressureMore } = settings;
-  if (pressure < 1) return 0;
-  const last = pressureSteps.length;
-  const more = Math.max(0, pressure - last) * pressureMore;
-  return Math.min(1, pressureSteps[Math.min(last, Math.floor(pressure)) - 1] + more);
+  const chances = [0, ...pressureSteps];
+  const more = Math.max(0, pressure - pressureSteps.length) * pressureMore;
+  return Math.min(1, onLine(chances.map((_, steps) => steps), chances, pressure) + more);
 }
 
 /** Tournaments since a salary was lost: 1 for the list that took it, 0 if none is missing. */
