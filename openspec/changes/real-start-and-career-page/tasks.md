@@ -4,13 +4,13 @@ Each group is one ticket and one pull request. Write each test first and see it 
 
 ## 1. Read a real start
 
-- [ ] 1.1 Refuse files with real wrestlers, in the commit hook and on GitHub. This comes first. Verify: the tests for Project.1.6, and a scratch commit with a marked file is refused.
-- [ ] 1.2 Define the start file, read it and check it. Verify: Start.8's test, with one wrong file for each rule.
-- [ ] 1.3 Build the file from saved lists, outside any repository. Verify: a test that it refuses a folder inside one, and a test with invented lists, a cancelled tournament and a gap.
-- [ ] 1.4 Make a world from a file, with real records, marks and generated recruits. Verify: tests for Start.1 to Start.4, World.1 and World.7, and the fingerprint of generated worlds is unchanged.
-- [ ] 1.5 Start everyone in their real situation and write the real past in the diary, through the game's own functions. Verify: tests for Start.7 and Stories.7, and the world guard accepts ten years.
-- [ ] 1.6 Build the file of January 2027 on the owner's PC. Verify: Start.10, recorded in the inspection checklist with totals only.
-- [ ] 1.7 Write `docs/real-start.md` with its diagram, and update `docs/world.md`. Verify: the feature docs check.
+- [x] 1.1 Refuse files with real wrestlers, in the commit hook and on GitHub. This comes first. Verify: the tests for Project.1.6, and a scratch commit with a marked file is refused.
+- [x] 1.2 Define the start file, read it and check it. Verify: Start.8's test, with one wrong file for each rule.
+- [x] 1.3 Build the file from saved lists, outside any repository. Verify: a test that it refuses a folder inside one, and a test with invented lists, a cancelled tournament and a gap.
+- [x] 1.4 Make a world from a file, with real records, marks and generated recruits. Verify: tests for Start.1 to Start.4, World.1 and World.7, and the fingerprint of generated worlds is unchanged.
+- [x] 1.5 Start everyone in their real situation and write the real past in the diary, through the game's own functions. Verify: tests for Start.7 and Stories.7, and the world guard accepts ten years.
+- [x] 1.6 Build the file of January 2027 on the owner's PC. Verify: Start.10, recorded in the inspection checklist with totals only.
+- [x] 1.7 Write `docs/real-start.md` with its diagram, and update `docs/world.md`. Verify: the feature docs check.
 
 ## 2. Estimate and forecast
 
@@ -23,7 +23,7 @@ Each group is one ticket and one pull request. Write each test first and see it 
 ## 3. Judge a real world
 
 - [ ] 3.1 Add the first-years ranges of #25 to the facts, and judge by both ranges. Verify: Realism.11's test, with a case for each of the four answers.
-- [ ] 3.2 Write the report for a real world, marked and with its source. Verify: tests that the mark, the source and the start year are there, and that a generated world's report is unchanged.
+- [ ] 3.2 Write the report for a real world, marked and with its source. Verify: tests that the mark, the source and the start year are there, and that a generated world's report is unchanged. `tests/test_real_people.py::test_every_writer_marks_its_files` then covers the report of a real world too.
 - [ ] 3.3 Run 16 worlds of 10 years from January 2027 on seeds no trial has used. Verify: Realism.12, recorded in the inspection checklist, with a reason for each fact that fails.
 - [ ] 3.4 Show the owner the report. Verify: the owner has read it, and has accepted or refused each reason.
 

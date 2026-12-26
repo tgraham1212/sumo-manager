@@ -22,7 +22,7 @@ from typing import NamedTuple
 from urllib.parse import unquote
 
 from tools.checks import ROOT
-from tools.gitread import as_text, file_contents, git
+from tools.gitread import as_text, file_contents, git, past_files, staged_files
 
 # Not addresses: package versions (name@1.2) and double-size pictures (name@2x.png).
 EMAIL = re.compile(r"[\w.+-]+@(?!v?\d+\.\d|\dx\.)(?:[\w-]+\.)+[A-Za-z]{2,}")
@@ -93,18 +93,6 @@ def _describe(found: Finding) -> str:
     return f"{shown}:{found.line}: {found.kind}" if found.line else f"{shown}: {found.kind}"
 
 
-def _staged_files(root: Path) -> list[tuple[str, bytes]]:
-    """Each file's path and git object as staged, which can differ from the working copy."""
-    entries = []
-    for entry in git(root, "ls-files", "--stage", "-z").split(b"\0"):
-        if entry:
-            details, path = entry.split(b"\t", 1)
-            mode, blob, _stage = details.split()
-            if mode != b"160000":  # a submodule has no content here
-                entries.append((as_text(path), blob))
-    return entries
-
-
 def _decode(content: bytes) -> str | None:
     """The text, or None for a binary file. PowerShell can write UTF-16, so it is read too."""
     utf16 = content.startswith((b"\xff\xfe", b"\xfe\xff"))
@@ -123,7 +111,7 @@ def _scan_files(root: Path, files: list[tuple[str, bytes]]) -> list[Finding]:
 
 
 def scan_index(root: Path) -> list[Finding]:
-    files = _staged_files(root)
+    files = staged_files(root)
     return [found for path, _ in files for found in _scan_name(path)] + _scan_files(root, files)
 
 
@@ -141,20 +129,13 @@ def history_findings(root: Path, revision: str = "HEAD") -> list[str]:
     for commit, message in zip(log[::2], log[1::2], strict=False):
         findings += message_findings(message, f"commit {commit.strip()} message")
 
-    staged = _staged_files(root)
-    present_names = {path for path, _ in staged}
-    present_files = {blob for _, blob in staged}
+    present_names = {path for path, _ in staged_files(root)}
     names = git(
         root, "log", "--format=", "--name-only", "--no-renames", "-m", "-z", revision
     ).split(b"\0")
     past_names = {as_text(name).lstrip("\n") for name in names} - present_names - {""}
-    past_files = []
-    for line in git(root, "rev-list", "--objects", revision).splitlines():
-        name, _, path = line.partition(b" ")
-        if path and name not in present_files:
-            past_files.append((as_text(path), name))
     found = [item for name in sorted(past_names) for item in _scan_name(name)]
-    found += _scan_files(root, past_files)
+    found += _scan_files(root, past_files(root, revision))
     for item in found:
         findings.append(f"earlier {'version of ' if item.line else ''}{_describe(item)}")
     return findings

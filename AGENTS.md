@@ -51,10 +51,12 @@ This repository holds code, tests, requirements, plans and the documents that ex
 | Run the tools' tests | `uv run pytest` |
 | Run the game's tests | `npm test` |
 | Run worlds, and write the world report to `test-results/world/` | `node game/tools/run.ts --worlds 8 --years 140` |
+| Build the start file of a real world, in a folder outside this repository | `node game/tools/build-start.ts FOLDER 2027-01` |
 | Say that a feature document was read again after its code changed | `uv run python -m tools.checks.feature_docs --read docs/world.md` |
 | Check the tools' code style | `uv run ruff check` |
 | Check the game's types | `npm run types` |
 | Check for private information, past commits included | `uv run python -m tools.checks.private_info` |
+| Check for files with real wrestlers, past commits included | `uv run python -m tools.checks.real_people` |
 | Check the specs | `openspec validate --all --strict` |
 | Check the requirements | `uv run python -m tools.req check` |
 | See one requirement | `uv run python -m tools.req show Project.1` |

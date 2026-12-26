@@ -79,6 +79,9 @@ test("a cause names something that happened", () => {
         return result!.rank.title === TITLE.yokozuna && result!.wins < 10 && cause.steps >= 1;
       case "leaving":
         return who.left?.reason === cause.reason && who.results.length === cause.tournaments;
+      case "really happened":
+      case "not in the record":
+        return who.real; // see real-start.test.ts
     }
   };
   for (const { who, entry } of all) {

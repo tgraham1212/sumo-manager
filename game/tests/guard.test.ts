@@ -95,6 +95,21 @@ test("each kind of fault is noticed", () => {
   for (const [message, fault] of faults) assert.throws(withFault(fault), message);
 });
 
+test("real wrestlers from abroad may share a stable, and nobody joins them", () => {
+  const [one, other, recruit] = [0, 1, 2];
+  const share = (...real: boolean[]) => (world: World) =>
+    [one, other, recruit].slice(0, real.length).forEach((place) => {
+      Object.assign(world.wrestlers[world.list[place]!.id]!, { stable: 3, route: ABROAD, real: real[place] });
+    });
+  const alone = (change: (world: World) => unknown) => (world: World) => {
+    for (const who of world.wrestlers) if (who.route === ABROAD && who.stable === 3) who.route = 0;
+    change(world);
+  };
+  assert.doesNotThrow(withFault(alone(share(true, true))));
+  assert.throws(withFault(alone(share(true, false))), /more than one wrestler from abroad/);
+  assert.throws(withFault(alone(share(true, true, false))), /more than one wrestler from abroad/);
+});
+
 test("a run stops at an impossible world, and says where", async () => {
   const [stopped, fine] = await runWorlds([{ seed: 3, years: 1, broken: IMPOSSIBLE.name }, { seed: 3, years: 1 }]);
   assert.ok(stopped instanceof Error);

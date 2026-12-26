@@ -58,14 +58,14 @@ Bold gives a warning, the first one only just, and nothing fails.
 | Mark | That it holds real people, its format and its month |
 | Wrestlers | Name, month of birth, from abroad or not, first tournament, stable, rank, and each result |
 | Stables | Name, and the master. A stable bears its master's name in the Association, with few exceptions |
-| Bouts | Who beat whom in the last two years. People who have left since appear by number, with age and results but no name |
-| Past champions | Championships of those who have left, so that a page never calls someone the greatest wrongly |
+| Bouts | Who beat whom in the last two years. People who have left since appear by number, with age and results but no name. So do those whose results with a salary still count for the fame of a stable |
+| Past champions | Name and championships of those who have left, so that a page never calls someone the greatest wrongly |
 
 GitHub's tests use an invented file, made from a generated world by `game/tests/`. *Alternative:* the game asks the website when a real world starts. Then the simulation would need a network, and a world could change when the website does.
 
 ### A mark that the checks can see
 
-Every file with real people in it carries the same short text: the start file, the career pages, reports from real worlds and later saved games. `tools/checks/real_people.py` looks for it in every commit on a branch and in the commit being made, as the check for private information does. *Alternative:* a list of real names to look for. The list itself would then be in the repository, and some generated names are bound to match real ones.
+Every file with real people in it carries the same short text: the saved lists, the start file, the career pages, reports from real worlds and later saved games. `tools/checks/real_people.py` looks for it in every commit on a branch and in the commit being made, as the check for private information does. *Alternative:* a list of real names to look for. The list itself would then be in the repository, and some generated names are bound to match real ones.
 
 ### Levels from results (Calc 19)
 

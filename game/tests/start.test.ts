@@ -17,6 +17,7 @@ test("a new world has its stables and wrestlers", () => {
       assert.ok(world.wrestlers.some((wrestler) => wrestler.stable === stable.id), stable.name);
     }
     assert.deepEqual(world.wrestlers.map(({ id }) => id), world.wrestlers.map((_, index) => index));
+    assert.ok([...world.wrestlers, ...world.stables].every(({ real }) => !real));
   }
 });
 

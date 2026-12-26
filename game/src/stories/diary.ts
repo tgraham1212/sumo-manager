@@ -32,7 +32,9 @@ export type Cause =
   | { why: "amateur result"; event: string; best: number }
   | { why: "voice"; who: string }
   | { why: "pressure"; steps: number }
-  | { why: "leaving"; reason: Reason; tournaments: number };
+  | { why: "leaving"; reason: Reason; tournaments: number }
+  | { why: "really happened" } // joining, for a real wrestler
+  | { why: "not in the record" }; // a real absence, whose reason the results do not show
 
 export interface Entry {
   date: DateOnly;

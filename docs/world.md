@@ -2,6 +2,8 @@
 
 The simulation plays one tournament at a time, six times a year. This page shows what happens in each, in which order, and where the code is. The formulas are in [calculations.md](calculations.md), and every tuned number is in [game/settings.json](../game/settings.json).
 
+A world starts in one of two ways: with invented people, which this repository can share, or with the real ones of a January, which stay on the owner's PC. [real-start.md](real-start.md) explains the second. After the start both run by the same rules.
+
 ```mermaid
 flowchart TD
     A[Recruits arrive<br>and choose a stable] --> K[Who can fight?<br>Some are hurt or sit out]
@@ -29,18 +31,18 @@ flowchart TD
 | Bouts | Two levels, the form of both and luck decide. Someone just back from an injury is a little weaker. | `bouts/odds.ts` | Calc 1, 2 |
 | After each bout | Either wrestler may be hurt, a loser more often. A few come back in the same tournament. A yokozuna or an ozeki who is losing may withdraw. | `injuries/` | Calc 16, 17, 18 |
 | Playoffs | Everyone tied for the best record of a division fights on. Here stablemates may meet. | `opponents/playoff.ts` | Calc 1 |
-| Records | Each result is stored for good. Good ranks and titles add to a stable's fame, which slowly fades. Each absence goes into the diary with its cause. A yokozuna with fewer than ten wins draws comments, and pressure. | `world/world.ts` | Calc 8, 14 |
+| Records | Each result is stored for good. Good ranks and titles add to a stable's fame, which slowly fades. Each absence goes into the diary with its cause. A yokozuna with fewer than ten wins draws comments, and pressure. | `world/world.ts`, `world/record.ts` | Calc 8, 14 |
 | Ranking list | Yokozuna and ozeki first, then everyone else by their record. | `ranking/` | Calc 3, 4, 5 |
 | Growth | Levels move with age, training and luck. Form drifts. | `careers/growth.ts` | Calc 2, 6 |
 | Retiring | Each wrestler may leave, for reasons such as age, an injury or a lost salary. Their place stays empty in the next tournament, as it does after a late retirement in real sumo. | `careers/leaving.ts` | Calc 7, 8 |
 
 ## What the World Keeps
 
-A world is plain data: its seed, its settings, every wrestler who was ever in sumo, the stables, the next ranking list, and every choice a master made. Nothing is removed when a wrestler retires, so an old career can always be read. [game/src/world/state.ts](../game/src/world/state.ts) lists every field.
+A world is plain data: its seed, its settings, every wrestler who was ever in sumo, the stables, the next ranking list, and every choice a master made. Each wrestler and each stable is marked as real or generated. Nothing is removed when a wrestler retires, so an old career can always be read. [game/src/world/state.ts](../game/src/world/state.ts) lists every field.
 
 ## Three Promises
 
-- **The same seed gives the same world.** Each system draws from its own luck, so one system never disturbs another. A recorded fingerprint shows any change of results.
+- **The same start and the same seed give the same world.** Each system draws from its own luck, so one system never disturbs another. A recorded fingerprint shows any change of results.
 - **Nothing happens without a cause.** Each diary entry names what led to it.
 - **An impossible world stops.** After each tournament [guard.ts](../game/src/realism/guard.ts) checks the rules of sumo, and stops with the seed and the date.
 

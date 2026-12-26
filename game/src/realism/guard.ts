@@ -159,14 +159,14 @@ function checkList(world: World, { list, entrants, joined }: Played, stop: Stop)
   for (const id of joined) if (!seen.has(id)) stop("a recruit is missing from the list", [id]);
 }
 
-/** Each stable has one place for a wrestler from abroad. */
+/** Each stable has one place for a wrestler from abroad. Real ones may have more, but nobody joins them. */
 function checkAbroad({ wrestlers }: World, { list }: Played, stop: Stop): void {
   const taken = new Map<number, number>();
   for (const { id } of list) {
-    const { route, stable } = wrestlers[id];
+    const { real, route, stable } = wrestlers[id];
     if (route !== ABROAD) continue;
     const other = taken.get(stable);
-    if (other !== undefined) stop("a stable has more than one wrestler from abroad", [other, id]);
+    if (other !== undefined && !(real && wrestlers[other].real)) stop("a stable has more than one wrestler from abroad", [other, id]);
     taken.set(stable, id);
   }
 }

@@ -17,9 +17,20 @@ files = [
     "game/src/realism/version.ts",
     "game/src/stories/*.ts",
     "game/src/world/luck.ts",
+    "game/src/world/record.ts",
     "game/src/world/start.ts",
     "game/src/world/state.ts",
     "game/src/world/world.ts",
     "game/tools/run.ts",
 ]
-read = "af73fe8638c69776"
+read = "ae3a14767f637c72"
+
+["docs/real-start.md"]
+files = [
+    "game/src/start/*.ts",
+    "game/src/world/record.ts",
+    "game/tests/invented.ts",
+    "game/tools/build-start.ts",
+    "tools/checks/real_people.py",
+]
+read = "59fb736fea2c4be2"

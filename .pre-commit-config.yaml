@@ -21,6 +21,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: real-wrestlers
+        name: Real wrestlers check
+        entry: uv run python -m tools.checks.real_people --staged
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: requirements
         name: Requirements check
         entry: uv run python -m tools.req check
