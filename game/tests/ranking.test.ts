@@ -218,18 +218,19 @@ test("wrestlers with the same record keep their order", () => {
   }
 });
 
-test("a champion after a playoff stands above those who were tied", () => {
+test("the winner of a playoff keeps their place among equal records", () => {
   const candidates = invented(5);
-  for (const [title, winner, tied, wins] of [
-    [TITLE.maegashira, 14, 3, 13],
-    [TITLE.juryo, 12, 2, 13],
-    [TITLE.sandanme, 70, 5, 7],
+  for (const [a, b, wins] of [
+    [idOf(TITLE.ozeki, 1, 1), idOf(TITLE.ozeki, 1), 13],
+    [idOf(TITLE.sekiwake, 1, 1), idOf(TITLE.sekiwake, 1), 9],
+    [idOf(TITLE.maegashira, 14), idOf(TITLE.maegashira, 3), 13],
+    [idOf(TITLE.juryo, 12), idOf(TITLE.juryo, 2), 13],
+    [idOf(TITLE.sandanme, 70), idOf(TITLE.sandanme, 5), 7],
   ]) {
-    const [a, b] = [idOf(title, winner), idOf(title, tied)];
     const both = withResult(candidates, b, result(RANKS[b], wins, { playoff: true }));
     const ranks = ranksOf(next(withResult(both, a, result(RANKS[a], wins, { playoff: true, champion: true }))));
-    const [first, second] = [ranks.get(a), ranks.get(b)];
-    assert.ok(first && second && compareRanks(first, second) < 0);
+    const [first, second] = [ranks.get(b), ranks.get(a)];
+    assert.ok(first && second && compareRanks(first, second) < 0, rankText(RANKS[a]));
   }
 });
 

@@ -22,7 +22,7 @@ export function chanceToPass(
 ): number {
   const inTable = isSalaried(lower.old);
   if (!inTable && lower.score >= upper.score) return 0;
-  if (isTied(upper, lower)) return lower.champion ? 1 : 0;
+  if (isTied(upper, lower)) return 0;
   if (!inTable) return 1;
   if (lower.wins <= upper.wins) return 0;
 

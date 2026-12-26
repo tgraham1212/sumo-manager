@@ -108,6 +108,6 @@ const pairs = (title: number, count: number): Rank[] =>
 /** The tournament that has just finished. */
 export const last = (one: Candidate): Result => one.results[one.results.length - 1];
 
-/** The most wins first. Those with the same number keep their order, after a champion among them. */
-export const byWins = <T extends { wins: number; champion: boolean }>(some: readonly T[]): T[] =>
-  [...some].sort((a, b) => b.wins - a.wins || Number(b.champion) - Number(a.champion));
+/** The most wins first. Those with the same number keep their order, even after a playoff. */
+export const byWins = <T extends { wins: number }>(some: readonly T[]): T[] =>
+  [...some].sort((a, b) => b.wins - a.wins);
