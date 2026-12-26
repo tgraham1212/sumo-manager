@@ -85,7 +85,7 @@ It is the only test in which real careers judge the game one by one. Three start
 |---|---|
 | January 2013 | Work on the method. Any change to Calc 19 or 20 is tried here |
 | January 2020 | The requirement: a miss of 85% or less of that of "nobody moves" |
-| January 2016 | Run once, after the method was fixed. It is no longer unseen, so a later change needs another start |
+| January 2016 | Years that no work had looked at. It was run once, after the method was fixed. So it is no longer unseen, and a later change needs another start |
 
 The results are in the [inspection checklist](../openspec/inspection-checklist.md). In older start files each wrestler has the latest stable and not the one of that day. That changes who may meet whom, how many stables there are, whose training someone shares and which stables attract recruits. It says nothing about how a career went on.
 

@@ -18,7 +18,7 @@ Each group is one ticket and one pull request. Write each test first and see it 
 - [x] 2.2 Estimate levels from two years of bouts, with Calc 19. Verify: Start.5's test and the first test of Start.6, on generated worlds.
 - [x] 2.3 Set the other hidden numbers, with Calc 20. Verify: the second test of Start.6, and a test that absences raise the proneness.
 - [x] 2.4 Compare a forecast with a real list, with Calc 21. Verify: a test with a small invented case worked out by hand, and a test that it prints totals only.
-- [ ] 2.5 Fix the method on January 2013, then run January 2020, and January 2016 once. Verify: Realism.10, recorded in the inspection checklist, with all three results whatever they are.
+- [x] 2.5 Fix the method on January 2013, then run January 2020, and January 2016 once. Verify: Realism.10, recorded in the inspection checklist, with all three results whatever they are.
 
 ## 3. Judge a real world
 
