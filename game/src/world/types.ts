@@ -66,14 +66,26 @@ export interface Bout {
   day: number; // 1 to 15
   east: number;
   west: number;
-  winner: number;
+  winner: number; // or NOBODY_WON
   extraFor: number; // the wrestler for whom this is an eighth bout, or -1
+  byDefault: boolean; // nobody fought, because the loser had dropped out
 }
+
+/** The winner of a bout for which both had dropped out. */
+export const NOBODY_WON = -1;
+
+/** Days on which someone cannot fight: those after `from`, and before `back`. */
+export interface Spell {
+  id: number;
+  from: number; // the day of the last bout before it, or 0 if they missed the start
+  back: number; // the first day on which they are fit again
+}
+export const isAway = ({ from, back }: Spell, day: number): boolean => from < day && day < back;
 
 export interface Playoff {
   division: number;
   tied: number[];
-  bouts: { east: number; west: number; winner: number }[];
+  bouts: { east: number; west: number; winner: number; byDefault: boolean }[];
   champion: number;
 }
 

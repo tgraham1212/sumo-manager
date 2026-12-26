@@ -8,32 +8,10 @@ import { knownDay, topCard } from "../src/opponents/top.ts";
 import { holdTournament, type Entrant, type Outcome } from "../src/opponents/tournament.ts";
 import { luck } from "../src/world/luck.ts";
 import { readSettings } from "../src/world/settings.ts";
-import { division, isSalaried, TITLE, type Bout, type Rank } from "../src/world/types.ts";
+import { division, isSalaried, TITLE, type Bout } from "../src/world/types.ts";
+import { entrants } from "./help.ts";
 
 const settings = readSettings(readFileSync("game/settings.json", "utf8")).opponents;
-
-/** A ranking list with this many wrestlers in each division, in stables of uneven size. */
-function entrants(sizes: readonly number[], seed: number): Entrant[] {
-  const random = luck(seed, "test list", 0);
-  const above = [1, 2, 2, 2]; // the yokozuna to the komusubi
-  const list: Entrant[] = [];
-  const add = (rank: Rank) => {
-    const stable = Math.min(random.below(45), random.below(45));
-    list.push({ id: 5000 - 7 * list.length, stable, rank, special: false });
-  };
-  sizes.forEach((size, level) => {
-    let left = size;
-    if (level === 0) {
-      above.forEach((count, title) => {
-        for (let i = 0; i < count; i++, left--) add({ title, number: 1, side: i });
-      });
-    }
-    for (let i = 0; i < left; i++) {
-      add({ title: TITLE.maegashira + level, number: 1 + Math.floor(i / 2), side: i % 2 });
-    }
-  });
-  return list;
-}
 
 const SIZES = [
   [42, 28, 120, 178, 204, 50],

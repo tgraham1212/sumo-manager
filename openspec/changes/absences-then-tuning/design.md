@@ -65,8 +65,8 @@ Cards for the top two divisions come out a day ahead, and those below for two or
 
 - **Who is fit is asked each day.** Today the lower cards decide once, for two or three days, whether the second division is a wrestler short.
 - **An odd number** is filled as #27 decided: someone from the division below moves up for the day. When a drop-out leaves an odd number after the cards below are out, the visitor is a third-division wrestler with no bout that day. On day 15 it is an eighth bout.
-- **A bout says when it was won by default.** The world guard accepts such a bout only if one side dropped out the day before.
-- **Playoffs** leave out anyone who is absent on the last day.
+- **A bout says when it was won by default.** The world guard accepts such a bout only against someone who has dropped out, and only once for each time. If both have, both lose.
+- **Playoffs** keep everyone who is tied. Someone who cannot fight loses that bout by default, as #27 decided. If neither can, the higher on the ranking list goes on.
 
 ### Yokozuna and ozeki who withdraw
 

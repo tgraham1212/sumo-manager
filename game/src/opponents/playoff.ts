@@ -8,17 +8,23 @@ export type Fight = (east: number, west: number, day: number) => number;
 
 const PLAYOFF_DAY = 16;
 
-/** The tied pair off, with one sitting out if the number is odd, until 1 or 3 are left. */
+/**
+ * The tied pair off, with one sitting out if the number is odd, until 1 or 3 are left. Whoever
+ * cannot fight loses by default. If neither can, the one named first among the tied goes on.
+ */
 export function holdPlayoff(
   division: number,
   tied: readonly number[],
   fight: Fight,
   luck: Luck,
+  canFight: (id: number) => boolean = () => true,
 ): Playoff {
   const bouts: Playoff["bouts"] = [];
   const winnerOf = (east: number, west: number): number => {
-    const winner = fight(east, west, PLAYOFF_DAY);
-    bouts.push({ east, west, winner });
+    const able = [east, west].filter(canFight);
+    const higher = tied.indexOf(east) < tied.indexOf(west) ? east : west;
+    const winner = able.length === 2 ? fight(east, west, PLAYOFF_DAY) : (able[0] ?? higher);
+    bouts.push({ east, west, winner, byDefault: able.length < 2 });
     return winner;
   };
   let left = luck.shuffled(tied);
