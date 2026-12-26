@@ -25,7 +25,7 @@ Nobody in the world of piece 1 is ever hurt. That alone keeps some facts wrong: 
 
 **A change to a decided rule: the ozeki table (#26).** With 2 or fewer ozeki in place, all 21 real runs of 32 wins or more as sekiwake or komusubi since 1960 led to promotion. The table gives 50% at 32 wins and 80% at 33. The plan raises those chances, as shown in design.md. The odds for runs that started lower stay.
 
-**Finishing with one fact short.** In every trial, the number of ozeki at once stayed near its lower limit of 2.4, between 2.0 and 2.4. If honest tuning cannot bring it inside, piece 2 finishes with that fact shown as failing and the reason written down, as #25 allows. Its range does not change.
+**Finishing with one fact short.** In every trial, the number of ozeki at once stayed near its lower limit of 2.4, between 2.0 and 2.4. If honest tuning cannot bring it inside, piece 2 finishes with that fact shown as failing and the reason written down, as #25 allows. Its range does not change, and a new ticket keeps looking for the cause.
 
 **Three new limits,** proposed here from the counts behind #31:
 
