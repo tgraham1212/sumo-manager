@@ -20,10 +20,10 @@ Each group is one ticket and one pull request. Write each test first and see it 
 
 ## 3. A report to tune by
 
-- [ ] 3.1 Record a version of each fact's result, and show the change since then. Verify: Realism.1's test.
-- [ ] 3.2 Mark each fact as tuned to or judged by, as listed in design.md. Verify: Realism.9's test.
-- [ ] 3.3 Count the titles of the best wrestler in each 50 years, with the limits of #25 rule 6. Verify: a test with made-up careers.
-- [ ] 3.4 Record the world with absences and before tuning as the first version. Verify: a second run on the same seeds shows no change.
+- [x] 3.1 Record a version of each fact's result, and show the change since then. Verify: Realism.1's test.
+- [x] 3.2 Mark each fact as tuned to or judged by, as listed in design.md. Verify: Realism.9's test.
+- [x] 3.3 Count the titles of the best wrestler in each 50 years, with the limits of #25 rule 6. Verify: a test with made-up careers.
+- [x] 3.4 Record the world with absences and before tuning as the first version. Verify: a second run on the same seeds shows no change.
 
 ## 4. Tuning
 

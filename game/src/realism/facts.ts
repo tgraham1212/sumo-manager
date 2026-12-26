@@ -6,6 +6,7 @@ import { TOURNAMENTS_A_YEAR } from "../world/calendar.ts";
 import { TITLE } from "../world/types.ts";
 import type { Note, Reign } from "./notes.ts";
 import { type Answer, judge, type Range } from "./verdict.ts";
+import type { Version } from "./version.ts";
 
 export interface FactRow {
   name: string;
@@ -18,6 +19,19 @@ export interface FactRow {
   answer: Answer;
   about: string;
   mustPass: boolean;
+  /** Whether we tune the settings to a must-pass fact, or only judge the world by it (Realism.9). */
+  use: Use | null;
+  measured: Measured[]; // the numbers behind the texts, or none if it is not simulated yet
+  change: string; // since the last version
+  isClear: boolean; // whether the change is more than luck
+}
+
+export type Use = "tuned to" | "judged by";
+
+/** One simulated number, and how far luck alone may have moved it. */
+export interface Measured {
+  average: number;
+  margin: number;
 }
 
 /** What one simulated world sends back. */
@@ -31,11 +45,16 @@ export interface RunNotes {
 export const START_UP_YEARS = 40;
 
 const STRETCH = 10 * TOURNAMENTS_A_YEAR;
+const HALF_CENTURY = 50 * TOURNAMENTS_A_YEAR;
 
 // The strength of yokozuna, from ticket #25, rule 8.
 const DOMINANT = 0.8;
 const WEAK = 0.7;
 const ENOUGH_BOUTS = 60;
+
+// Great wrestlers, from ticket #25, rule 6.
+export const RECORD = 45; // championships
+const GREAT = 20;
 
 /** What one value is measured from: all counted years of a world, or ten years of a single one. */
 interface Stretch {
@@ -56,6 +75,7 @@ interface Fact {
   about: string;
   unit: string;
   today: string;
+  use?: Use; // for the must-pass facts
   narrow?: Range;
   wide?: Range;
   isShare?: boolean; // shown as a percentage
@@ -76,10 +96,23 @@ const eachTournament = (count: (note: Note) => number) => ratio(count, () => 1);
 const eachYear = (count: (note: Note) => number) => ratio(count, () => 1 / TOURNAMENTS_A_YEAR);
 const eachDecade = (count: (note: Note) => number) => ratio(count, () => 1 / STRETCH);
 
-/** The ranges come from ticket #25: the long run's warning range, and the range for failure. */
+/** How many stretches of fifty years have a best wrestler like this. */
+const eachHalfCentury = (isCounted: (titles: number) => boolean) => [{
+  label: "",
+  measure: ({ notes }: Stretch): Share => {
+    const best = bestOfEachHalf(notes);
+    return { count: best.filter(isCounted).length, of: best.length };
+  },
+}];
+
+/**
+ * The ranges come from ticket #25: the long run's warning range, and the range for failure. The plan
+ * of piece 2 decided which facts we tune to, before any tuning.
+ */
 const MUST_PASS: Fact[] = [
   {
     name: "Champion's average wins",
+    use: "tuned to",
     about: "Bouts won by the champion of the top division, out of 15.",
     unit: "wins",
     today: "12.7",
@@ -89,6 +122,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Perfect 15-0 champions",
+    use: "judged by",
     about: "How many tournaments the champion wins without losing a bout.",
     unit: "of tournaments",
     today: "5%",
@@ -99,6 +133,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Different champions a year",
+    use: "judged by",
     about: "How many different wrestlers win the six titles of a year.",
     unit: "wrestlers",
     today: "4.2",
@@ -108,6 +143,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Champions ranked below ozeki",
+    use: "judged by",
     about: "How many titles go to a wrestler from the third-highest rank or lower.",
     unit: "of tournaments",
     today: "49%",
@@ -118,6 +154,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Yokozuna at once",
+    use: "tuned to",
     about: "How many wrestlers hold the highest rank at the same time.",
     unit: "wrestlers",
     today: "1.4",
@@ -127,6 +164,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Ozeki at once",
+    use: "tuned to",
     about: "How many wrestlers hold the second-highest rank at the same time.",
     unit: "wrestlers",
     today: "2.4",
@@ -136,6 +174,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "New yokozuna in ten years",
+    use: "judged by",
     about: "How many wrestlers are promoted to the highest rank.",
     unit: "wrestlers",
     today: "4.3",
@@ -145,6 +184,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "New ozeki in ten years",
+    use: "judged by",
     about: "How many wrestlers reach the second-highest rank for the first time.",
     unit: "wrestlers",
     today: "11",
@@ -154,6 +194,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Yokozuna's losses to maegashira",
+    use: "judged by",
     about: "How many of their bouts against ordinary top-division wrestlers the yokozuna lose.",
     unit: "of such bouts",
     today: "24%",
@@ -167,6 +208,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Strength of yokozuna",
+    use: "judged by",
     about:
       "How many yokozuna are dominant, winning 80% of their bouts or more, and how many are weak, winning under 70%.",
     unit: "of yokozuna with 60 bouts or more",
@@ -182,6 +224,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Wrestlers gaining a salary each tournament",
+    use: "tuned to",
     about: "How many wrestlers rise into the two divisions that are paid a salary.",
     unit: "wrestlers",
     today: "3.6",
@@ -191,6 +234,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Wrestlers earning their first salary, a year",
+    use: "judged by",
     about: "How many wrestlers reach the two paid divisions for the first time.",
     unit: "wrestlers",
     today: "10.4",
@@ -200,6 +244,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Top-division wrestlers missing any day",
+    use: "tuned to",
     about: "How many top-division wrestlers are absent for a day or more, hurt or by choice.",
     unit: "of top-division wrestlers",
     today: "11%",
@@ -210,6 +255,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "All wrestlers",
+    use: "judged by",
     about: "How many wrestlers are on the ranking list, in all six divisions.",
     unit: "wrestlers",
     today: "632, now 594",
@@ -218,6 +264,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Recruits a year",
+    use: "tuned to",
     about: "How many new wrestlers join. The number of all wrestlers says whether it can last.",
     unit: "wrestlers",
     today: "61",
@@ -226,6 +273,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Number of stables",
+    use: "tuned to",
     about: "How many stables there are. None opens or closes yet.",
     unit: "stables",
     today: "44, now 45",
@@ -236,6 +284,7 @@ const MUST_PASS: Fact[] = [
   },
   {
     name: "Salaried wrestlers in the top five stables",
+    use: "tuned to",
     about: "How many of all salaried wrestlers belong to the five stables that have the most.",
     unit: "of salaried wrestlers",
     today: "37%",
@@ -247,8 +296,8 @@ const MUST_PASS: Fact[] = [
 ];
 
 /**
- * Ten checks, which only warn: five from ticket #36, rule 21, whose real numbers cover 1970 to 2026,
- * and then five on absences from ticket #31.
+ * Twelve checks, which only warn: five from ticket #36, rule 21, whose real numbers cover 1970 to
+ * 2026, five on absences from ticket #31, and two on great wrestlers from ticket #25, rule 6.
  */
 const CHECKS: Fact[] = [
   {
@@ -339,6 +388,24 @@ const CHECKS: Fact[] = [
     isShare: true,
     measures: ratio(({ neverBack }) => neverBack, ({ newAbsences }) => newAbsences),
   },
+  {
+    name: "Fifty years with a new record",
+    about: `How many stretches of fifty years have a wrestler who wins more than ${RECORD} championships, the real record. It may be broken, but not nearly always.`,
+    unit: "of fifty-year stretches",
+    today: "never so far",
+    narrow: { low: 0, high: 0.9 },
+    isShare: true,
+    measures: eachHalfCentury((titles) => titles > RECORD),
+  },
+  {
+    name: "Fifty years with a great champion",
+    about: `How many stretches of fifty years have a wrestler who wins ${GREAT} championships or more. Real ones had four to six.`,
+    unit: "of fifty-year stretches",
+    today: "always",
+    narrow: { low: 0.9, high: 1 },
+    isShare: true,
+    measures: eachHalfCentury((titles) => titles >= GREAT),
+  },
 ];
 
 /** Hidden, so real sumo has no number for it, but it shows at once when wrestlers stop improving. */
@@ -351,11 +418,11 @@ const LEVEL: Fact = {
 };
 
 /** Every fact, compared with real sumo. The start-up years never count. */
-export function factRows(runs: readonly RunNotes[], startUpYears: number): FactRow[] {
+export function factRows(runs: readonly RunNotes[], startUpYears: number, last: Version | null = null): FactRow[] {
   const stretches = stretchesOf(runs, startUpYears);
   return [
-    ...MUST_PASS.map((fact) => ({ ...rowFor(fact, stretches), mustPass: true })),
-    ...CHECKS.map((fact) => ({ ...rowFor(fact, stretches), wide: "only warns", mustPass: false })),
+    ...MUST_PASS.map((fact) => ({ ...rowFor(fact, stretches, last), mustPass: true })),
+    ...CHECKS.map((fact) => ({ ...rowFor(fact, stretches, last), wide: "only warns", mustPass: false })),
   ];
 }
 
@@ -364,6 +431,11 @@ export function factValues(name: string, runs: readonly RunNotes[], startUpYears
   const fact = [...MUST_PASS, ...CHECKS, LEVEL].find((one) => one.name === name);
   if (fact?.measures.length !== 1) throw new Error(`"${name}" is not a fact with one number`);
   return valuesOf(stretchesOf(runs, startUpYears), fact.measures[0].measure);
+}
+
+/** The titles of the most successful wrestler in each whole fifty years. */
+export function mostTitles(runs: readonly RunNotes[], startUpYears: number): number[] {
+  return runs.flatMap(({ notes }) => bestOfEachHalf(notes.slice(startUpYears * TOURNAMENTS_A_YEAR)));
 }
 
 /** How much the top division's average level moved from years 11-30 to 81-100 (Realism.3). */
@@ -411,13 +483,17 @@ function valuesOf(stretches: readonly Stretch[], measure: Measure): number[] {
   return parts.map(({ count, of }) => all + (count - all * of) / usual);
 }
 
-function rowFor(fact: Fact, stretches: readonly Stretch[]): Omit<FactRow, "mustPass"> {
+function rowFor(fact: Fact, stretches: readonly Stretch[], last: Version | null): Omit<FactRow, "mustPass"> {
   const { name, unit, today, about, narrow, wide, measures, isOdd } = fact;
   const text = (range: Range | undefined, otherwise: string) => (range ? rangeText(range, fact) : otherwise);
   const shown = {
     name, unit, today, about,
     narrow: text(narrow, "–"),
     wide: text(wide, "judged by all wrestlers"),
+    use: fact.use ?? null,
+    measured: [],
+    change: "–",
+    isClear: false,
   };
   if (measures.length === 0) return { ...shown, simulated: "–", margin: "–", answer: "not simulated yet" };
 
@@ -432,8 +508,11 @@ function rowFor(fact: Fact, stretches: readonly Stretch[]): Omit<FactRow, "mustP
     ...judge(valuesOf(stretches, measure), narrow ?? limits, open(limits)),
   }));
   const answer = worst(verdicts.map((verdict) => verdict.answer));
+  const measured = verdicts.map(({ average, margin }) => ({ average, margin }));
   return {
     ...shown,
+    measured,
+    ...changeSince(last, measured, fact),
     simulated: verdicts.map(({ label, average }) => `${numberText(average, average, fact)} ${label}`.trim()).join(", "),
     margin: verdicts.map(({ margin, average }) => marginText(margin, average, fact)).join(", "),
     answer: answer === "pass" && isOdd?.(stretches) ? "warning" : answer,
@@ -457,6 +536,35 @@ function numberText(value: number, average: number, { isShare }: Fact): string {
 
 const marginText = (margin: number, average: number, fact: Fact): string =>
   Number.isFinite(margin) ? `± ${numberText(margin, average, fact).replace("%", " points")}` : "–";
+
+/** How far a fact moved since the last version. A change is clear if it is larger than both margins together. */
+function changeSince(last: Version | null, measured: readonly Measured[], fact: Fact): Pick<FactRow, "change" | "isClear"> {
+  if (!last || !measured.every(({ average }) => Number.isFinite(average))) return { change: "–", isClear: false };
+  const before = last.facts[fact.name];
+  if (before?.length !== measured.length) return { change: "new", isClear: false };
+  const steps = measured.map(({ average, margin }, i) => {
+    const step = average - before[i].average;
+    const size = numberText(Math.abs(step), average, fact).replace("%", " points");
+    const hasMoved = /[1-9]/.test(size); // in the digits shown
+    return {
+      text: `${hasMoved ? (step > 0 ? "+" : "−") : ""}${size}`,
+      hasMoved,
+      isClear: hasMoved && Math.abs(step) > margin + before[i].margin,
+    };
+  });
+  if (!steps.some(({ hasMoved }) => hasMoved)) return { change: "none", isClear: false };
+  return { change: steps.map(({ text }) => text).join(", "), isClear: steps.some(({ isClear }) => isClear) };
+}
+
+function bestOfEachHalf(notes: readonly Note[]): number[] {
+  return Array.from({ length: Math.floor(notes.length / HALF_CENTURY) }, (_, i) => {
+    const titles = new Map<number, number>();
+    for (const { champion } of notes.slice(i * HALF_CENTURY, (i + 1) * HALF_CENTURY)) {
+      titles.set(champion.id, (titles.get(champion.id) ?? 0) + 1);
+    }
+    return Math.max(...titles.values());
+  });
+}
 
 function differentChampions({ notes }: Stretch): Share {
   const years = new Map<number, number[]>();

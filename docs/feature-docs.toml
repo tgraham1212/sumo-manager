@@ -14,6 +14,7 @@ files = [
     "game/src/realism/fingerprint.ts",
     "game/src/realism/guard.ts",
     "game/src/realism/verdict.ts",
+    "game/src/realism/version.ts",
     "game/src/stories/*.ts",
     "game/src/world/luck.ts",
     "game/src/world/start.ts",
@@ -21,4 +22,4 @@ files = [
     "game/src/world/world.ts",
     "game/tools/run.ts",
 ]
-read = "ce67ddaaad09bd22"
+read = "af73fe8638c69776"

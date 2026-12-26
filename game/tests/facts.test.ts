@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { drift, type FactRow, factRows, START_UP_YEARS } from "../src/realism/facts.ts";
+import { drift, type FactRow, factRows, mostTitles, START_UP_YEARS } from "../src/realism/facts.ts";
 import { type Note, note, type Reign, reigns } from "../src/realism/notes.ts";
 import { newWorld } from "../src/world/start.ts";
 import type { World } from "../src/world/state.ts";
@@ -62,7 +62,7 @@ const reign = (change: Partial<Reign>): Reign => ({
   id: 1, since: 2000, left: null, wins: 75, losses: 25, met: 0, lost: 0, afterTen: 0, ...change,
 });
 
-test("the must-pass facts come first, in the order of the table, then the ten checks", () => {
+test("the must-pass facts come first, in the order of the table, then the twelve checks", () => {
   const rows = factRows([], START_UP_YEARS);
   assert.equal(rows.filter(({ mustPass }) => mustPass).length, 17);
   assert.deepEqual(rows.map(({ name }) => name), [
@@ -93,6 +93,8 @@ test("the must-pass facts come first, in the order of the table, then the ten ch
     "Drop-outs after a loss",
     "Drop-outs back in the same tournament",
     "Absences that end the career",
+    "Fifty years with a new record",
+    "Fifty years with a great champion",
   ]);
   // The real numbers and ranges the owner decided, in tickets #25, #31 and #36.
   assert.deepEqual(rows.map(({ today, narrow, wide }) => [today, narrow, wide]), [
@@ -123,6 +125,8 @@ test("the must-pass facts come first, in the order of the table, then the ten ch
     ["85%", "80 to 90%", "only warns"],
     ["24%", "20 to 29%", "only warns"],
     ["8%", "5 to 11%", "only warns"],
+    ["never so far", "0 to 90%", "only warns"],
+    ["always", "90 to 100%", "only warns"],
   ]);
   for (const { name, answer } of rows) {
     assert.equal(answer, name === "Number of stables" ? "not simulated yet" : "not enough evidence", name);
@@ -165,7 +169,7 @@ test("each fact is measured as the real ones were counted", () => {
   assert.equal(wait.simulated, "4.00");
 });
 
-test("a fact far out fails, but the ten checks and the number of recruits only warn", () => {
+test("a fact far out fails, but the twelve checks and the number of recruits only warn", () => {
   const stables = shown("Number of stables", () => ({}));
   assert.deepEqual([stables.simulated, stables.answer], ["45", "not simulated yet"]); // it never changes
   assert.equal(shown("All wrestlers", () => ({ wrestlers: 900 })).answer, "fail");
@@ -198,6 +202,39 @@ test("both dominant and weak yokozuna count, and their upsets must fit", () => {
   const few = reign({ wins: 59, losses: 0 });
   const early = reign({ since: 1999, wins: 100, losses: 0 });
   assert.equal(shown(name, () => ({}), [strong, middle, middle, weak, few, early]).simulated, real.simulated);
+});
+
+test("the best wrestler of each fifty years is counted", () => {
+  // Made-up careers: who wins how many titles in the first fifty years, and who in the next.
+  const world = (...halves: number[][]) =>
+    halves.flatMap((titles, half) => {
+      const winners = titles.flatMap((count, id) => Array.from({ length: count }, () => id));
+      return years(50, () => ({})).map((one, i) => ({
+        ...one,
+        year: one.year + 50 * half,
+        champion: { id: winners[i] ?? 1000 + 300 * half + i, wins: 13, title: TITLE.ozeki },
+      }));
+    });
+  const runs = [
+    world([45, 30], [46, 45]), // the record is equalled, then broken
+    world([19, 19, 19], [20]),
+    world([25, 25], [25, 25]), // 50 titles, but only 25 in each half
+    world([60], [3]),
+    world([20], [21]),
+  ].map((notes, seed) => ({ seed, notes, yokozuna: [] }));
+  assert.deepEqual(mostTitles(runs, 0), [45, 46, 19, 20, 25, 25, 60, 3, 20, 21]);
+  const rows = factRows(runs, 0);
+  const [record, great] = ["new record", "great champion"].map((name) => row(rows, `Fifty years with a ${name}`));
+  assert.deepEqual([record!.simulated, record!.answer], ["20.0%", "pass"]);
+  assert.deepEqual([great!.simulated, great!.answer], ["80.0%", "warning"]);
+
+  // Too many records only warn too, and years that do not make up fifty are left out.
+  const often = Array.from({ length: 5 }, (_, seed) => ({ seed, notes: world([50], [50]).slice(0, -1), yokozuna: [] }));
+  assert.deepEqual(mostTitles(often, 0), [50, 50, 50, 50, 50]);
+  assert.equal(row(factRows(often, 0), "Fifty years with a new record").answer, "warning");
+  const short = often.map((run) => ({ ...run, notes: run.notes.slice(0, 6 * 50) }));
+  assert.deepEqual([mostTitles(short, 0).length, mostTitles(short, 1).length], [5, 0], "the start-up years do not count");
+  assert.equal(row(factRows(short, 1), "Fifty years with a new record").answer, "not enough evidence");
 });
 
 test("a world with more bouts weighs more", () => {

@@ -48,7 +48,15 @@ A world is plain data: its seed, its settings, every wrestler who was ever in su
 
 `node game/tools/run.ts --worlds 8 --years 140` runs eight worlds at once and writes `test-results/world/report.html`. The report compares them with 17 facts about real sumo, and tells three careers. The first 40 years are left out, because an invented start needs time to settle.
 
-Each fact gets one of four answers: pass, warning, fail, or not enough evidence. One fact says "not simulated yet": the number of stables, which never changes. A fact may still fail while the game is being built, but the report always says so. Ten more checks, from tickets #31 and #36, stand below the facts, and can only warn. Six worlds that are broken on purpose show that the report would notice real faults. The one without growth shows in the average level of the top division, and the other five in the facts themselves.
+Each fact gets one of four answers: pass, warning, fail, or not enough evidence. One fact says "not simulated yet": the number of stables, which never changes. A fact may still fail while the game is being built, but the report always says so. Twelve more checks, from tickets #25, #31 and #36, stand below the facts, and can only warn. Two of them count the titles of the best wrestler in each 50 years, because great wrestlers should appear, but should not break the record of 45 nearly every time. Six worlds that are broken on purpose show that the report would notice real faults. The one without growth shows in the average level of the top division, and the other five in the facts themselves.
+
+**Tuned to or judged by.** We change the settings until some facts fit, so those come right by themselves. The report marks them as tuned to. The others are judged by, and only they show whether the world is right for the right reasons.
+
+**The change since the last version.** [game/last-version.json](../game/last-version.json) holds the result of every fact in the last recorded version. The report shows how far each has moved since, and in bold when luck alone does not explain it: when the change is larger than both margins (Calc 10) together. To record a new version, add `--record` and a name:
+
+`node game/tools/run.ts --worlds 8 --years 140 --record "Absences, before tuning"`
+
+Compare worlds with the same seeds and years. With others, part of each change is luck, and the report says so. A run with fewer than 8 worlds or 140 years, or one that stops or drifts, is not recorded.
 
 ## Not Here Yet
 
