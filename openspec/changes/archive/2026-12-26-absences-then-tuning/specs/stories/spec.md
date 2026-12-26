@@ -7,7 +7,7 @@ The diary SHALL record each tournament in which a wrestler misses bouts, with th
 
 **Rationale:** An absence often explains the turns that follow it. The cause says whether the wrestler was hurt, was still recovering or withdrew by choice.
 **Traces to:** Stories@1; Stories.1@1; Injuries@1
-**Verified by:** Planned: Test: `game/tests/diary.test.ts::each absence has an entry and a cause`
+**Verified by:** Test: `game/tests/diary.test.ts::each absence has an entry and a cause` @1
 **Criticality:** Medium
 **Revision:** 1
 

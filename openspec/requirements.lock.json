@@ -36,12 +36,48 @@
     "fingerprint": "d76b60d411f9b74d"
   },
   "Careers.6": {
-    "revision": 1,
-    "fingerprint": "c579c096387ee7ef"
+    "revision": 2,
+    "fingerprint": "c9f150f4065f2cfe"
   },
   "Careers.7": {
     "revision": 1,
     "fingerprint": "26e87edec1a13179"
+  },
+  "Injuries": {
+    "revision": 1,
+    "fingerprint": "67d0e4c5a0d7179e"
+  },
+  "Injuries.1": {
+    "revision": 1,
+    "fingerprint": "0f83449815c23fe7"
+  },
+  "Injuries.2": {
+    "revision": 1,
+    "fingerprint": "833a7eda9dd328ec"
+  },
+  "Injuries.3": {
+    "revision": 1,
+    "fingerprint": "2214adcc82bb6e78"
+  },
+  "Injuries.4": {
+    "revision": 1,
+    "fingerprint": "eaf6b682718633a9"
+  },
+  "Injuries.5": {
+    "revision": 1,
+    "fingerprint": "677dfa6af533cabe"
+  },
+  "Injuries.6": {
+    "revision": 1,
+    "fingerprint": "8bc2a3d2d4de8afb"
+  },
+  "Injuries.7": {
+    "revision": 1,
+    "fingerprint": "e6f441f8fdad9a08"
+  },
+  "Injuries.8": {
+    "revision": 1,
+    "fingerprint": "78513e659babbd6c"
   },
   "Opponents": {
     "revision": 1,
@@ -264,8 +300,8 @@
     "fingerprint": "66b90e37c5a9be04"
   },
   "Realism.1": {
-    "revision": 1,
-    "fingerprint": "469a36439a3464f5"
+    "revision": 2,
+    "fingerprint": "4318196014f0cbe6"
   },
   "Realism.2": {
     "revision": 1,
@@ -276,8 +312,8 @@
     "fingerprint": "9234a14460549bfd"
   },
   "Realism.4": {
-    "revision": 1,
-    "fingerprint": "b0de4402b0346df8"
+    "revision": 2,
+    "fingerprint": "ec193c72176d5493"
   },
   "Realism.5": {
     "revision": 1,
@@ -290,6 +326,14 @@
   "Realism.7": {
     "revision": 1,
     "fingerprint": "06af3ccbb46a2f62"
+  },
+  "Realism.8": {
+    "revision": 1,
+    "fingerprint": "f5a96911d01ae63b"
+  },
+  "Realism.9": {
+    "revision": 1,
+    "fingerprint": "3860feef29d50977"
   },
   "Stories": {
     "revision": 1,
@@ -306,6 +350,10 @@
   "Stories.3": {
     "revision": 1,
     "fingerprint": "b3bbd7225bdc592e"
+  },
+  "Stories.4": {
+    "revision": 1,
+    "fingerprint": "32287fa5c96e999d"
   },
   "World": {
     "revision": 1,
