@@ -139,7 +139,7 @@ In a generated world, 4 and 6 take the same kinds of people from its first list.
 - **Tuned to the forecast by accident.** Only the method and its three settings may change, on 2013 and on generated worlds. January 2016 is looked at once.
 - **A real world moves towards the long run.** Within ten years it had more yokozuna than today. #25 expects this and gives a warning. Correcting it would mean different rules for real and generated worlds.
 - **Real people get invented futures.** Results, injuries and retirement are ordinary parts of sumo, and each page says where the game begins. Deaths and scandals do not exist in the game yet. When they come, the setting of #24 covers them.
-- **The lists have gaps or mistakes.** The lists saved on the owner's PC cover each tournament since 1992, longer than anyone active has been in sumo. They hold about 26,400 results of the 588 wrestlers. In 161 more cases, for 64 wrestlers, someone was not on a list, and 4 results do not add up to 15 days. The builder reports each gap. A gap gets a stated reason or is corrected from a second source, and is never filled with a guess.
+- **The lists have gaps or mistakes.** The lists saved on the owner's PC cover each tournament since 1992, longer than anyone active has been in sumo. They hold about 26,500 results of the 588 wrestlers. In 161 more cases, for 64 wrestlers, someone was not on a list, and 4 results do not add up to 15 days. The builder reports each gap. A gap gets a stated reason or is corrected from a second source, and is never filled with a guess.
 - **Stories feel alike.** Sentences come from patterns. The owner's reading decides, and part 4 has one round of improvement after it.
 
 ## Open Questions
