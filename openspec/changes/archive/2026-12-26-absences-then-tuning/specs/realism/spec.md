@@ -7,7 +7,7 @@ The simulated worlds SHALL have 0 must-pass facts that fail or lack enough evide
 
 **Rationale:** The owner decides when a version is good enough. A failed fact may stay, but never unnoticed (#25).
 **Traces to:** Realism@1; Realism.2@1
-**Verified by:** Planned: Demonstration: "Tuned world"
+**Verified by:** Demonstration: "Tuned world" @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -20,7 +20,7 @@ The world report SHALL mark each must-pass fact as 1 of 2 kinds: tuned to, or ju
 
 **Rationale:** A fact we tune to will come right by itself. Only the others show whether the world is right for the right reasons (#25).
 **Traces to:** Realism@1; Realism.1@2
-**Verified by:** Planned: Test: `game/tests/report.test.ts::each fact is tuned to or judged by`
+**Verified by:** Test: `game/tests/report.test.ts::each fact is tuned to or judged by` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -33,9 +33,9 @@ The world report SHALL mark each must-pass fact as 1 of 2 kinds: tuned to, or ju
 ### Requirement: Realism.1 The world report
 The world report SHALL list the 17 must-pass facts with the real number, the accepted range, the number in the simulated worlds and its change since the last version.
 
-**Rationale:** The facts, the ranges and the change since the last version were agreed in ticket #25.
+**Rationale:** Ticket #25 agreed the facts, the ranges and this comparison.
 **Traces to:** Realism@1
-**Verified by:** Planned: Test: `game/tests/report.test.ts::all seventeen facts are listed`, `::a fact that is not simulated says so`, `::the change since the last version is shown`
+**Verified by:** Test: `game/tests/report.test.ts::all seventeen facts are listed`, `::a fact that is not simulated says so`, `::the change since the last version is shown` @2
 **Criticality:** Medium
 **Revision:** 2
 
@@ -65,7 +65,7 @@ The realism tests SHALL tell each of the 6 worlds that are broken on purpose fro
 
 **Rationale:** It shows that a system matters, and that the tests would notice if it stopped working.
 **Traces to:** Realism@1; Realism.2@1
-**Verified by:** Planned: Test: `game/tests/broken.test.ts::each broken world is told from the working one`
+**Verified by:** Test: `game/tests/broken.test.ts::each broken world is told from the working one` @2
 **Criticality:** High
 **Revision:** 2
 

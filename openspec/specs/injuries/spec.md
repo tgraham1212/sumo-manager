@@ -1,17 +1,16 @@
-# Spec Delta
+# injuries Specification
 
 ## Purpose
-
 Decides who misses bouts, for how long, and what an absence costs a wrestler.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Injuries.1 Dropping out
 Wrestlers below ozeki SHALL drop out 0.3 to 0.5 times in 100 bouts, in each of the top 5 divisions.
 
 **Rationale:** It was 0.34 to 0.46 in real sumo, much the same in each division. The risk belongs to the bout, so those with 15 bouts drop out about twice as often in a tournament as those with 7.
 **Traces to:** Injuries@1
-**Verified by:** Planned: Test: `game/tests/injuries.test.ts::wrestlers drop out at the real rate`
+**Verified by:** Test: `game/tests/injuries.test.ts::wrestlers drop out at the real rate` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -24,7 +23,7 @@ A wrestler who drops out with bouts still to come SHALL lose 1 bout by default.
 
 **Rationale:** The next card is already out. After it, the wrestler is left off the card and the days count as absences (#27).
 **Traces to:** Injuries@1; Opponents@1
-**Verified by:** Planned: Test: `game/tests/absences.test.ts::dropping out costs one bout by default`, `::nobody waits for an opponent who is absent`
+**Verified by:** Test: `game/tests/absences.test.ts::dropping out costs one bout by default`, `::nobody waits for an opponent who is absent` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -41,7 +40,7 @@ The share of drop-outs below ozeki who return in the same tournament SHALL be 20
 
 **Rationale:** It was 24% in real sumo, mostly after 3 or 4 missed days. Yokozuna and ozeki almost never do.
 **Traces to:** Injuries@1; Injuries.1@1
-**Verified by:** Planned: Test: `game/tests/injuries.test.ts::about one in four returns in the same tournament`
+**Verified by:** Test: `game/tests/injuries.test.ts::about one in four returns in the same tournament` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -54,7 +53,7 @@ The share of absences after which the wrestler never fights again SHALL be 5% to
 
 **Rationale:** It was 8% in real sumo: about 3% up to the age of 30, and about half above 36.
 **Traces to:** Injuries@1; Careers.4@1
-**Verified by:** Planned: Test: `game/tests/injuries.test.ts::some never fight again, and most of them are older`
+**Verified by:** Test: `game/tests/injuries.test.ts::some never fight again, and most of them are older` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -67,7 +66,7 @@ A wrestler back from an absence SHALL win 1 to 5 percentage points fewer bouts i
 
 **Rationale:** It was about 3 in real sumo, and too small to measure after a year.
 **Traces to:** Injuries@1; Bouts@1
-**Verified by:** Planned: Test: `game/tests/injuries.test.ts::a wrestler is weaker after an absence, and recovers in a year`
+**Verified by:** Test: `game/tests/injuries.test.ts::a wrestler is weaker after an absence, and recovers in a year` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -80,7 +79,7 @@ Wrestlers with 4 or more earlier absences SHALL miss bouts at least 2 times as o
 
 **Rationale:** Earlier absences predict the next one better than age or weight. In real sumo it was 15% to 20% of tournaments against 4%.
 **Traces to:** Injuries@1; Injuries.1@1
-**Verified by:** Planned: Test: `game/tests/injuries.test.ts::those often absent before are absent more often`
+**Verified by:** Test: `game/tests/injuries.test.ts::those often absent before are absent more often` @1
 **Criticality:** Low
 **Revision:** 1
 
@@ -93,7 +92,7 @@ A yokozuna SHALL miss 1 day or more in 20% to 40% of tournaments.
 
 **Rationale:** It was 29% in real sumo. A yokozuna cannot lose the rank and is expected to contend, so one who cannot withdraws rather than finish with a losing record (#36).
 **Traces to:** Injuries@1; Ranking.6@1
-**Verified by:** Planned: Test: `game/tests/absences.test.ts::a yokozuna misses days as often as real ones`, `::a losing yokozuna withdraws`
+**Verified by:** Test: `game/tests/absences.test.ts::a yokozuna misses days as often as real ones`, `::a losing yokozuna withdraws` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -106,7 +105,7 @@ An ozeki in danger who is not hurt SHALL fight on while a winning record is poss
 
 **Rationale:** A second losing record costs the rank. An ozeki who is not in danger has less to lose, and 62% of their losing records in real sumo included missed days (#36).
 **Traces to:** Injuries@1; Ranking.5@1
-**Verified by:** Planned: Test: `game/tests/absences.test.ts::an ozeki in danger fights on`, `::an ozeki who is safe often withdraws`
+**Verified by:** Test: `game/tests/absences.test.ts::an ozeki in danger fights on`, `::an ozeki who is safe often withdraws` @1
 **Criticality:** Medium
 **Revision:** 1
 
