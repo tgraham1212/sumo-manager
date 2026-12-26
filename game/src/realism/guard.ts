@@ -2,9 +2,10 @@
 // in a career without a cause. These are faults in the program, and never a matter of tuning.
 
 import { ABROAD } from "../careers/recruits.ts";
+import { WINDOWS } from "../opponents/window.ts";
 import { ageAt, dateText, DAYS } from "../world/calendar.ts";
 import { HIGHEST_LEVEL, LOWEST_LEVEL, type World, type Wrestler } from "../world/state.ts";
-import { compareRanks, division, isSalaried, TITLE } from "../world/types.ts";
+import { compareRanks, division, isAway, isSalaried, NOBODY_WON, TITLE, type Spell } from "../world/types.ts";
 import type { Played } from "../world/world.ts";
 
 const LOWER_BOUTS = 7;
@@ -39,11 +40,12 @@ function checkBouts(world: World, { entrants, outcome }: Played, stop: Stop): vo
   const stable = new Map(entrants.map((entrant) => [entrant.id, entrant.stable]));
   const pairs = new Set<string>();
   const busy = new Set<string>();
-  for (const { day, east, west, winner } of outcome.bouts) {
+  const paid = new Set<Spell>();
+  for (const { day, east, west, winner, byDefault } of outcome.bouts) {
     const both = [east, west];
     if (!stable.has(east) || !stable.has(west)) stop("someone fights who did not enter", both);
     if (stable.get(east) === stable.get(west)) stop("stablemates are paired", both);
-    if (winner !== east && winner !== west) stop("a bout has no winner", both);
+    if (!both.includes(winner) && !(byDefault && winner === NOBODY_WON)) stop("a bout has no winner", both);
     if (!(day >= 1 && day <= DAYS)) stop(`a bout is on day ${day}`, both);
     const pair = `${Math.min(east, west)}-${Math.max(east, west)}`;
     if (pairs.has(pair)) stop("a pair meets twice", both);
@@ -51,33 +53,49 @@ function checkBouts(world: World, { entrants, outcome }: Played, stop: Stop): vo
     for (const id of both) {
       if (busy.has(`${id} on ${day}`)) stop(`two bouts on day ${day}`, [id]);
       busy.add(`${id} on ${day}`);
+      const spell = outcome.spells.find((one) => one.id === id && isAway(one, day));
+      if (!byDefault || id === winner) {
+        if (spell) stop(`someone absent fights on day ${day}`, [id]);
+      } else {
+        // Dropping out costs the next bout, and only that one.
+        if (!spell || spell.from === 0 || paid.has(spell)) stop("a win by default against someone who did not drop out", both);
+        else paid.add(spell);
+      }
     }
   }
-  for (const { tied, champion } of outcome.playoffs) {
+  const isOut = (id: number) => outcome.spells.some((one) => one.id === id && one.back > DAYS);
+  for (const { tied, champion, bouts } of outcome.playoffs) {
     if (tied.length < 2 || !tied.includes(champion)) stop("a playoff went wrong", tied);
+    for (const { east, west, winner, byDefault } of bouts) {
+      const out = [east, west].filter(isOut);
+      if (byDefault !== out.length > 0) stop("a playoff bout went wrong", [east, west]);
+      if (out.length === 1 && out[0] === winner) stop("someone absent wins a playoff bout", out);
+    }
   }
   if (world.wrestlers.some(({ id }, index) => id !== index)) stop("wrestlers are out of order");
 }
 
 function checkRecords({ entrants, outcome }: Played, stop: Stop): void {
   const won = new Map<number, number>();
-  const fought = new Map<number, number>();
-  for (const { east, west, winner } of outcome.bouts) {
+  const fought = new Map(entrants.map(({ id }) => [id, new Set<number>()])); // the days with a bout
+  for (const { day, east, west, winner } of outcome.bouts) {
     won.set(winner, (won.get(winner) ?? 0) + 1);
-    for (const id of [east, west]) fought.set(id, (fought.get(id) ?? 0) + 1);
+    for (const id of [east, west]) fought.get(id)!.add(day);
   }
   const divisions = [0, 1, 2, 3, 4, 5].map((): { id: number; wins: number; champion: boolean }[] => []);
   for (const { id, rank } of entrants) {
     const tally = outcome.tallies.get(id);
     if (!tally) return stop("a record is missing", [id]);
     const { wins, losses, absences, extra } = tally;
+    const own = fought.get(id)!;
     const days = isSalaried(rank) ? DAYS : LOWER_BOUTS;
     if (![wins, losses, absences].every((count) => Number.isInteger(count) && count >= 0)) {
       stop(`a record of ${wins}-${losses}-${absences}`, [id]);
     }
     if (wins + losses + absences !== days) stop(`${wins}-${losses}-${absences} in ${days} bouts`, [id]);
     if (wins + (extra === "won" ? 1 : 0) !== (won.get(id) ?? 0)) stop("wins do not add up", [id]);
-    if (wins + losses + (extra ? 1 : 0) !== (fought.get(id) ?? 0)) stop("bouts do not add up", [id]);
+    if (wins + losses + (extra ? 1 : 0) !== own.size) stop("bouts do not add up", [id]);
+    checkAttendance(id, isSalaried(rank), absences, own, outcome.spells.filter((one) => one.id === id), stop);
     divisions[division(rank)].push({ id, wins, champion: tally.champion });
   }
   const champions = divisions.map((people) => people.filter(({ champion }) => champion).length);
@@ -92,6 +110,29 @@ function checkRecords({ entrants, outcome }: Played, stop: Stop): void {
     const isRight = playoff?.champion === champion[0] && playoff.tied.length === tied.length;
     if (playoff && !(isRight && tied.every((id) => playoff.tied.includes(id)))) stop("a playoff went wrong", tied);
   });
+}
+
+/** Everyone who is fit has a bout, and an absence always has a spell behind it. */
+function checkAttendance(
+  id: number,
+  daily: boolean,
+  absences: number,
+  fought: ReadonlySet<number>,
+  spells: readonly Spell[],
+  stop: Stop,
+): void {
+  const isOut = (day: number) => spells.some((spell) => isAway(spell, day));
+  if (!daily) {
+    const missed = WINDOWS.filter((days) => days.some(isOut)).length;
+    if (absences > missed) stop(`${absences} absences and only ${missed} with a reason`, [id]);
+    return;
+  }
+  for (let day = 1; day <= DAYS; day++) {
+    if (!fought.has(day) && !isOut(day)) stop(`someone fit has no bout on day ${day}`, [id]);
+  }
+  for (const { from } of spells) {
+    if (from > 0 && from < DAYS && !fought.has(from + 1)) stop("someone dropped out and lost nothing by default", [id]);
+  }
 }
 
 function checkList(world: World, { list, entrants, joined }: Played, stop: Stop): void {

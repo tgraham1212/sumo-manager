@@ -5,10 +5,13 @@ import { IMPOSSIBLE } from "../src/realism/broken.ts";
 import { guard } from "../src/realism/guard.ts";
 import { newWorld } from "../src/world/start.ts";
 import type { World } from "../src/world/state.ts";
-import { TITLE } from "../src/world/types.ts";
+import { type Bout, isSalaried, NOBODY_WON, type Rank, TITLE } from "../src/world/types.ts";
 import { type Played, playTournament } from "../src/world/world.ts";
 import { runWorlds } from "../tools/worker.ts";
 import { settings } from "./help.ts";
+
+/** The rank someone had in the last tournament. */
+const rankOf = (world: World, id: number): Rank => world.wrestlers[id]!.results.at(-1)!.rank;
 
 /** One tournament with a fault put into it afterwards. */
 function withFault(fault: (world: World, played: Played) => void): () => void {
@@ -95,4 +98,64 @@ test("a run stops at an impossible world, and says where", async () => {
   assert.ok(stopped instanceof Error);
   assert.match(stopped.message, /an age of 87.*\(0\) \[seed 3, 1987-03-08\]$/);
   assert.ok(fine && !(fine instanceof Error), "the other worlds go on");
+});
+
+test("a win by default needs an opponent who dropped out", () => {
+  // The last day's loser is made to have dropped out the day before, or not to have.
+  const last = (world: World, { outcome }: Played) => {
+    const bout = outcome.bouts.findLast(({ east }) => isSalaried(rankOf(world, east)))!;
+    const loser = bout.winner === bout.east ? bout.west : bout.east;
+    return { bout, loser, spells: outcome.spells };
+  };
+  const right = withFault((world, played) => {
+    const { bout, loser, spells } = last(world, played);
+    bout.byDefault = true;
+    spells.push({ id: loser, from: 14, back: 16 });
+  });
+  assert.doesNotThrow(right);
+  const faults: [RegExp, (world: World, played: Played) => void][] = [
+    [/by default against someone who did not drop out/, (world, played) => (last(world, played).bout.byDefault = true)],
+    [/by default against someone who did not drop out/, (_, { outcome }) => {
+      const first = outcome.bouts[0]!; // out before the first cards, so there is nothing to lose
+      first.byDefault = true;
+      outcome.spells.push({ id: first.winner === first.east ? first.west : first.east, from: 0, back: 2 });
+    }],
+    [/someone absent fights/, (world, played) => {
+      const { loser, spells } = last(world, played);
+      spells.push({ id: loser, from: 14, back: 16 });
+    }],
+    [/dropped out and lost nothing by default/, (world, played) => {
+      const { bout, loser, spells } = last(world, played);
+      const { outcome } = played;
+      outcome.bouts.splice(outcome.bouts.indexOf(bout), 1);
+      for (const id of [bout.east, bout.west]) {
+        const tally = outcome.tallies.get(id)!;
+        if (id === bout.winner) tally.wins--;
+        else tally.losses--;
+        tally.absences++;
+      }
+      spells.push({ id: loser, from: 14, back: 16 }, { id: bout.winner, from: 14, back: 16 });
+    }],
+    [/a bout has no winner/, (world, played) => (last(world, played).bout.winner = NOBODY_WON)],
+    [/a playoff bout went wrong/, (_, { outcome }) => (outcome.playoffs[0]!.bouts[0]!.byDefault = true)],
+  ];
+  for (const [message, fault] of faults) assert.throws(withFault(fault), message);
+});
+
+test("someone fit who has no bout is noticed", () => {
+  // A bout vanishes, and both records call it an absence.
+  const without = (isRight: (rank: Rank) => boolean) =>
+    withFault((world, { outcome }) => {
+      const index = outcome.bouts.findIndex(({ east, west, extraFor }) =>
+        extraFor < 0 && isRight(rankOf(world, east)) && isRight(rankOf(world, west)));
+      const [{ east, west, winner }] = outcome.bouts.splice(index, 1) as [Bout];
+      for (const id of [east, west]) {
+        const tally = outcome.tallies.get(id)!;
+        if (id === winner) tally.wins--;
+        else tally.losses--;
+        tally.absences++;
+      }
+    });
+  assert.throws(without(isSalaried), /has no bout on day \d+/);
+  assert.throws(without((rank) => rank.title === TITLE.sandanme), /1 absences and only 0 with a reason/);
 });

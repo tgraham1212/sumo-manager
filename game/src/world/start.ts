@@ -1,7 +1,8 @@
 // An invented start: stables, wrestlers and a first ranking list. Its first decades are left out of
 // every comparison with real sumo, because careers need time to grow by themselves.
 
-import { bornGrowth, nextTraining } from "../careers/growth.ts";
+import { nextTraining } from "../careers/growth.ts";
+import { newWrestler } from "../careers/person.ts";
 import { ABROAD } from "../careers/recruits.ts";
 import { luck, type Luck } from "./luck.ts";
 import { onLine, within } from "./maths.ts";
@@ -51,7 +52,7 @@ function startingWrestler(
   settings: Settings,
   source: Luck,
 ): Wrestler {
-  const { start, bouts, recruits, growth } = settings;
+  const { start, recruits } = settings;
   const level = within(
     LOWEST_LEVEL,
     onLine(start.places, start.levels, id) + start.levelSpread * source.normal(),
@@ -64,28 +65,8 @@ function startingWrestler(
     recruits.routes.map((weight, from) => (from === ABROAD && !mayBeFromAbroad ? 0 : weight)),
   );
   const joined = Math.min(born + Math.round(12 * recruits.ages[route]), 12 * start.year - 2);
-  return {
-    id,
-    name,
-    birth: { year: Math.floor(born / 12), month: 1 + (born % 12) },
-    route,
-    past: [],
-    joined: { year: Math.floor(joined / 12), month: 1 + (joined % 12), day: 1 },
-    left: null,
-    stable: 0,
-    level,
-    best: level,
-    ...bornGrowth(source, growth),
-    form: within(-bouts.formLimit, bouts.formSpread * source.normal(), bouts.formLimit),
-    steadiness: within(-2, source.normal(), 2),
-    will: within(-2, source.normal(), 2),
-    danger: false,
-    returning: false,
-    pressure: 0,
-    lostSalary: 0,
-    results: [],
-    diary: [],
-  };
+  const date = { year: Math.floor(joined / 12), month: 1 + (joined % 12), day: 1 };
+  return newWrestler({ id, name, born, route, past: [], joined: date, stable: 0, level }, source, settings);
 }
 
 /** One yokozuna and two of each rank below it, then everyone in the order they were made. */

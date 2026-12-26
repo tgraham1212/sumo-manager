@@ -136,3 +136,21 @@ test("a playoff may pair stablemates", () => {
   assert.deepEqual(playoff.tied, [one, two]);
   assert.deepEqual([playoff.bouts[0].east, playoff.bouts[0].west].sort(), [one, two]);
 });
+
+test("whoever cannot fight loses each playoff bout by default", () => {
+  for (let count = 2; count <= 9; count++) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const random = luck(seed, "out", count);
+      const out = new Set(people(count).filter(() => random.chance(0.4)));
+      const fight = (east: number, west: number) => {
+        assert.ok(!out.has(east) && !out.has(west), "someone who cannot fight does");
+        return random.chance(0.5) ? east : west;
+      };
+      const lots = luck(seed, "playoff", 0);
+      const { bouts, champion } = holdPlayoff(0, people(count), fight, lots, (id) => !out.has(id));
+      if (out.size < count) assert.ok(!out.has(champion));
+      else assert.equal(champion, 10); // the highest on the list
+      for (const { east, west, byDefault } of bouts) assert.equal(byDefault, out.has(east) || out.has(west));
+    }
+  }
+});

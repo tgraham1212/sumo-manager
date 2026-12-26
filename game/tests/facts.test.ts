@@ -230,13 +230,13 @@ test("a note counts what happened in one tournament", () => {
   ];
   const wrestlers = people.map(({ results, level, stable }, id) => ({ id, results, level, stable }));
   const world = { wrestlers, stables: people.slice(0, 7) } as unknown as World;
-  const bout = (east: number, west: number, winner: number, day = 1) => ({ day, east, west, winner, extraFor: -1 });
+  const bout = (east: number, west: number, winner: number, day = 1) => ({ day, east, west, winner, extraFor: -1, byDefault: false });
   const played = {
     date: { year: 2001, month: 1, day: 14 },
     entrants: people.map(({ results, stable }, id) => ({ id, stable, rank: results.at(-1)!.rank, special: false })),
     outcome: {
       bouts: [bout(0, 5, 0), bout(5, 1, 5, 2), bout(1, 3, 3, 3), bout(1, 8, 8, 4)],
-      playoffs: [{ division: 0, tied: [0, 5], bouts: [{ east: 0, west: 5, winner: 0 }], champion: 0 }],
+      playoffs: [{ division: 0, tied: [0, 5], bouts: [{ east: 0, west: 5, winner: 0, byDefault: false }], champion: 0 }],
       tallies: new Map(people.map(({ results }, id) => [id, results.at(-1)!])),
     },
     decisions: [

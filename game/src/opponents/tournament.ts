@@ -3,12 +3,12 @@
 import { DAYS as LAST_DAY } from "../world/calendar.ts";
 import type { Luck } from "../world/luck.ts";
 import type { Settings } from "../world/settings.ts";
-import { DIVISIONS, division, isSalaried } from "../world/types.ts";
-import type { Bout, Playoff, Rank } from "../world/types.ts";
+import { DIVISIONS, division, isSalaried, NOBODY_WON } from "../world/types.ts";
+import type { Bout, Playoff, Rank, Spell } from "../world/types.ts";
 import type { Fighter } from "./fighter.ts";
 import { holdPlayoff, type Fight } from "./playoff.ts";
 import { knownDay, topCard } from "./top.ts";
-import { planWindow, WINDOWS, type LowerFighter } from "./window.ts";
+import { evenLastDay, isOnCard, planWindow, WINDOWS, type LowerFighter } from "./window.ts";
 
 export type { Fight };
 
@@ -30,7 +30,25 @@ export interface Outcome {
   bouts: Bout[];
   playoffs: Playoff[];
   tallies: Map<number, Tally>;
+  /** Every spell of absence, in the order they began. */
+  spells: Spell[];
 }
+
+/** Who can fight. A tournament only asks, and never knows why someone cannot. */
+export interface Fitness {
+  /** The first day on which they can fight: 1, or later for someone who misses the start. */
+  firstDay(id: number): number;
+  /**
+   * Asked for both wrestlers after each bout that was fought, with their records so far. If they
+   * drop out now, it gives the day from which they can fight again, and otherwise null.
+   */
+  dropsOut(bout: { id: number; day: number; won: boolean; wins: number; losses: number }): number | null;
+}
+
+/** The day on which someone is fit again who misses the rest of the tournament. */
+export const NOT_THIS_TIME = LAST_DAY + 1;
+
+export const EVERYONE_FIT: Fitness = { firstDay: () => 1, dropsOut: () => null };
 
 interface Contestant extends LowerFighter {
   met: Set<number>;
@@ -44,10 +62,11 @@ export function holdTournament(
   fight: Fight,
   luck: Luck,
   settings: Settings["opponents"],
+  fitness: Fitness = EVERYONE_FIT,
 ): Outcome {
   const everyone = entrants.map(({ id, stable, rank }, place): Contestant => ({
     id, stable, rank, place, wins: 0, losses: 0, met: new Set(), visits: 0, eighth: false, ahead: false,
-    after: [{ wins: 0, losses: 0 }], extra: "",
+    away: null, owes: false, after: [{ wins: 0, losses: 0 }], extra: "",
   }));
   const byId = new Map(everyone.map((one) => [one.id, one]));
   const salaried = everyone.filter(({ rank }) => isSalaried(rank));
@@ -55,10 +74,23 @@ export function holdTournament(
   const bouts: Bout[] = [];
   const playoffs: Playoff[] = [];
   const champions = new Set<number>();
+  const spells: Spell[] = [];
+
+  const leave = (one: Contestant, from: number, back: number) => {
+    one.away = { id: one.id, from, back };
+    one.owes = from > 0;
+    spells.push(one.away);
+  };
+  for (const one of everyone) {
+    const first = fitness.firstDay(one.id);
+    if (first > 1) leave(one, 0, first);
+  }
 
   const hold = (day: number, east: Contestant, west: Contestant, extraFor?: Fighter) => {
-    const winner = fight(east.id, west.id, day);
-    bouts.push({ day, east: east.id, west: west.id, winner, extraFor: extraFor?.id ?? -1 });
+    const able = [east, west].filter(({ owes }) => !owes);
+    const byDefault = able.length < 2;
+    const winner = byDefault ? (able[0]?.id ?? NOBODY_WON) : fight(east.id, west.id, day);
+    bouts.push({ day, east: east.id, west: west.id, winner, extraFor: extraFor?.id ?? -1, byDefault });
     east.met.add(west.id);
     west.met.add(east.id);
     for (const one of [east, west]) {
@@ -66,21 +98,33 @@ export function holdTournament(
       if (one === extraFor) one.extra = won ? "won" : "lost";
       else if (won) one.wins++;
       else one.losses++;
+      if (one.owes) {
+        one.owes = false;
+        one.away!.back = Math.max(one.away!.back, day + 1); // nobody is back before that bout
+      }
+      if (byDefault) continue;
+      const { id, wins, losses } = one;
+      const back = fitness.dropsOut({ id, day, won, wins, losses });
+      if (back !== null) leave(one, day, back);
     }
   };
+  // The playoffs are on the evening of the last day.
+  const canFight = (id: number) => (byId.get(id)!.away?.back ?? 0) <= LAST_DAY;
   const settle = (level: number) => {
     const own = everyone.filter(({ rank }) => division(rank) === level);
     const most = Math.max(...own.map(({ wins }) => wins));
     const tied = own.filter(({ wins }) => wins === most).map(({ id }) => id);
-    if (tied.length > 1) playoffs.push(holdPlayoff(level, tied, fight, luck));
+    if (tied.length > 1) playoffs.push(holdPlayoff(level, tied, fight, luck, canFight));
     if (tied.length > 0) champions.add(tied.length > 1 ? playoffs.at(-1)!.champion : tied[0]);
   };
 
   for (const days of WINDOWS) {
     const plan = planWindow(days, salaried, lower, settings, luck);
     for (const day of days) {
+      if (day === LAST_DAY) evenLastDay(plan, salaried);
       const visitors = plan.visitors.filter((visit) => visit.day === day);
-      const present = [...salaried, ...visitors.map(({ one }) => byId.get(one.id)!)];
+      const above = salaried.filter((one) => isOnCard(one, day));
+      const present = [...above, ...visitors.map(({ one }) => byId.get(one.id)!)];
       const card = topCard(day, present.map((one) => asKnown(one, day)), settings, luck);
       const today = [
         ...plan.bouts.filter((bout) => bout.day === day),
@@ -117,7 +161,7 @@ export function holdTournament(
       playoff: inPlayoff.has(id),
     },
   ]);
-  return { bouts, playoffs, tallies: new Map(tallies) };
+  return { bouts, playoffs, tallies: new Map(tallies), spells };
 }
 
 /** A wrestler as the judges know them when they make a card, maybe before the last results. */

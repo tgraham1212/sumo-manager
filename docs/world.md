@@ -23,7 +23,7 @@ flowchart TD
 | Step | What happens | Code | Formula |
 |---|---|---|---|
 | Recruits | A random number arrives by five routes, most in March. Each master may make one offer in each round, and recruits choose. | `careers/recruits.ts`, `careers/offers.ts` | Calc 9 |
-| 15 days | Each day is paired from the records so far. Stablemates never meet, and nobody meets twice. | `opponents/` | Calc 13 |
+| 15 days | Each day is paired from the records so far. Stablemates never meet, and nobody meets twice. The cards can already leave out someone who is absent, whose next bout is then lost by default, but nobody is hurt yet. | `opponents/` | Calc 13 |
 | Bouts | Two levels, the form of both and luck decide. | `bouts/odds.ts` | Calc 1, 2 |
 | Playoffs | Everyone tied for the best record of a division fights on. Here stablemates may meet. | `opponents/playoff.ts` | Calc 1 |
 | Records | Each result is stored for good. Good ranks and titles add to a stable's fame, which slowly fades. A yokozuna with fewer than ten wins draws comments, and pressure. | `world/world.ts` | Calc 8, 14 |

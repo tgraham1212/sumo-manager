@@ -9,7 +9,7 @@ import type { PastResult, World, Wrestler } from "../world/state.ts";
 import { HIGHEST_LEVEL, LOWEST_LEVEL } from "../world/state.ts";
 import { ringName } from "../world/names.ts";
 import { type Place, type Rank, TITLE } from "../world/types.ts";
-import { bornGrowth } from "./growth.ts";
+import { newWrestler } from "./person.ts";
 
 /** Where recruits come from. The settings list their numbers in this order. */
 export const ROUTES = [
@@ -74,7 +74,8 @@ function recruit(
   names: ReadonlySet<string>,
   takePlace: TakePlace,
 ): Wrestler {
-  const { recruits, growth, bouts } = world.settings;
+  const { settings } = world;
+  const { recruits } = settings;
   const months = Math.round(12 * (recruits.ages[route] + recruits.ageSpread * luck.normal()));
   const born = 12 * date.year + date.month - 1 - Math.max(180, months); // nobody joins before 15
   const level = within(
@@ -82,28 +83,9 @@ function recruit(
     recruits.levels[route] + recruits.levelSpreads[route] * luck.normal(),
     HIGHEST_LEVEL,
   );
-  return {
-    id,
-    name: ringName(names, luck),
-    birth: { year: Math.floor(born / 12), month: 1 + (born % 12) },
-    route,
-    past: past(route, level, Math.max(180, months) / 12, date, luck, recruits, takePlace),
-    joined: date,
-    left: null,
-    stable: -1,
-    level,
-    best: level,
-    ...bornGrowth(luck, growth),
-    form: within(-bouts.formLimit, bouts.formSpread * luck.normal(), bouts.formLimit),
-    steadiness: within(-2, luck.normal(), 2),
-    will: within(-2, luck.normal(), 2),
-    danger: false,
-    returning: false,
-    pressure: 0,
-    lostSalary: 0,
-    results: [],
-    diary: [],
-  };
+  const name = ringName(names, luck);
+  const results = past(route, level, Math.max(180, months) / 12, date, luck, recruits, takePlace);
+  return newWrestler({ id, name, born, route, past: results, joined: date, stable: -1, level }, luck, settings);
 }
 
 /** A recruit's best amateur result in the last year. A higher level makes a good one likelier. */

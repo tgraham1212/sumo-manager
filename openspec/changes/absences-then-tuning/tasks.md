@@ -4,10 +4,10 @@ Each group is one ticket and one pull request. Write each test first and see it 
 
 ## 1. Ready for absences
 
-- [ ] 1.1 Make a new wrestler in one place, for the start and the recruits. Verify: the tests for World.7 and Careers.1 pass, and the fingerprint is unchanged.
-- [ ] 1.2 Let a bout be won by default, and let the guard accept it only after a drop-out. Verify: `guard.test.ts` refuses a default win without one, and a fit wrestler without a bout.
-- [ ] 1.3 Ask each day who is fit when making cards, and fill an odd number as in #27. Verify: with wrestlers taken out by hand on each day, every fit wrestler has an opponent, Opponents.1's tests pass, and the fingerprint is unchanged when nobody is out.
-- [ ] 1.4 Run the pairing replay again on the owner's PC. Verify: Opponents.3's rates hold, recorded in the inspection checklist.
+- [x] 1.1 Make a new wrestler in one place, for the start and the recruits. Verify: the tests for World.7 and Careers.1 pass, and the fingerprint is unchanged.
+- [x] 1.2 Let a bout be won by default, and let the guard accept it only after a drop-out. Verify: `guard.test.ts` refuses a default win without one, and a fit wrestler without a bout.
+- [x] 1.3 Ask each day who is fit when making cards, and fill an odd number as in #27. Verify: with wrestlers taken out by hand on each day, every fit wrestler has an opponent, Opponents.1's tests pass, and the fingerprint is unchanged when nobody is out.
+- [x] 1.4 Run the pairing replay again on the owner's PC. Verify: Opponents.3's rates hold, recorded in the inspection checklist.
 
 ## 2. Absences
 

@@ -137,6 +137,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Tests for promotion:** on days 13 to 15, `tests` gives the chance that two of makushita 1 to 5 without a losing record go up to juryo.
 - **Luck:** a small bell-curve draw on each cost, larger from day 10, so that no two years have the same cards. The replay switches it off.
 - **Lower divisions:** no costs. Wrestlers with the same wins meet, neighbors first. When the number is odd, someone fights twice in those two days and rests in the next two. In the last days that becomes an eighth bout. `lastDay` is the chance that a late bout waits for day 15.
+- **Absences:** someone who drops out loses the next bout on the card by default, and is then left off until fit again. If that leaves an odd number in the top two divisions, a makushita wrestler goes up for the day. On day 15 that is an eighth bout, for the one with the fewest wins of the ten nearest the top.
 - **Source:** ticket #27. The numbers were chosen mainly on the tournaments of 2023 and 2024, and those for the chase and for visitors on 2023 to 2026.
 - **Assumes:** the judges know the results of the day before. Only the top division's cards for days 1 to 13 are made earlier, before the bouts of the day before. The lower four divisions, and their visits to juryo, are planned for two days at once, and for three at the end.
 
