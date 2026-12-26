@@ -11,7 +11,7 @@ The simulation SHALL produce an identical world each time it runs with the same 
 
 **Rationale:** A problem can be replayed exactly, and a change can be compared with the version before it.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/repeat.test.ts::the same seed gives the same world`, `::another seed gives another world`
+**Verified by:** Test: `game/tests/repeat.test.ts::the same seed gives the same world`, `::another seed gives another world` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -24,7 +24,7 @@ The simulation SHALL give the same world on Windows and on Linux.
 
 **Rationale:** The owner's PC runs Windows, and GitHub's checks run Linux. Computers may differ in the last digit of some built-in maths.
 **Traces to:** World@1; World.1@1
-**Verified by:** Planned: Test: `game/tests/repeat.test.ts::a world matches its recorded fingerprint`, `::only our own maths is used`
+**Verified by:** Test: `game/tests/repeat.test.ts::a world matches its recorded fingerprint`, `::only our own maths is used` @1
 **Criticality:** High
 **Revision:** 1
 
@@ -37,7 +37,7 @@ The simulation SHALL give each system its own source of luck.
 
 **Rationale:** With shared luck, adding one news item would change every later bout.
 **Traces to:** World@1; World.1@1
-**Verified by:** Planned: Test: `game/tests/luck.test.ts::an extra draw in one system leaves the others alone`
+**Verified by:** Test: `game/tests/luck.test.ts::an extra draw in one system leaves the others alone` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -49,7 +49,7 @@ The simulation SHALL give each system its own source of luck.
 The simulation SHALL hold 6 tournaments of 15 days in each year, starting on the second Sunday of each odd month.
 
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/calendar.test.ts::six tournaments start on second Sundays`
+**Verified by:** Test: `game/tests/calendar.test.ts::six tournaments start on second Sundays` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -62,7 +62,7 @@ The simulation SHALL run from start to finish without a screen, a network connec
 
 **Rationale:** The screens can then be replaced without touching the simulation.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/separate.test.ts::the simulation uses nothing outside itself`
+**Verified by:** Test: `game/tests/separate.test.ts::the simulation uses nothing outside itself` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -75,7 +75,7 @@ The simulation SHALL take 3 s or less for each simulated year on the owner's PC.
 
 **Rationale:** Tests need hundreds of long worlds. The owner's limit for play stays 30 s a year.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/speed.test.ts::ten years take thirty seconds at most`
+**Verified by:** Test: `game/tests/speed.test.ts::ten years take thirty seconds at most` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -88,7 +88,7 @@ The simulation SHALL start each world with 45 stables and 560 to 640 generated w
 
 **Rationale:** No real names or data are needed yet, so none can reach this public repository.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/start.test.ts::a new world has its stables and wrestlers`
+**Verified by:** Test: `game/tests/start.test.ts::a new world has its stables and wrestlers` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -101,7 +101,7 @@ The simulation SHALL read every tuned number from 1 settings file.
 
 **Rationale:** Tuning then changes numbers in one place, and the owner can see each change.
 **Traces to:** World@1
-**Verified by:** Planned: Test: `game/tests/settings.test.ts::changing any setting changes the world`
+**Verified by:** Test: `game/tests/settings.test.ts::changing any setting changes the world` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -114,7 +114,7 @@ The simulation SHALL record each choice a master makes, with the options that we
 
 **Rationale:** A player will later choose from the same list, and a world can be repeated from its choices.
 **Traces to:** World@1; Stories@1
-**Verified by:** Planned: Test: `game/tests/masters.test.ts::a choice is recorded with its options`
+**Verified by:** Test: `game/tests/masters.test.ts::a choice is recorded with its options` @1
 **Criticality:** Medium
 **Revision:** 1
 

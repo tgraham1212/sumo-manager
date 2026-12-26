@@ -68,11 +68,17 @@ jobs:
       - name: Game tests
         run: npm test
 
+      - name: One world of ten years
+        run: node game/tools/run.ts --worlds 1 --years 10
+
       - name: Private information
         run: uv run python -m tools.checks.private_info
 
       - name: Requirements
         run: uv run python -m tools.req check
+
+      - name: Feature documents
+        run: uv run python -m tools.checks.feature_docs
 
       - name: Specs
         run: openspec validate --all --strict

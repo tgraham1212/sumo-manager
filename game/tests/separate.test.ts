@@ -7,7 +7,7 @@ import { files, outside, words } from "./code.ts";
 test("the simulation uses nothing outside itself", () => {
   const code = files("game/src");
   assert.ok(code.length > 0);
-  for (const file of code) assert.deepEqual(outside(readFileSync(file, "utf8")), [], file);
+  for (const file of code) assert.deepEqual(outside(readFileSync(file, "utf8"), file), [], file);
 });
 
 test("the check notices a screen, the network, the clock and built-in maths", () => {
@@ -27,10 +27,19 @@ test("the check notices a screen, the network, the clock and built-in maths", ()
     ["const { exp } = Math;", "Math."],
     ["const x = `${Math.log(2)}`;", "Math.log"],
     ["const x = 2 ** 0.5;", "**"],
+    ['import x from "../world/../../tools/worker.ts";', "import"],
+    ['import x from "./tools/../../../tests/help.ts";', "import"],
+    ["new EventSource(place);", "EventSource"],
+    ["const clock = ok ? Date : null;", "Date"],
+    ["const clock = { now: Date };", "Date"],
+    ["Atomics.wait(list, 0, 0);", "Atomics"],
+    ["new Image().src = place;", "Image"],
+    ['names.sort((a, b) => a.localeCompare(b));', "localeCompare"],
+    ["value.toLocaleString();", "toLocaleString"],
   ] as const) {
     assert.ok(outside(code).some((found) => found.startsWith(name)), code);
   }
-  const fine = 'import { a } from "../world/a.ts"; // Date\nconst x = Math.floor(a.window) + "fetch";';
+  const fine = 'import { a } from "../world/a.ts"; // Date\nconst x = Math.floor(a.window) + "fetch";\nconst y: { Date: number; name?: string } = { Date: 1 };';
   assert.deepEqual(outside(fine), []);
 });
 

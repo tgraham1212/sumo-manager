@@ -11,7 +11,7 @@ The world SHALL record each turn in a wrestler's career with 1 or more causes.
 
 **Rationale:** A turn is joining, a new division, a salary won or lost, a new top rank, a title, danger, a drop or retirement.
 **Traces to:** Stories@1
-**Verified by:** Planned: Test: `game/tests/diary.test.ts::every turn has a cause`, `::a cause names something that happened`
+**Verified by:** Test: `game/tests/diary.test.ts::every turn has a cause`, `::a cause names something that happened`, `::no turn is left out` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -23,7 +23,7 @@ The world SHALL record each turn in a wrestler's career with 1 or more causes.
 The world SHALL keep each diary entry for as long as the world exists.
 
 **Traces to:** Stories@1
-**Verified by:** Planned: Test: `game/tests/diary.test.ts::an old career can still be read`
+**Verified by:** Test: `game/tests/report.test.ts::a career can still be read a century later` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -36,7 +36,7 @@ The world report SHALL tell the careers of 3 wrestlers in sentences.
 
 **Rationale:** The owner can judge the stories from the first piece on, long before there is a screen.
 **Traces to:** Stories@1; Realism.1@1
-**Verified by:** Planned: Test: `game/tests/report.test.ts::three careers are told`
+**Verified by:** Test: `game/tests/report.test.ts::three careers are told` @1
 **Criticality:** Medium
 **Revision:** 1
 

@@ -11,7 +11,7 @@ The ranking list SHALL hold 42 wrestlers in the top division, 28 wrestlers in th
 
 **Rationale:** The lowest 2 divisions take everyone else. Special entrants are extra.
 **Traces to:** Ranking@1
-**Verified by:** Planned: Test: `game/tests/ranking.test.ts::the divisions have their sizes`
+**Verified by:** Test: `game/tests/ranking.test.ts::the divisions have their sizes` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -24,7 +24,7 @@ The ranking rules SHALL match the real lists at the rates in the scenario below.
 
 **Rationale:** The rates were agreed in ticket #26.
 **Traces to:** Ranking@1
-**Verified by:** Planned: Demonstration: "Ranking replay"
+**Verified by:** Demonstration: "Ranking replay" @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -37,7 +37,7 @@ The committee SHALL promote a wrestler to ozeki with the chance that the ozeki t
 
 **Rationale:** The table, from ticket #26, uses the wins in 3 tournaments, where the run began, titles, and how many ozeki there are.
 **Traces to:** Ranking@1
-**Verified by:** Planned: Test: `game/tests/promotion.test.ts::ozeki odds follow the table`
+**Verified by:** Test: `game/tests/promotion.test.ts::ozeki odds follow the table` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -50,7 +50,7 @@ The committee SHALL promote an ozeki to yokozuna with the chance that the yokozu
 
 **Rationale:** The table, from ticket #26, uses the last 2 tournaments, and is kinder when there is no yokozuna.
 **Traces to:** Ranking@1
-**Verified by:** Planned: Test: `game/tests/promotion.test.ts::yokozuna odds follow the table`
+**Verified by:** Test: `game/tests/promotion.test.ts::yokozuna odds follow the table` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -63,7 +63,7 @@ The committee SHALL drop an ozeki to sekiwake after 2 losing records in a row.
 
 **Rationale:** After the first one the ozeki is in danger, and the report shows it.
 **Traces to:** Ranking@1
-**Verified by:** Planned: Test: `game/tests/ozeki.test.ts::two losing records cost the rank`, `::ten wins restore it at once`, `::after a missed return the run starts again`
+**Verified by:** Test: `game/tests/ozeki.test.ts::two losing records cost the rank`, `::ten wins restore it at once`, `::after a missed return the run starts again` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -79,7 +79,7 @@ The committee SHALL drop an ozeki to sekiwake after 2 losing records in a row.
 The committee SHALL keep a yokozuna at that rank until retirement.
 
 **Traces to:** Ranking@1
-**Verified by:** Planned: Test: `game/tests/ozeki.test.ts::a yokozuna is never dropped`
+**Verified by:** Test: `game/tests/ozeki.test.ts::a yokozuna is never dropped` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -92,7 +92,7 @@ The records SHALL hold wins, losses and absences as 3 separate numbers.
 
 **Rationale:** An absence counts as a loss for rank, but is not the same thing in a career.
 **Traces to:** Ranking@1; Stories@1
-**Verified by:** Planned: Test: `game/tests/ranking.test.ts::an absence counts as a loss and stays an absence`
+**Verified by:** Test: `game/tests/ranking.test.ts::an absence counts as a loss and stays an absence` @1
 **Criticality:** Medium
 **Revision:** 1
 
