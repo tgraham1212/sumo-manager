@@ -1,21 +1,24 @@
 // A world that starts from real sumo. Who is there and what they did comes from the start file. The
 // real past then runs through the same functions as a tournament in the game, which gives everyone
 // their situation on the first day: danger, pressure, a lost salary, the fame of a stable, and the
-// diary. Only hidden numbers are drawn by lot (docs/real-start.md).
+// diary. Only hidden numbers are drawn by lot, within what the results say (docs/real-start.md).
 
 import { nextTraining } from "../careers/growth.ts";
 import { newWrestler } from "../careers/person.ts";
-import { ABROAD } from "../careers/recruits.ts";
+import { NOBODY } from "../injuries/hurt.ts";
 import type { Decision } from "../ranking/list.ts";
 import { topRanks } from "../ranking/top.ts";
 import { write } from "../stories/diary.ts";
+import { DAYS } from "../world/calendar.ts";
 import { luck, type Luck } from "../world/luck.ts";
-import { onLine, within } from "../world/maths.ts";
+import { within } from "../world/maths.ts";
 import { addFame, applyDecisions, fadeFame, noteMove, noteResult } from "../world/record.ts";
 import type { Settings } from "../world/settings.ts";
 import { HIGHEST_LEVEL, LOWEST_LEVEL, type World, type Wrestler } from "../world/state.ts";
-import { type Rank, type Result, TITLE } from "../world/types.ts";
+import { isSalaried, type Rank, type Result, TITLE } from "../world/types.ts";
+import { type Estimate, estimateLevels, routeOf } from "./estimate.ts";
 import { type RealPerson, type RealResult, type RealWrestler, type StartFile, toRank } from "./file.ts";
+import { bestLevel, pronenessFrom, sorenessAfter, stillHurt } from "./hidden.ts";
 import { countOf, daysOf, type Month, tournamentsFrom, yearOf } from "./months.ts";
 
 export function realWorld(seed: number, file: StartFile, settings: Settings): World {
@@ -28,42 +31,59 @@ export function realWorld(seed: number, file: StartFile, settings: Settings): Wo
     fame: 0,
     training: nextTraining(0, source, settings.growth),
   }));
+  const estimates = estimateLevels(file, settings);
   const world: World = {
     seed,
     settings: { ...settings, start: { ...settings.start, year: yearOf(file.month) } },
     tournament: 0,
-    wrestlers: file.wrestlers.map((who, id) => realWrestler(who, id, source, settings)),
+    wrestlers: file.wrestlers.map((who, id) => realWrestler(who, id, estimates[id], source, settings)),
     stables,
     list: file.wrestlers.map(({ rank, special }, id) => ({ id, rank: toRank(rank), special: special ?? false })),
     choices: [],
   };
   livePast(world, file, source);
+  drawHidden(world, file, source);
   return world;
 }
 
-/** A real person, with a level that fits their place on the list. */
-function realWrestler(who: RealWrestler, id: number, source: Luck, settings: Settings): Wrestler {
-  const { name, joined, born, abroad, stable } = who;
-  const { start, recruits } = settings;
-  const usual = onLine(start.places, start.levels, id);
+/** A real person, with a level drawn from the estimate. */
+function realWrestler(who: RealWrestler, id: number, estimate: Estimate, source: Luck, settings: Settings): Wrestler {
+  const { name, joined, born, stable } = who;
   const person = {
     id,
     name,
     real: true,
     born: countOf(born),
-    route: abroad ? ABROAD : schoolAt((countOf(joined) - countOf(born)) / 12, recruits.ages),
+    route: routeOf(who, settings.recruits),
     past: [],
     joined: daysOf(joined)[0],
     stable: stable ?? -1,
-    level: within(LOWEST_LEVEL, usual + start.levelSpread * source.normal(), HIGHEST_LEVEL),
+    level: within(LOWEST_LEVEL, estimate.level + estimate.spread * source.normal(), HIGHEST_LEVEL),
   };
   return newWrestler(person, source, settings);
 }
 
-/** The usual way into sumo at this age. The results do not say which school someone came from. */
-function schoolAt(age: number, ages: readonly number[]): number {
-  const distances = ages.slice(0, ABROAD).map((usual) => Math.abs(age - usual));
-  return distances.indexOf(Math.min(...distances));
+/** Hidden numbers that the whole record says something about. The past must be written first. */
+function drawHidden({ wrestlers, list, settings }: World, file: StartFile, source: Luck): void {
+  const { injuries } = settings;
+  // The bouts are in the order of the days, so the last one of each wrestler stays.
+  const lastDay = new Map(file.bouts.at(-1)?.won.flatMap(([day, ...both]) => both.map((id) => [id, day] as const)));
+  const lastMonth = Math.max(...file.wrestlers.map(({ results }) => results.at(-1)?.month ?? 0));
+  for (const { id, rank } of list) {
+    const who = wrestlers[id];
+    who.best = bestLevel(who.level, [...who.results.map((one) => one.rank), rank], settings);
+    who.proneness = pronenessFrom(who.results, source, injuries);
+    who.soreness = sorenessAfter(who.results, injuries);
+    // With a salary there is a bout each day, and otherwise the last one is on one of the last three.
+    const from = isSalaried(who.results.at(-1)?.rank ?? rank) ? DAYS : DAYS - 2;
+    const foughtToTheEnd = (lastDay.get(id) ?? 0) >= from;
+    // Whoever was off the list last time and is on it now has fought their way back.
+    const isBack = foughtToTheEnd || file.wrestlers[id].results.at(-1)?.month !== lastMonth;
+    const misses = stillHurt(who.results, isBack, source, injuries);
+    if (misses === 0) continue;
+    // The real record gives no reason for an absence. So the injury is of the game's first day.
+    who.injury = { date: daysOf(file.month)[0], day: 0, opponent: NOBODY, misses };
+  }
 }
 
 /** Takes everyone through the real tournaments, from the first in the file to the last. */

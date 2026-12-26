@@ -66,7 +66,7 @@ The game SHALL estimate the level of real wrestlers with an average miss of 8 po
 
 **Rationale:** Levels come from results against known opponents (#40). Real levels are unknown, so the test hides those of generated worlds. A trial missed by 6.7 points, and the place on the list alone by 10.9.
 **Traces to:** Start@1; Bouts@1
-**Verified by:** Planned: Test: `game/tests/estimate.test.ts::hidden levels are found from results`
+**Verified by:** Test: `game/tests/estimate.test.ts::hidden levels are found from results` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -79,7 +79,7 @@ Each new real world SHALL draw the hidden numbers of its real wrestlers again, w
 
 **Rationale:** Two games then differ, and nobody can look up a real wrestler's future (#30).
 **Traces to:** Start@1; Start.5@1
-**Verified by:** Planned: Test: `game/tests/estimate.test.ts::the estimate knows how unsure it is`, `::two seeds draw different hidden numbers`
+**Verified by:** Test: `game/tests/estimate.test.ts::the estimate knows how unsure it is`, `::two seeds draw different hidden numbers` @1
 **Criticality:** Medium
 **Revision:** 1
 
@@ -126,7 +126,7 @@ The levels that the settings give for each part of the ranking list SHALL be wit
 
 **Rationale:** The estimate leans on this scale. With the scale of the invented start, a trial set the lower divisions 5 to 11 points too high. Tuning the game later can move it unnoticed.
 **Traces to:** Start@1; Start.5@1; World.8@1
-**Verified by:** Planned: Test: `game/tests/estimate.test.ts::the scale matches a settled world`
+**Verified by:** Test: `game/tests/estimate.test.ts::the scale matches a settled world` @1
 **Criticality:** Medium
 **Revision:** 1
 

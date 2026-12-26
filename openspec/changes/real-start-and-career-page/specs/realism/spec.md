@@ -7,7 +7,7 @@ Worlds started from January 2020 SHALL miss the real places of November 2026 by 
 
 **Rationale:** #36 asks for better than "nobody moves". It is the only test in which real careers judge the game one by one. A trial reached 73%.
 **Traces to:** Realism@1; Start.5@1
-**Verified by:** Planned: Demonstration: "Forecast"
+**Verified by:** Demonstration: "Forecast" @1
 **Criticality:** Medium
 **Revision:** 1
 

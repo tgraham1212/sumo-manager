@@ -12,9 +12,9 @@ import { type DateOnly, isSalaried, type Rank, type Result } from "../src/world/
 import { build, type Lists, type Row, type Tournament } from "../tools/build-start.ts";
 import { runYears, settings } from "./help.ts";
 
-/** A tournament that was not held. The invented past skips it if it reaches that far. */
+/** Tournaments that were not held. The invented past skips them if it reaches that far. */
 export const NOT_HELD = 202005;
-const YEARS = 8;
+const ALSO_NOT_HELD = 201103;
 
 export interface Invented {
   world: World; // the truth, with everything that a list does not show
@@ -24,12 +24,12 @@ export interface Invented {
   gap: { id: number; months: Month[] };
 }
 
-/** Eight years of a generated world, by default up to January 2027. */
-export function invented(seed: number, from = 2019): Invented {
+/** Some years of a generated world, by default the eight up to January 2027. */
+export function invented(seed: number, from = 2019, years = 8, look?: (world: World) => void): Invented {
   const rules = settings();
   rules.start.year = from;
-  const { world, played } = runYears(seed, YEARS, rules);
-  const start = 100 * (from + YEARS) + 1;
+  const { world, played } = runYears(seed, years, rules, look);
+  const start = 100 * (from + years) + 1;
   const months = played.map(({ date }) => monthOf(date));
   const tournaments = new Map<Month, Tournament>(months.map((month) => [month, { list: [], bouts: [] }]));
   for (const { id, results } of world.wrestlers) {
@@ -46,10 +46,10 @@ export function invented(seed: number, from = 2019): Invented {
       .map(({ id, rank, special }) => ({ id, rank: numbersOf(rank), wins: 0, losses: 0, absences: 0, ...(special && { special }) })),
   });
   closeRanks(tournaments.get(start)!.list);
-  tournaments.delete(NOT_HELD);
+  for (const month of [NOT_HELD, ALSO_NOT_HELD]) tournaments.delete(month);
 
   const gone = world.wrestlers.find(
-    ({ left, results }) => !left && results.length === 6 * YEARS && results.every(({ rank, champion }) => !isSalaried(rank) && !champion),
+    ({ left, results }) => !left && results.length >= 48 && results.every(({ rank, champion }) => !isSalaried(rank) && !champion),
   )!;
   const gap = { id: gone.id, months: [start - 196, start - 194] };
   for (const month of gap.months) {
@@ -99,16 +99,20 @@ function closeRanks(list: Row[]): void {
   }
 }
 
-/** Runs something with a folder that holds these lists, and deletes the folder afterwards. */
+/** Runs something with a folder that holds these lists, and deletes the folder once it is done. */
 export function withFolder<Answer>({ people, tournaments }: Lists, use: (folder: string) => Answer): Answer {
   const top = mkdtempSync(join(tmpdir(), "invented-lists-"));
   const folder = join(top, "lists");
+  const clean = () => rmSync(top, { recursive: true });
+  let isLater = false;
   try {
     mkdirSync(folder);
     writeLists(folder, { people, tournaments });
-    return use(folder);
+    const answer = use(folder);
+    isLater = answer instanceof Promise;
+    return isLater ? ((answer as Promise<unknown>).finally(clean) as Answer) : answer;
   } finally {
-    rmSync(top, { recursive: true });
+    if (!isLater) clean();
   }
 }
 

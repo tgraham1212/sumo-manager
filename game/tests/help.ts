@@ -14,17 +14,19 @@ const file = readFileSync("game/settings.json", "utf8");
 /** A fresh copy of the settings, which a test may change. */
 export const settings = (): Settings => readSettings(file);
 
-/** Runs a world for some years, checking each tournament. */
+/** Runs a world for some years, checking each tournament, and shows it to whoever wants to look. */
 export function runYears(
   seed: number,
   years: number,
   rules: Settings = settings(),
+  look: (world: World) => void = () => {},
 ): { world: World; played: Played[] } {
   const world = newWorld(seed, rules);
   const played: Played[] = [];
   for (let i = 0; i < 6 * years; i++) {
     const last = playTournament(world);
     guard(world, last);
+    look(world);
     played.push(last);
   }
   return { world, played };

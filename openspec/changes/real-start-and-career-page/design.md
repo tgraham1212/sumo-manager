@@ -71,7 +71,7 @@ Every file with real people in it carries the same short text: the saved lists, 
 
 The estimate reads the last 12 tournaments with the game's own rules, oldest first:
 
-1. Someone seen for the first time gets the usual level of their place, give or take 18 points.
+1. Someone seen for the first time gets the usual level of their place, give or take 18 points. Someone on their first list gets the usual level of a recruit who came the same way (Calc 9), and has grown since. This was added while building: without it, those with one result or none were set 8 points too low.
 2. Each tournament moves everyone to the levels that explain its bouts best, given what was believed before. The odds are those of Calc 1. Part of a surprise is put down to form (Calc 2).
 3. Between tournaments each level moves by the growth of Calc 6 for that age, and becomes a little less certain.
 
@@ -82,10 +82,10 @@ The result is a level and a spread for each wrestler. At the top the spread is a
 ### The other hidden numbers (Calc 20)
 
 - **Timing, speed, form, steadiness and will:** drawn as for anyone. In generated worlds the record says almost nothing about them.
-- **Best level so far:** from the best place ever held, on a line fitted in settled worlds. It decides who thinks about leaving. Set too high, 16% left in the first year where 10% really did.
+- **Best level so far:** from the best place ever held, on a line fitted in settled worlds. It is a line through six points, because a small fall says little and a large one a lot. It decides who thinks about leaving. Set too high, 16% left in the first year where 10% really did.
 - **Proneness to injury:** from the number of absences against the number expected, pulled towards the average. Someone often hurt in reality stays more easily hurt.
 - **Where they came from:** abroad or not is known. School is not in the results, so it is taken from the age at the first tournament.
-- **Still hurt:** those absent at the end of the last tournament draw what is left of it by Calc 17.
+- **Still hurt:** those absent at the end of the last tournament draw what is left of it by Calc 17. The injury is dated to the first day of the game, so that nothing is made up about the real past.
 
 ### The first day
 
@@ -136,7 +136,7 @@ In a generated world, 4 and 6 take the same kinds of people from its first list.
 
 - **Real names in the repository.** The worst fault here, because a public history cannot be taken back. The builder refuses to write inside a repository, everything is marked, the mark is checked at each commit and on GitHub, and `test-results/` is ignored by git.
 - **Somebody forgets the mark in a new kind of file.** A test makes one of each kind of file and looks for the mark.
-- **Tuned to the forecast by accident.** Only the method and its three settings may change, on 2013 and on generated worlds. January 2016 is looked at once.
+- **Tuned to the forecast by accident.** Only the method and its settings may change, on 2013 and on generated worlds. January 2016 is looked at once.
 - **A real world moves towards the long run.** Within ten years it had more yokozuna than today. #25 expects this and gives a warning. Correcting it would mean different rules for real and generated worlds.
 - **Real people get invented futures.** Results, injuries and retirement are ordinary parts of sumo, and each page says where the game begins. Deaths and scandals do not exist in the game yet. When they come, the setting of #24 covers them.
 - **The lists have gaps or mistakes.** The lists saved on the owner's PC cover each tournament since 1992, longer than anyone active has been in sumo. They hold about 26,500 results of the 588 wrestlers. In 161 more cases, for 64 wrestlers, someone was not on a list, and 4 results do not add up to 15 days. The builder reports each gap. A gap gets a stated reason or is corrected from a second source, and is never filled with a guess.

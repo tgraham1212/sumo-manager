@@ -39,7 +39,7 @@ export function backOn(day: number, rank: Rank, luck: Luck, settings: Rules): nu
   return day + 1 + shortest + luck.below(longest - shortest + 1);
 }
 
-const LONG = [3, 6]; // tournaments
+export const LONG = [3, 6]; // tournaments
 
 /** How many whole tournaments someone hurt misses after this one. */
 export function nextMissed(luck: Luck, { missed }: Rules): number {

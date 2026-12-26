@@ -164,7 +164,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Public comments:** `diary.voices` weighs who speaks about a weak yokozuna: a member of the council, a stable master or the press.
 - **Source:** first guesses. Every comparison leaves out the first 40 years, so they need not be exact.
 - **Assumes:** nobody has a past in the diary from before the start, and nobody is hurt when it begins.
-- **Real starts:** a [real world](real-start.md) uses `start.places`, `start.levels` and `start.levelSpread` for the levels too, until #78 estimates them from results. Names, ages, stables, ranks and results are real, and the other hidden numbers are drawn as for anyone.
+- **Real starts:** a [real world](real-start.md) uses none of these numbers. Its levels come from Calc 19.
 
 ## Calc 16: Getting Hurt
 
@@ -197,3 +197,40 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Changed since the plan:** the chances of an ozeki began at 60% and 90%. Then 91% of those losing records included missed days.
 - **Source:** the owner's decisions in tickets #31 and #36.
 - **Assumes:** only the record matters. Personality has no part in it yet.
+
+## Calc 19: The Level of a Real Wrestler
+
+- **Code:** `estimateLevels` in [game/src/start/estimate.ts](../game/src/start/estimate.ts)
+- **What it gives:** a level and a spread for each wrestler on the list. Each new world draws the level from a bell curve with that average and that spread.
+- **What it reads:** who beat whom in the last 12 tournaments, oldest first, with everyone in them. It uses the game's own rules, so a real and a generated wrestler with the same results count as equally strong.
+- **First guess:** the first time someone is on a list, the usual level of their place, with a spread of 18 points (`estimate.firstSpread`). The usual level is read from `estimate.levels` on straight lines between `estimate.places`. Someone on their first list after the tournament they joined in counts as a recruit who came the same way (Calc 9) and has grown since (Calc 6), because a newcomer's first place says next to nothing.
+- **After each tournament:** everyone moves to the strengths that explain all its bouts best, given the odds of Calc 1 and what was believed before. The strength in one tournament is level plus form, so part of a surprise is put down to form: share for the level = V / (V + F), where V is the spread of the belief squared and F is `bouts.formSpread` squared. V then shrinks by share² × (V + F − 1 / (1 / (V + F) + what the bouts say)). A bout says `bouts.pointWeight`² × chance × (1 − chance) about each of the two.
+- **Until the next tournament:** the usual growth of Calc 6 for that age and way in, and V grows by the luck of that growth squared. A cancelled tournament counts as time passing.
+- **The scale:** `estimate.levels` are the average levels in settled worlds, measured in 32 of them over 100 years each (seeds 201 to 232), from the 41st year on. A test measures them again in 4 other worlds and prints a new scale if a part of the list is off by more than 4 points. `node game/tests/settled.ts 16` prints it for more worlds.
+- **Result:** in 12 generated worlds that no setting was measured in, it missed the true level by 6.5 points on average (seeds 411 to 422), and the place alone by 10.6. 64% of the true levels lie within one spread and 93% within two. A perfect spread would hold 68% and 95%, so it is a little too sure.
+- **Source:** ticket #40 asks for levels from results against known opponents.
+- **Assumes:** nobody was hurt or weakened when they fought, a stable's training is average, and nobody's timing or speed of growth is known. Form counts as new in each tournament, though Calc 2 keeps 67% of it, which is one reason why the estimate is a little too sure. Newcomers from a university without special entry start about 11 points too high, because the best of them do get it. Two to five results put that right.
+
+## Calc 20: What Else the Record Says
+
+- **Code:** `bestLevel`, `pronenessFrom` and `stillHurt` in [game/src/start/hidden.ts](../game/src/start/hidden.ts)
+- **Best level so far:** level + points read from `estimate.bestAbove`, by how far the level lies below the usual level of the best rank ever held (`estimate.belowBest`). 10 points below adds 3.5, and 45 points below adds 28. It was measured in the same 32 settled worlds. With it, wrestlers in generated worlds think of leaving 0.99 times as often as with their true best level, and between 0.89 and 1.11 times in each division.
+- **Proneness to injury:** the number of absences is compared with the number expected of someone average, from Calc 16 and the bouts fought. A long absence is one injury. The logarithm of the proneness is then drawn from a bell curve around its likeliest value, given that count and the spread everyone is born with. So with few results it stays close to anyone's. Tournaments as a yokozuna or an ozeki are left out, because they also withdraw by choice (Calc 18).
+- **Still hurt:** someone absent at the end of the last tournament draws what is left of it from Calc 17, given how long it has lasted. For example, 24% of those who dropped out in that tournament miss the next, and 50% of those who then missed two more. Someone with a salary fought to the end if they have a bout on the last day, and anyone else if they have one in the last three days.
+- **Soreness:** worked out from the record by the rule of Calc 17. Each absence sets it anew, and each full tournament keeps 72% of it.
+- **Yokozuna and ozeki:** for these two, absences count as injuries. In generated worlds only 4% of those who drop out miss the next tournament hurt, because most withdraw by choice. In real sumo from 1986 to 2012, a yokozuna who dropped out missed all of the next one in 37% of 35 cases, and an ozeki in 22% of 67 (counted from the results of [Sumo-API](https://www.sumo-api.com)). The draw gives 24%, and a yokozuna also sits out 10% by choice (Calc 18).
+- **Source:** ticket #40 and the plan of #75.
+- **Assumes:** a real absence is an injury. The record gives no reason, so the diary dates such an injury to the first day of the game and says nothing about the time before.
+
+## Calc 21: The Miss of a Forecast
+
+- **Code:** `compareForecast` in [game/src/start/forecast.ts](../game/src/start/forecast.ts), run by [game/tools/forecast.ts](../game/tools/forecast.ts)
+- **Forecast:** many worlds start from the same real list. For each wrestler it is the middle one of the places they reach, in the worlds where they are still on the list. If they are in none, it is the place they started from.
+- **Miss:** the usual level of the forecast place less the usual level of the real place, without its sign, averaged over everyone really still on the list. Points of level are used because ten places mean far more at the top than at the bottom.
+- **Nobody moves:** the same miss if everyone keeps their place. The answer is the first as a share of the second.
+- **One world alone:** the miss of each single world, averaged. A single world is one possible future, so it is no better than "nobody moves".
+- **Cancelled tournaments:** the game holds every tournament, so from January 2020 it holds one more than there really was.
+- **People who cannot be matched:** the tool stops, because they would count as having left.
+- **Luck in the answer:** batches of 40 worlds from January 2013 differ by 0.3 to 0.7 points (one spread), so smaller differences between two versions of the game mean nothing.
+- **Source:** ticket #36 asks for a forecast that beats "nobody moves".
+- **Assumes:** the last places of the list are all alike, because the scale is flat below place 480.

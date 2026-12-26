@@ -15,6 +15,13 @@ const SHAPE = {
     ages: list(8),
     ageSpread: 0,
   },
+  estimate: {
+    places: list(14),
+    levels: list(14),
+    firstSpread: 0,
+    belowBest: list(6),
+    bestAbove: list(6),
+  },
   growth: {
     ages: list(10),
     points: list(10),

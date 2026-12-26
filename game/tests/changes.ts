@@ -5,6 +5,8 @@ import { Worker, isMainThread, parentPort, workerData } from "node:worker_thread
 import { specialRank } from "../src/careers/recruits.ts";
 import { makeList } from "../src/ranking/list.ts";
 import { mixer } from "../src/realism/fingerprint.ts";
+import type { StartFile } from "../src/start/file.ts";
+import { realWorld } from "../src/start/real.ts";
 import { type Luck, luck } from "../src/world/luck.ts";
 import type { Settings } from "../src/world/settings.ts";
 import { newWorld } from "../src/world/start.ts";
@@ -12,6 +14,7 @@ import type { World } from "../src/world/state.ts";
 import { division, type Rank, type Result, TITLE } from "../src/world/types.ts";
 import { datesOf, playTournament } from "../src/world/world.ts";
 import { settings } from "./help.ts";
+import { fileOf, invented } from "./invented.ts";
 
 type Part = number | Part[] | { [name: string]: Part };
 
@@ -30,7 +33,8 @@ export function changed(path: string): Settings {
   for (const key of keys) group = group[key] as { [name: string]: Part };
   const value = group[last] as number;
   // If nearly everyone were hurt, nobody would be left to fight, so those odds change less.
-  if (value <= 1 && ["injuries", "withdrawing"].includes(keys[0]!)) group[last] = value * (value < 0.5 ? 3 : 0.5);
+  if (keys[0] === "estimate") group[last] = value + 1; // points of level, and places
+  else if (value <= 1 && ["injuries", "withdrawing"].includes(keys[0]!)) group[last] = value * (value < 0.5 ? 3 : 0.5);
   else if (value >= 0 && value <= 1) group[last] = value < 0.5 ? 0.95 : 0.05;
   else if (keys[0] === "opponents") group[last] = 2 * value; // weights, where one more changes little
   else group[last] = Number.isInteger(value) ? value + 1 : value * 0.7;
@@ -153,9 +157,20 @@ function ranking(number: number): Ranked {
   return { makeAgain, original };
 }
 
+/** What the game thinks of the wrestlers of a real start. Only that uses the settings of the estimate. */
+const start = { file: null as StartFile | null, original: "" };
+function guesses(rules: Settings): string {
+  start.file ??= fileOf(invented(3));
+  return JSON.stringify(realWorld(1, start.file, rules).wrestlers.map(({ level, best }) => [level, best]));
+}
+
 /** The first arranged world that a changed setting makes different, or -1 if none does. */
 export function firstDifference(path: string): number {
   const rules = changed(path);
+  if (path.startsWith("estimate.")) {
+    start.original ||= guesses(settings());
+    return guesses(rules) === start.original ? -1 : 0;
+  }
   // Most settings are odds of the ranking, which only the list depends on. Making just the list again
   // is much quicker than playing on. The sizes of the divisions still go the long way.
   if (path.startsWith("ranking.") && !path.startsWith("ranking.sizes")) {
