@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { chanceToSitOut, chanceToWithdraw } from "../src/injuries/withdraw.ts";
 import {
   type Entrant,
   type Fitness,
@@ -9,7 +10,8 @@ import {
 } from "../src/opponents/tournament.ts";
 import { WINDOWS } from "../src/opponents/window.ts";
 import { luck } from "../src/world/luck.ts";
-import { type Bout, division, isSalaried, NOBODY_WON, type Spell } from "../src/world/types.ts";
+import { type Bout, division, isSalaried, NOBODY_WON, type Spell, TITLE } from "../src/world/types.ts";
+import { countAbsences } from "./absence-counts.ts";
 import { entrants, settings } from "./help.ts";
 
 const { opponents } = settings();
@@ -214,4 +216,53 @@ test("someone tied who cannot fight loses the playoff by default", () => {
   // If neither can fight, the higher on the list is the champion.
   const neither = play(list, 4, byHand(always.map((id) => ({ id, bouts: 7 }))), always);
   assert.equal(neither.playoffs.find(({ division }) => division === 2)!.champion, one.id);
+});
+
+// From here on in whole worlds, where wrestlers are hurt and withdraw by themselves.
+const { withdrawing } = settings();
+const counts = await countAbsences();
+const between = (name: string, low: number, high: number) => {
+  const share = counts.share(name);
+  assert.ok(share >= low && share <= high, `${name}: ${share} of ${counts.of(name)}, not ${low} to ${high}`);
+};
+const standing = (title: number, wins: number, losses: number, danger = false) =>
+  ({ rank: { title, number: 1, side: 0 }, danger, won: false, wins, losses });
+
+test("a yokozuna misses days as often as real ones", () => {
+  assert.ok(counts.of("yokozuna") > 1000);
+  between("yokozuna", 0.2, 0.4);
+  assert.ok(counts.share("yokozuna") > 2 * counts.share("top division"), "more often than others");
+});
+
+test("a losing yokozuna withdraws", () => {
+  assert.ok(counts.of("losing yokozuna") > 20, `${counts.of("losing yokozuna")}`);
+  between("losing yokozuna", 0.5, 1);
+  const chance = (wins: number, losses: number) => chanceToWithdraw(standing(TITLE.yokozuna, wins, losses), withdrawing);
+  assert.equal(chance(9, 1), 0, "one loss is not enough");
+  assert.equal(chance(0, 1), 0, "not even on the first day");
+  assert.ok(chance(2, 3) > chance(7, 4) && chance(7, 4) > 0);
+  assert.equal(chance(6, 7), 1, "nobody waits for the eighth loss");
+  assert.equal(chanceToWithdraw({ ...standing(TITLE.yokozuna, 3, 4), won: true }, withdrawing), 0, "and not after a win");
+});
+
+test("an ozeki in danger fights on", () => {
+  const chance = (wins: number, losses: number, danger: boolean) =>
+    chanceToWithdraw(standing(TITLE.ozeki, wins, losses, danger), withdrawing);
+  for (let losses = 0; losses < 8; losses++) assert.equal(chance(5, losses, true), 0, `${losses} losses`);
+  assert.ok(chance(5, 8, true) > 0, "until a winning record is out of reach");
+  assert.ok(counts.of("ozeki in danger quits too soon") > 10, "some withdraw after that");
+  between("ozeki in danger quits too soon", 0, 0);
+});
+
+test("an ozeki who is safe often withdraws", () => {
+  assert.ok(counts.of("losing ozeki") > 200, `${counts.of("losing ozeki")}`);
+  between("losing ozeki", 0.5, 0.75);
+});
+
+test("nobody else withdraws by choice", () => {
+  for (const title of [TITLE.sekiwake, TITLE.maegashira, TITLE.juryo, TITLE.jonidan]) {
+    assert.equal(chanceToWithdraw(standing(title, 0, 8), withdrawing), 0);
+    assert.equal(chanceToSitOut({ title, number: 1, side: 0 }, withdrawing), 0);
+  }
+  assert.ok(chanceToSitOut({ title: TITLE.yokozuna, number: 1, side: 0 }, withdrawing) > 0);
 });

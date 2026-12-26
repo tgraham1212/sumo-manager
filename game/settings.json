@@ -61,7 +61,31 @@
     "willWeight": 0.3,
     "pressureSteps": [0.05, 0.08, 0.16, 0.2, 0.25],
     "pressureMore": 0.05,
-    "pressureEased": 3
+    "pressureEased": 3,
+    "hurtAges": [24, 30, 36, 42],
+    "hurt": [0.01, 0.02, 0.4, 0.6]
+  },
+  "injuries": {
+    "afterLoss": 0.0083,
+    "afterWin": 0.00145,
+    "pronenessSpread": 0.7,
+    "before": [0.013, 0.036],
+    "returns": 0.36,
+    "returnsBy": 8,
+    "daysOut": [3, 5],
+    "missed": [0.76, 0.17, 0.035, 0.035],
+    "soreness": 2.4,
+    "sorenessKept": 0.72
+  },
+  "withdrawing": {
+    "yokozunaStart": 0.035,
+    "yokozunaBehind": 0.5,
+    "yokozunaLosses": 4,
+    "yokozunaLosing": 0.15,
+    "yokozunaLost": 1,
+    "ozekiLosses": 4,
+    "ozekiBehind": 0.15,
+    "ozekiLost": 0.35
   },
   "fame": { "kept": 0.9857, "byTitle": [6, 3, 1.5, 1.5, 1.5, 1], "champion": 3 },
   "diary": { "voices": [4, 3, 3] },

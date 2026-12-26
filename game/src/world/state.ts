@@ -1,6 +1,7 @@
 // Everything a world is made of. It is plain data, so it can be saved, copied and compared.
 
 import type { Reason } from "../careers/leaving.ts";
+import type { Injury } from "../injuries/hurt.ts";
 import type { Entry } from "../stories/diary.ts";
 import type { Birth, DateOnly, Place, Result } from "./types.ts";
 import type { Settings } from "./settings.ts";
@@ -40,6 +41,9 @@ export interface Wrestler {
   form: number;
   steadiness: number; // personality: how little their form moves, where 0 is average
   will: number; // personality: the will to continue, where 0 is average
+  proneness: number; // hidden: how easily they are hurt, where 1 is average
+  injury: Injury | null; // the latest, until they are fit for a new tournament
+  soreness: number; // points of level that an injury still costs
   danger: boolean; // an ozeki who had a losing record last time
   returning: boolean; // dropped from ozeki by the last list, so ten wins restore the rank
   pressure: number; // steps of pressure on a yokozuna to retire

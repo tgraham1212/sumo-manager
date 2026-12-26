@@ -18,6 +18,7 @@ export type Turn =
   | "dropped"
   | "restored"
   | "comment"
+  | "absent" // for part of a tournament or all of it
   | "retired";
 
 export type Cause =
@@ -25,6 +26,8 @@ export type Cause =
   | { why: "run"; wins: number; tournaments: number; titles: number }
   | { why: "playoff"; tied: number }
   | { why: "danger" }
+  | { why: "injury"; date: DateOnly; day: number; opponent: number } // see Injury
+  | { why: "withdrew"; day: number; wins: number; losses: number } // by choice, after this day
   | { why: "offers"; stable: number; offers: number; reason: Signing["reason"] }
   | { why: "amateur result"; event: string; best: number }
   | { why: "voice"; who: string }

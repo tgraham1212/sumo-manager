@@ -5,8 +5,8 @@ Every formula in the game has a section here. A change to a formula changes its 
 ## Calc 1: Chance to Win
 
 - **Code:** `chanceToWin` in [game/src/bouts/odds.ts](../game/src/bouts/odds.ts)
-- **Formula:** chance = 1 / (1 + e^(−0.0497 × gap)), where gap = (level + form) − (the opponent's level + form)
-- **Inputs:** each wrestler's hidden level, 1 to 250, and form (Calc 2). The setting is `bouts.pointWeight`.
+- **Formula:** chance = 1 / (1 + e^(−0.0497 × gap)), where gap = (level − soreness + form) − (the same for the opponent)
+- **Inputs:** each wrestler's hidden level, 1 to 250, form (Calc 2), and the soreness left from an injury (Calc 17). The setting is `bouts.pointWeight`.
 - **Why:** it is the [logistic curve](https://en.wikipedia.org/wiki/Elo_rating_system) that chess ratings use. Equal wrestlers have 50% each, a gap of 20 gives 73%, and a gap of 60 gives 95%. Nobody is ever certain to win.
 - **Source:** the scale was decided in ticket #40, and 0.0497 makes a gap of 20 give 73%.
 - **Assumes:** only the gap matters. Styles, size and history between two wrestlers come with move-by-move bouts.
@@ -59,7 +59,7 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **Yearly luck:** `growth.luckPoints` by age, from 5.9 for the young down to 3.4.
 - **Training:** each stable adds or takes less than about 1.5 points a year. It drifts slowly, and is 0 on average: after each year, training = `trainingKept` × training + `trainingSpread` × √(1 − `trainingKept`²) × a bell-curve draw.
 - **Source:** ticket #30. The curve is a first guess to be tuned in piece 2.
-- **Assumes:** injuries do not slow growth yet.
+- **Assumes:** an injury does not slow growth. It only weakens a wrestler for a while (Calc 17).
 
 ## Calc 7: Leaving
 
@@ -72,16 +72,18 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **After losing a salary:** `leaving.salaryAtOnce`, by age, is the chance to leave right after that tournament. For the rest of a year, `leaving.salaryLater` takes the place of rate × fall if it is larger. Will changes both.
 - **To check in piece 2:** nearly every rate in the table is a multiple of 0.8%. The real rates were probably lowered by a fifth, but that step was not written down.
 - **Source:** ticket #30, from real retirement ages. The limit that 65% to 85% of those aged 33 or more leave within a year of losing a salary was approved with the plan.
+- **After an injury:** someone hurt in this tournament, who did not come back in it, has a second chance to leave: `leaving.hurt`, read by age between the ages in `leaving.hurtAges`, × e^(−0.3 × will). It is 1% to 2% up to 30, 40% at 36 and 60% from 42. The two chances add up as 1 − (1 − one) × (1 − other).
+- **Counted twice:** the rates by age come from all real retirements, so they already hold those after an injury. The second chance adds a little to them. Part 4 of piece 2 checks both together.
 - **Reason given:** whatever weighed most.
 - **Assumes:** nobody is made to leave, and nobody comes back.
 
 ## Calc 8: Pressure on a Yokozuna
 
 - **Code:** `nextPressure` and `pressureChance` in [game/src/careers/leaving.ts](../game/src/careers/leaving.ts)
-- **Steps:** each tournament with fewer than ten wins adds one step. Ten wins take back three, and a title takes back all.
-- **Chance to retire after a tournament:** 5%, 8%, 16%, 20% and 25% for one to five steps, then 5 percentage points more for each further step. Will changes it as in Calc 7. The usual chance by age from Calc 7 applies as well, so a yokozuna who keeps winning still grows old.
+- **Steps:** each tournament with fewer than ten wins adds one step, or half a step if an injury kept the yokozuna out of all of it. Sitting out by choice adds a whole one. Ten wins take back three, and a title takes back all.
+- **Chance to retire after a tournament:** 5%, 8%, 16%, 20% and 25% for one to five steps, then 5 percentage points more for each further step. Between two steps it is read on a straight line. Will changes it as in Calc 7. The usual chance by age from Calc 7 applies as well, so a yokozuna who keeps winning still grows old.
 - **Source:** the owner's rule from the decision on version one. A yokozuna cannot be demoted, so retiring is the only way down.
-- **Assumes:** no difference between losing and being absent, until absences arrive in piece 2.
+- **Assumes:** missing only some days counts as much as losing.
 
 ## Calc 9: Recruits
 
@@ -159,4 +161,37 @@ Every formula in the game has a section here. A change to a formula changes its 
 - **First list:** the real sizes of the divisions, with one yokozuna and two of each rank down to komusubi.
 - **Public comments:** `diary.voices` weighs who speaks about a weak yokozuna: a member of the council, a stable master or the press.
 - **Source:** first guesses. Every comparison leaves out the first 40 years, so they need not be exact.
-- **Assumes:** nobody has a past in the diary from before the start.
+- **Assumes:** nobody has a past in the diary from before the start, and nobody is hurt when it begins.
+
+## Calc 16: Getting Hurt
+
+- **Code:** `bornProneness`, `chanceAfterBout` and `chanceBefore` in [game/src/injuries/hurt.ts](../game/src/injuries/hurt.ts)
+- **Proneness:** each wrestler is born with a hidden one, for life: e^(spread × a bell-curve draw − spread² / 2). It is 1 on average. With `injuries.pronenessSpread` at 0.7, one in ten has about twice the usual risk or more.
+- **After a bout:** chance = proneness × `injuries.afterLoss`, 0.83%, or × `injuries.afterWin`, 0.145%. Most injuries happen in a fall, so losers are hurt more often.
+- **Before a tournament:** chance = proneness × `injuries.before`: 1.3% in the top two divisions and 3.6% below. Whoever is hurt then misses all of it.
+- **Result:** 0.37 to 0.40 drop-outs in 100 bouts, against 0.34 to 0.46 in real sumo, and 84% of them after a loss, against 85%.
+- **Changed since the plan:** it began with 0.61% and 0.12%, the real rates of a drop-out. That gave only 0.28 to 0.30 drop-outs, because the most prone are away more often and so fight fewer bouts.
+- **Source:** ticket #31, from counts of real tournaments.
+- **Assumes:** age, weight and technique do not matter yet, and every injury is of the same kind.
+
+## Calc 17: Staying Out and Coming Back
+
+- **Code:** `backOn`, `nextMissed`, `strengthOf` and `healed` in [game/src/injuries/hurt.ts](../game/src/injuries/hurt.ts)
+- **Back in the same tournament:** 36% (`returns`) of those below ozeki who are hurt by day 8 (`returnsBy`). They lose the next bout by default and fight again 3 to 5 days (`daysOut`) after it.
+- **Later tournaments:** `missed` gives the chance to miss none, one, two, or three to six of them: 76%, 17%, 3.5% and 3.5%.
+- **Soreness:** each new injury sets it to 2.4 points of level (`soreness`). Each full tournament keeps 72% of it (`sorenessKept`), and below 0.1 it is gone.
+- **Result:** 22% of drop-outs are back in the same tournament, against 24% in real sumo. In the first two tournaments after an absence, wrestlers win 1.5 percentage points fewer bouts than their level says, against about 3. A year later nothing is left to measure. 6% of absences end the career (Calc 7), against 8%.
+- **Source:** ticket #31, from counts of real tournaments.
+- **Assumes:** nobody comes back too early, and nobody chooses when to come back.
+
+## Calc 18: Withdrawing by Choice
+
+- **Code:** `chanceToSitOut` and `chanceToWithdraw` in [game/src/injuries/withdraw.ts](../game/src/injuries/withdraw.ts)
+- **When:** only a yokozuna or an ozeki does, and only right after a loss. A yokozuna may also sit out a whole tournament: 3.5% (`withdrawing.yokozunaStart`).
+- **Yokozuna:** 50% (`yokozunaBehind`) with at least two losses and no more wins than losses, 15% (`yokozunaLosing`) from four losses (`yokozunaLosses`), and always (`yokozunaLost`) with seven, since one more makes a losing record.
+- **Ozeki:** 15% (`ozekiBehind`) with more losses than wins, from four losses (`ozekiLosses`), but only if the next losing record does not cost the rank. 35% (`ozekiLost`) once eight losses make a winning record impossible, for everyone.
+- **Result:** yokozuna miss a day or more in 28% of their tournaments, against 29% in real sumo. Of the losing records of ozeki who are not in danger, 62% include missed days, as in real sumo.
+- **Too few:** yokozuna miss all 15 days in only 5% of their tournaments, against 12.7%.
+- **Changed since the plan:** the chances of an ozeki began at 60% and 90%. Then 91% of those losing records included missed days.
+- **Source:** the owner's decisions in tickets #31 and #36.
+- **Assumes:** only the record matters. Personality has no part in it yet.

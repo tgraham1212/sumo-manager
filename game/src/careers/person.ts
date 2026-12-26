@@ -1,6 +1,7 @@
 // Makes a new wrestler. The invented start and the recruits both use this, so a new trait or
 // record is added in one place.
 
+import { bornProneness } from "../injuries/hurt.ts";
 import type { DateOnly } from "../world/calendar.ts";
 import type { Luck } from "../world/luck.ts";
 import { within } from "../world/maths.ts";
@@ -20,7 +21,7 @@ export interface Newcomer {
   level: number;
 }
 
-export function newWrestler(who: Newcomer, luck: Luck, { bouts, growth }: Settings): Wrestler {
+export function newWrestler(who: Newcomer, luck: Luck, { bouts, growth, injuries }: Settings): Wrestler {
   const { id, name, born, route, past, joined, stable, level } = who;
   return {
     id,
@@ -37,6 +38,9 @@ export function newWrestler(who: Newcomer, luck: Luck, { bouts, growth }: Settin
     form: within(-bouts.formLimit, bouts.formSpread * luck.normal(), bouts.formLimit),
     steadiness: within(-2, luck.normal(), 2),
     will: within(-2, luck.normal(), 2),
+    proneness: bornProneness(luck, injuries),
+    injury: null,
+    soreness: 0,
     danger: false,
     returning: false,
     pressure: 0,

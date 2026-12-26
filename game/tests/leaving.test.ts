@@ -51,11 +51,11 @@ test("everyone who left has a reason in the diary", () => {
       reasons.add(left.reason);
     }
   }
-  assert.equal(reasons.size, 6, [...reasons].join());
+  assert.equal(reasons.size, 7, [...reasons].join());
 });
 
 /** Someone settled in makushita, near their best. */
-const someone = { will: 0, pressure: 0, lostSalary: 0, best: 120, level: 118, route: 0, age: 30, yearsIn: 14 };
+const someone = { will: 0, pressure: 0, lostSalary: 0, best: 120, level: 118, route: 0, age: 30, yearsIn: 14, hurt: false };
 
 test("a stronger will stays longer, and a salary keeps people in", () => {
   const chance = (will: number, title: number) =>

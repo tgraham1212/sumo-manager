@@ -3,7 +3,7 @@
 
 import { ABROAD } from "../careers/recruits.ts";
 import { WINDOWS } from "../opponents/window.ts";
-import { ageAt, dateText, DAYS } from "../world/calendar.ts";
+import { ageAt, type DateOnly, dateText, DAYS } from "../world/calendar.ts";
 import { HIGHEST_LEVEL, LOWEST_LEVEL, type World, type Wrestler } from "../world/state.ts";
 import { compareRanks, division, isAway, isSalaried, NOBODY_WON, TITLE, type Spell } from "../world/types.ts";
 import type { Played } from "../world/world.ts";
@@ -172,17 +172,21 @@ function checkAbroad({ wrestlers }: World, { list }: Played, stop: Stop): void {
 }
 
 function checkPerson(who: Wrestler, world: World, { date }: Played, stop: Stop): void {
-  const { id, level, best, form, stable, diary } = who;
+  const { id, level, best, form, stable, diary, results } = who;
   if (!(level >= LOWEST_LEVEL && level <= HIGHEST_LEVEL && best >= level)) stop(`a level of ${level}`, [id]);
   if (!(Math.abs(form) <= world.settings.bouts.formLimit)) stop(`a form of ${form}`, [id]);
   if (!world.stables[stable]) stop("a wrestler has no stable", [id]);
   checkNumbers(who, stop, [id]);
   const age = ageAt(who.birth, date);
   if (!(age >= YOUNGEST && age <= OLDEST)) stop(`an age of ${age}`, [id]);
-  for (let i = diary.length - 1; i >= 0; i--) {
-    const { causes, turn, date: when } = diary[i];
-    if (when.year !== date.year || when.month !== date.month) break;
+  const isNow = (when: DateOnly) => when.year === date.year && when.month === date.month;
+  const last = results.at(-1);
+  let isAbsent = last !== undefined && isNow(last.date) && last.absences > 0;
+  for (let i = diary.length - 1; i >= 0 && isNow(diary[i].date); i--) {
+    const { causes, turn } = diary[i];
     if (causes.length === 0) stop(`the diary gives no cause for "${turn}"`, [id]);
+    if (turn === "absent") isAbsent = false;
   }
+  if (isAbsent) stop("an absence is not in the diary", [id]);
   if (who.left && diary.at(-1)?.turn !== "retired") stop("a retirement is not in the diary", [id]);
 }

@@ -19,6 +19,7 @@ const usual: Note = {
   onList: { yokozuna: 0, ozeki: 0 },
   yokozuna: [],
   losingYokozuna: 0,
+  absentYokozuna: 0,
   ozeki: 2,
   losingOzeki: 0,
   newYokozuna: 0,
@@ -31,6 +32,11 @@ const usual: Note = {
   salaried: 70,
   inTopFive: 21,
   stables: 45,
+  topDivision: 42,
+  topMissing: 0,
+  belowOzeki: { bouts: 2000, dropOuts: 0, afterLoss: 0, back: 0 },
+  newAbsences: 0,
+  neverBack: 0,
 };
 
 /** Notes for whole years from the year 2000. Each year repeats the six tournaments given. */
@@ -56,7 +62,7 @@ const reign = (change: Partial<Reign>): Reign => ({
   id: 1, since: 2000, left: null, wins: 75, losses: 25, met: 0, lost: 0, afterTen: 0, ...change,
 });
 
-test("the must-pass facts come first, in the order of the table, then the five checks", () => {
+test("the must-pass facts come first, in the order of the table, then the ten checks", () => {
   const rows = factRows([], START_UP_YEARS);
   assert.equal(rows.filter(({ mustPass }) => mustPass).length, 17);
   assert.deepEqual(rows.map(({ name }) => name), [
@@ -82,8 +88,13 @@ test("the must-pass facts come first, in the order of the table, then the five c
     "Ozeki with a losing record",
     "Ozeki in danger who save the rank",
     "Dropped ozeki who win it straight back",
+    "Yokozuna missing any day",
+    "Drop-outs in 100 bouts",
+    "Drop-outs after a loss",
+    "Drop-outs back in the same tournament",
+    "Absences that end the career",
   ]);
-  // The real numbers and ranges the owner decided, in tickets #25 and #36.
+  // The real numbers and ranges the owner decided, in tickets #25, #31 and #36.
   assert.deepEqual(rows.map(({ today, narrow, wide }) => [today, narrow, wide]), [
     ["12.7", "13.3 to 13.8", "12.6 to 14"],
     ["5%", "11 to 22%", "4 to 31%"],
@@ -107,10 +118,14 @@ test("the must-pass facts come first, in the order of the table, then the five c
     ["20%", "15 to 25%", "only warns"],
     ["75%", "65 to 85%", "only warns"],
     ["27%", "15 to 45%", "only warns"],
+    ["29%", "20 to 40%", "only warns"],
+    ["0.34 to 0.46", "0.3 to 0.5", "only warns"],
+    ["85%", "80 to 90%", "only warns"],
+    ["24%", "20 to 29%", "only warns"],
+    ["8%", "5 to 11%", "only warns"],
   ]);
   for (const { name, answer } of rows) {
-    const missing = name.includes("missing") || name === "Number of stables";
-    assert.equal(answer, missing ? "not simulated yet" : "not enough evidence", name);
+    assert.equal(answer, name === "Number of stables" ? "not simulated yet" : "not enough evidence", name);
   }
 });
 
@@ -136,6 +151,12 @@ test("each fact is measured as the real ones were counted", () => {
     ["Yokozuna finishing with a losing record", (i) => ({ ...met(1), losingYokozuna: once(i) }), "8.3%"],
     ["Ozeki with a losing record", (i) => ({ losingOzeki: i < 3 ? 1 : 0 }), "25.0%"],
     ["Ozeki in danger who save the rank", (i) => ({ saved: i < 3 ? 1 : 0, dropped: once(i) }), "75.0%"],
+    ["Top-division wrestlers missing any day", (i) => ({ topMissing: i < 3 ? 4 : 3 }), "8.3%"],
+    ["Yokozuna missing any day", (i) => ({ ...met(1), absentYokozuna: once(i) }), "8.3%"],
+    ["Drop-outs in 100 bouts", (i) => ({ belowOzeki: { bouts: 1000 * (i + 1), dropOuts: 14 * once(i), afterLoss: 0, back: 0 } }), "0.07"],
+    ["Drop-outs after a loss", (i) => ({ belowOzeki: { bouts: 9, dropOuts: 2, afterLoss: 1 + once(i), back: 0 } }), "58.3%"],
+    ["Drop-outs back in the same tournament", (i) => ({ belowOzeki: { bouts: 9, dropOuts: 2, afterLoss: 0, back: once(i) } }), "8.3%"],
+    ["Absences that end the career", (i) => ({ newAbsences: 2 * i, neverBack: 3 * once(i) }), "10.0%"],
     ["Dropped ozeki who win it straight back", (i) => ({ dropped: 1, restored: i < 3 ? 1 : 0 }), "50.0%"],
   ];
   for (const [name, change, simulated] of cases) assert.equal(shown(name, change).simulated, simulated, name);
@@ -144,7 +165,7 @@ test("each fact is measured as the real ones were counted", () => {
   assert.equal(wait.simulated, "4.00");
 });
 
-test("a fact far out fails, but the five checks and the number of recruits only warn", () => {
+test("a fact far out fails, but the ten checks and the number of recruits only warn", () => {
   const stables = shown("Number of stables", () => ({}));
   assert.deepEqual([stables.simulated, stables.answer], ["45", "not simulated yet"]); // it never changes
   assert.equal(shown("All wrestlers", () => ({ wrestlers: 900 })).answer, "fail");
@@ -211,12 +232,12 @@ test("drift compares years 11 to 30 with years 81 to 100 after the start", () =>
 const rank = (title: number): Rank => ({ title, number: 1, side: 0 });
 const result = (title: number, wins: number, losses: number, champion = false): Result => ({
   date: { year: 2001, month: 1, day: 14 }, rank: rank(title), special: false, wins, losses,
-  absences: 15 - wins - losses, extra: "", champion, playoff: false,
+  absences: (title < TITLE.makushita ? 15 : 7) - wins - losses, extra: "", champion, playoff: false,
 });
 
 test("a note counts what happened in one tournament", () => {
-  // Nine invented wrestlers: their results so far, the last one from this tournament.
-  const { yokozuna, ozeki, sekiwake, maegashira, juryo, makushita } = TITLE;
+  // Ten invented wrestlers: their results so far, the last one from this tournament.
+  const { yokozuna, ozeki, sekiwake, maegashira, juryo, makushita, sandanme } = TITLE;
   const people: { results: Result[]; next: number; level: number; stable: number }[] = [
     { results: [result(ozeki, 13, 2), result(yokozuna, 14, 1, true)], next: yokozuna, level: 200, stable: 0 },
     { results: [result(yokozuna, 10, 5), result(yokozuna, 7, 8)], next: yokozuna, level: 190, stable: 0 },
@@ -227,15 +248,22 @@ test("a note counts what happened in one tournament", () => {
     { results: [result(juryo, 6, 9), result(makushita, 6, 1)], next: juryo, level: 100, stable: 5 }, // back again
     { results: [result(makushita, 7, 0)], next: juryo, level: 90, stable: 6 }, // the first time
     { results: [result(juryo, 3, 12)], next: makushita, level: 80, stable: 6 },
+    { results: [result(makushita, 2, 2), result(makushita, 0, 0)], next: sandanme, level: 70, stable: 6 }, // still out
   ];
   const wrestlers = people.map(({ results, level, stable }, id) => ({ id, results, level, stable }));
   const world = { wrestlers, stables: people.slice(0, 7) } as unknown as World;
-  const bout = (east: number, west: number, winner: number, day = 1) => ({ day, east, west, winner, extraFor: -1, byDefault: false });
+  const bout = (east: number, west: number, winner: number, day = 1, byDefault = false) =>
+    ({ day, east, west, winner, extraFor: -1, byDefault });
   const played = {
     date: { year: 2001, month: 1, day: 14 },
     entrants: people.map(({ results, stable }, id) => ({ id, stable, rank: results.at(-1)!.rank, special: false })),
     outcome: {
-      bouts: [bout(0, 5, 0), bout(5, 1, 5, 2), bout(1, 3, 3, 3), bout(1, 8, 8, 4)],
+      // One leaves after a win and one after a loss, who comes back; an ozeki does not count.
+      bouts: [
+        bout(0, 5, 0), bout(6, 7, 6), bout(5, 1, 5, 2), bout(5, 6, 6, 3, true), bout(6, 8, 8, 4), bout(1, 3, 3, 3),
+        bout(2, 3, 3, 4, true), bout(7, 6, 7, 5, true), bout(1, 8, 8, 4), bout(6, 4, 4, 8),
+      ],
+      spells: [{ id: 5, from: 3, back: 16 }, { id: 6, from: 5, back: 8 }, { id: 2, from: 4, back: 16 }, { id: 9, from: 0, back: 16 }],
       playoffs: [{ division: 0, tied: [0, 5], bouts: [{ east: 0, west: 5, winner: 0, byDefault: false }], champion: 0 }],
       tallies: new Map(people.map(({ results }, id) => [id, results.at(-1)!])),
     },
@@ -246,21 +274,22 @@ test("a note counts what happened in one tournament", () => {
     ],
     list: people.map(({ next }, id) => ({ id, rank: rank(next), special: false })),
     joined: [20, 21],
-    left: [],
+    left: [5, 6, 8],
   } as unknown as Played;
   assert.deepEqual(note(world, played), {
     year: 2001,
     month: 1,
     recruits: 2,
-    wrestlers: 9,
+    wrestlers: 10,
     topLevel: 175, // the first six
     onList: { yokozuna: 2, ozeki: 2 },
-    salaried: 8, // all but the last
+    salaried: 8, // all but the last two
     inTopFive: 6, // two from the first stable
     stables: 7,
     champion: { id: 0, wins: 14, title: yokozuna },
     yokozuna: [{ id: 0, met: 1, lost: 0 }, { id: 1, met: 1, lost: 1 }],
     losingYokozuna: 1,
+    absentYokozuna: 0,
     ozeki: 1,
     losingOzeki: 1, // more losses and missed days than wins
     newYokozuna: 0,
@@ -270,6 +299,11 @@ test("a note counts what happened in one tournament", () => {
     restored: 0,
     salariesWon: 2,
     firstSalaries: 1,
+    topDivision: 6,
+    topMissing: 1, // the ozeki, who fought nine times
+    belowOzeki: { bouts: 10, dropOuts: 2, afterLoss: 1, back: 1 },
+    newAbsences: 3, // not the one who was out before
+    neverBack: 1, // not the one who came back, nor the one who was never away
   } satisfies Note);
 });
 
@@ -291,10 +325,17 @@ test("the notes of a real run agree with the diaries and the results", () => {
   const inTitle = (title: number) => results.filter((one) => one.rank.title === title).length;
   assert.equal(sum((one) => one.yokozuna.length), inTitle(TITLE.yokozuna));
   assert.equal(sum((one) => one.ozeki), inTitle(TITLE.ozeki));
+  const absent = results.filter(({ absences }) => absences > 0);
+  assert.equal(sum((one) => one.topDivision), results.filter(({ rank }) => rank.title <= TITLE.maegashira).length);
+  assert.equal(sum((one) => one.topMissing), absent.filter(({ rank }) => rank.title <= TITLE.maegashira).length);
+  assert.equal(sum((one) => one.absentYokozuna), absent.filter(({ rank }) => rank.title === TITLE.yokozuna).length);
+  assert.ok(sum((one) => one.newAbsences) <= count("absent") && sum((one) => one.newAbsences) > count("absent") / 2);
+  assert.ok(sum((one) => one.neverBack) > 0);
 
   const all = reigns(world, notes);
   assert.equal(all.length, world.wrestlers.filter((who) => who.results.some((one) => one.rank.title === 0)).length);
-  assert.equal(all.reduce((total, one) => total + one.wins + one.losses, 0), 15 * inTitle(TITLE.yokozuna));
+  assert.equal(all.reduce((total, one) => total + one.wins + one.losses, 0), 15 * inTitle(TITLE.yokozuna) -
+    results.filter(({ rank }) => rank.title === TITLE.yokozuna).reduce((total, { absences }) => total + absences, 0));
   assert.equal(all.reduce((total, one) => total + one.met, 0), sum((one) => one.yokozuna.reduce((n, { met }) => n + met, 0)));
 });
 

@@ -6,6 +6,7 @@
 files = [
     "game/src/bouts/*.ts",
     "game/src/careers/*.ts",
+    "game/src/injuries/*.ts",
     "game/src/opponents/*.ts",
     "game/src/ranking/*.ts",
     "game/src/realism/broken.ts",
@@ -20,4 +21,4 @@ files = [
     "game/src/world/world.ts",
     "game/tools/run.ts",
 ]
-read = "ed85c14e9b30e2c0"
+read = "ce67ddaaad09bd22"
