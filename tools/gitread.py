@@ -27,3 +27,29 @@ def file_contents(root: Path, objects: Iterable[bytes]) -> Iterator[bytes | None
         end = start + int(size)
         yield output[start:end] if kind == b"blob" else None
         position = end + 1
+
+
+def staged_files(root: Path) -> list[tuple[str, bytes]]:
+    """Each file's path and git object as staged, which can differ from the working copy."""
+    entries = []
+    for entry in git(root, "ls-files", "--stage", "-z").split(b"\0"):
+        if entry:
+            details, path = entry.split(b"\t", 1)
+            mode, blob, _stage = details.split()
+            if mode != b"160000":  # a submodule has no content here
+                entries.append((as_text(path), blob))
+    return entries
+
+
+def past_files(root: Path, revision: str = "HEAD") -> list[tuple[str, bytes]]:
+    """The path and git object of everything in past commits that is not staged now.
+
+    A deleted file can still be read in a public repository's history. Folders are in the list too.
+    """
+    present = {blob for _, blob in staged_files(root)}
+    entries = []
+    for line in git(root, "rev-list", "--objects", revision).splitlines():
+        name, _, path = line.partition(b" ")
+        if path and name not in present:
+            entries.append((as_text(path), name))
+    return entries

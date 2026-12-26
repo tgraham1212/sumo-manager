@@ -55,6 +55,7 @@ This repository holds code, tests, requirements, plans and the documents that ex
 | Check the tools' code style | `uv run ruff check` |
 | Check the game's types | `npm run types` |
 | Check for private information, past commits included | `uv run python -m tools.checks.private_info` |
+| Check for files with real wrestlers, past commits included | `uv run python -m tools.checks.real_people` |
 | Check the specs | `openspec validate --all --strict` |
 | Check the requirements | `uv run python -m tools.req check` |
 | See one requirement | `uv run python -m tools.req show Project.1` |
