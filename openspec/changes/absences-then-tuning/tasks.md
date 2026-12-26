@@ -33,4 +33,4 @@ Each group is one ticket and one pull request. Write each test first and see it 
 - [x] 4.4 Look at how fast the best wrestlers rise, against real careers, and correct it if it is wrong. Verify: the finding and its counts are in the pull request, whether or not ozeki come inside.
 - [x] 4.5 Find why the lowest division has too many playoffs. Verify: the cause is fixed, or written in a new ticket.
 - [x] 4.6 Run 20 worlds of 140 years on seeds 1001 to 1020, once. Verify: Realism.3's limits and Realism.8, recorded in the inspection checklist, with a reason for each fact that fails. If ozeki at once is one of them, a new ticket carries on the search with what 4.4 found.
-- [ ] 4.7 Show the owner the report and three careers. Verify: the owner has read them, and has accepted or refused each reason.
+- [x] 4.7 Show the owner the report and three careers. Verify: the owner has read them, and has accepted or refused each reason.
